@@ -86,6 +86,23 @@ export class WorkspaceStore {
           ON DELETE CASCADE
       );
     `)
+
+    this.db.exec(`
+      CREATE TABLE IF NOT EXISTS workspace_tool_calls (
+        id TEXT PRIMARY KEY,
+        workspace_id TEXT NOT NULL,
+        agent_id TEXT NOT NULL,
+        tool_name TEXT NOT NULL,
+        status TEXT NOT NULL,
+        duration_ms INTEGER NOT NULL,
+        error TEXT,
+        created_at TEXT NOT NULL,
+        FOREIGN KEY(workspace_id) REFERENCES workspaces(id)
+          ON DELETE CASCADE
+      );
+      CREATE INDEX IF NOT EXISTS idx_tool_calls_workspace
+        ON workspace_tool_calls(workspace_id, created_at);
+    `)
   }
 
   createWorkspace(message: string): string {
@@ -175,6 +192,27 @@ export class WorkspaceStore {
     `).run(status, result, error, new Date().toISOString(), taskId)
   }
 
+  addToolCall(
+    workspaceId: string,
+    agentId: string,
+    toolName: string,
+    status: 'success' | 'failed',
+    durationMs: number,
+    error: string | null = null
+  ): void {
+    this.db.prepare(`
+      INSERT INTO workspace_tool_calls
+        (id, workspace_id, agent_id, tool_name, status,
+         duration_ms, error, created_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+    `).run(
+      randomUUID(), workspaceId, agentId, toolName, status,
+      Math.max(0, Math.floor(durationMs)), error,
+      new Date().toISOString()
+    )
+    this.touch(workspaceId)
+  }
+
   addDecision(
     workspaceId: string,
     decision: string,
@@ -229,6 +267,10 @@ export class WorkspaceStore {
       `).all(id),
       decisions: this.db.prepare(`
         SELECT * FROM workspace_decisions
+        WHERE workspace_id = ? ORDER BY created_at
+      `).all(id),
+      toolCalls: this.db.prepare(`
+        SELECT * FROM workspace_tool_calls
         WHERE workspace_id = ? ORDER BY created_at
       `).all(id)
     }

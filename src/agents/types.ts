@@ -1,4 +1,5 @@
 import type { AIProvider, GenerateResult } from '../providers/types.js'
+import type { ToolRegistry } from '../tools/registry.js'
 
 export interface AgentDefinition {
   id: string
@@ -18,4 +19,5 @@ export interface AgentContext {
   system?: string
   previousFindings?: string[]
   memoryContext?: string
+  tools?: Pick<ToolRegistry, 'listForAgent' | 'execute'>
 }

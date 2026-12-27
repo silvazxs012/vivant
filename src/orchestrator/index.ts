@@ -2,6 +2,7 @@ import type { AIProvider } from '../providers/types.js'
 import { getAgent } from '../agents/catalog.js'
 import { executeAgent } from '../agents/execute.js'
 import { skillManager } from '../skills/manager.js'
+import { ToolRegistry, createWorkspaceToolRegistry } from '../tools/registry.js'
 import type { WorkspaceStore } from '../workspace/store.js'
 import {
   buildExecutionPlan,
@@ -123,6 +124,9 @@ export async function runOrchestration(
   const usedProviders = new Map<string, string>()
   const usedModels = new Map<string, string>()
   const workspaceId = workspace?.createWorkspace(message) || null
+  const toolRegistry = workspace && workspaceId
+    ? createWorkspaceToolRegistry(workspace, workspaceId)
+    : new ToolRegistry()
   const taskIds = new Map<string, string>()
 
   if (workspaceId) {
@@ -210,7 +214,8 @@ export async function runOrchestration(
             message,
             system: task.agentId === 'synthesis' ? undefined : system,
             previousFindings: dependencyResults,
-            memoryContext
+            memoryContext,
+            tools: toolRegistry
           },
           agent.id,
           agent.name,
