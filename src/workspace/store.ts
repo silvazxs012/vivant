@@ -1,0 +1,217 @@
+import { DatabaseSync } from 'node:sqlite'
+import { mkdirSync } from 'node:fs'
+import { dirname, join } from 'node:path'
+import { randomUUID } from 'node:crypto'
+
+export type TaskStatus =
+  | 'pending'
+  | 'in_progress'
+  | 'completed'
+  | 'failed'
+
+export class WorkspaceStore {
+  private db: DatabaseSync
+
+  constructor(path = join(process.cwd(), 'data', 'vivant.sqlite')) {
+    if (path !== ':memory:') {
+      mkdirSync(dirname(path), { recursive: true })
+    }
+
+    this.db = new DatabaseSync(path)
+
+    this.db.exec(`
+      PRAGMA foreign_keys = ON;
+
+      CREATE TABLE IF NOT EXISTS workspaces (
+        id TEXT PRIMARY KEY,
+        original_message TEXT NOT NULL,
+        status TEXT NOT NULL DEFAULT 'active',
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL
+      );
+
+      CREATE TABLE IF NOT EXISTS workspace_messages (
+        id TEXT PRIMARY KEY,
+        workspace_id TEXT NOT NULL,
+        sender TEXT NOT NULL,
+        agent_id TEXT,
+        content TEXT NOT NULL,
+        created_at TEXT NOT NULL,
+        FOREIGN KEY(workspace_id) REFERENCES workspaces(id)
+          ON DELETE CASCADE
+      );
+
+      CREATE TABLE IF NOT EXISTS workspace_tasks (
+        id TEXT PRIMARY KEY,
+        workspace_id TEXT NOT NULL,
+        agent_id TEXT NOT NULL,
+        description TEXT NOT NULL,
+        status TEXT NOT NULL DEFAULT 'pending',
+        result TEXT,
+        error TEXT,
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL,
+        FOREIGN KEY(workspace_id) REFERENCES workspaces(id)
+          ON DELETE CASCADE
+      );
+
+      CREATE TABLE IF NOT EXISTS workspace_decisions (
+        id TEXT PRIMARY KEY,
+        workspace_id TEXT NOT NULL,
+        decision TEXT NOT NULL,
+        rationale TEXT,
+        created_at TEXT NOT NULL,
+        FOREIGN KEY(workspace_id) REFERENCES workspaces(id)
+          ON DELETE CASCADE
+      );
+
+      CREATE INDEX IF NOT EXISTS idx_messages_workspace
+        ON workspace_messages(workspace_id, created_at);
+
+      CREATE INDEX IF NOT EXISTS idx_tasks_workspace
+        ON workspace_tasks(workspace_id, created_at);
+
+      CREATE INDEX IF NOT EXISTS idx_decisions_workspace
+        ON workspace_decisions(workspace_id, created_at);
+    `)
+  }
+
+  createWorkspace(message: string): string {
+    const id = randomUUID()
+    const now = new Date().toISOString()
+
+    this.db.prepare(`
+      INSERT INTO workspaces
+        (id, original_message, status, created_at, updated_at)
+      VALUES (?, ?, 'active', ?, ?)
+    `).run(id, message, now, now)
+
+    return id
+  }
+
+  addMessage(
+    workspaceId: string,
+    sender: string,
+    content: string,
+    agentId: string | null = null
+  ): void {
+    this.db.prepare(`
+      INSERT INTO workspace_messages
+        (id, workspace_id, sender, agent_id, content, created_at)
+      VALUES (?, ?, ?, ?, ?, ?)
+    `).run(
+      randomUUID(),
+      workspaceId,
+      sender,
+      agentId,
+      content,
+      new Date().toISOString()
+    )
+
+    this.touch(workspaceId)
+  }
+
+  createTask(
+    workspaceId: string,
+    agentId: string,
+    description: string
+  ): string {
+    const id = randomUUID()
+    const now = new Date().toISOString()
+
+    this.db.prepare(`
+      INSERT INTO workspace_tasks
+        (id, workspace_id, agent_id, description, status,
+         created_at, updated_at)
+      VALUES (?, ?, ?, ?, 'pending', ?, ?)
+    `).run(id, workspaceId, agentId, description, now, now)
+
+    return id
+  }
+
+  updateTask(
+    taskId: string,
+    status: TaskStatus,
+    result: string | null = null,
+    error: string | null = null
+  ): void {
+    this.db.prepare(`
+      UPDATE workspace_tasks
+      SET status = ?, result = ?, error = ?, updated_at = ?
+      WHERE id = ?
+    `).run(status, result, error, new Date().toISOString(), taskId)
+  }
+
+  addDecision(
+    workspaceId: string,
+    decision: string,
+    rationale: string | null = null
+  ): void {
+    this.db.prepare(`
+      INSERT INTO workspace_decisions
+        (id, workspace_id, decision, rationale, created_at)
+      VALUES (?, ?, ?, ?, ?)
+    `).run(
+      randomUUID(),
+      workspaceId,
+      decision,
+      rationale,
+      new Date().toISOString()
+    )
+  }
+
+  completeWorkspace(workspaceId: string): void {
+    this.db.prepare(`
+      UPDATE workspaces SET status = 'completed', updated_at = ?
+      WHERE id = ?
+    `).run(new Date().toISOString(), workspaceId)
+  }
+
+  failWorkspace(workspaceId: string): void {
+    this.db.prepare(`
+      UPDATE workspaces SET status = 'failed', updated_at = ?
+      WHERE id = ?
+    `).run(new Date().toISOString(), workspaceId)
+  }
+
+  getWorkspace(id: string) {
+    const workspace = this.db.prepare(
+      'SELECT * FROM workspaces WHERE id = ?'
+    ).get(id)
+
+    if (!workspace) return null
+
+    return {
+      workspace,
+      messages: this.db.prepare(`
+        SELECT * FROM workspace_messages
+        WHERE workspace_id = ? ORDER BY created_at
+      `).all(id),
+      tasks: this.db.prepare(`
+        SELECT * FROM workspace_tasks
+        WHERE workspace_id = ? ORDER BY created_at
+      `).all(id),
+      decisions: this.db.prepare(`
+        SELECT * FROM workspace_decisions
+        WHERE workspace_id = ? ORDER BY created_at
+      `).all(id)
+    }
+  }
+
+  close(): void {
+    this.db.close()
+  }
+
+  private touch(workspaceId: string): void {
+    this.db.prepare(`
+      UPDATE workspaces SET updated_at = ? WHERE id = ?
+    `).run(new Date().toISOString(), workspaceId)
+  }
+}
+
+let instance: WorkspaceStore | undefined
+
+export function getWorkspaceStore(): WorkspaceStore {
+  instance ??= new WorkspaceStore()
+  return instance
+}

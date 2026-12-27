@@ -1,16 +1,21 @@
 import { Hono } from 'hono'
 import { AGENTS } from './agents/catalog.js'
 import { runOrchestration } from './orchestrator/index.js'
-import { createProviderFromEnv, getProviderStatus } from './providers/registry.js'
+import {
+  createProvidersFromEnv,
+  getProviderStatus
+} from './providers/registry.js'
+import { getWorkspaceStore } from './workspace/store.js'
 
 export const app = new Hono()
 
 app.get('/', (c) => {
   return c.json({
     name: 'VIVANT',
-    version: '0.3.0',
+    version: '0.4.0',
     status: 'operational',
-    architecture: 'multi-agent'
+    architecture: 'multi-agent',
+    workspace: 'sqlite'
   })
 })
 
@@ -53,20 +58,21 @@ app.post('/api/chat', async (c) => {
     return c.json({ error: 'Mensagem muito longa.' }, 400)
   }
 
-  const provider = createProviderFromEnv()
+  const providers = createProvidersFromEnv()
 
-  if (!provider) {
+  if (!providers.length) {
     return c.json({
       error: 'Nenhum provedor configurado.',
-      setup: 'Configure VIVANT_PROVIDER e as credenciais no arquivo .env.'
+      setup: 'Configure as credenciais e modelos no arquivo .env.'
     }, 503)
   }
 
   try {
     const result = await runOrchestration(
-      provider,
+      providers,
       body.message.trim(),
-      typeof body.system === 'string' ? body.system : undefined
+      typeof body.system === 'string' ? body.system : undefined,
+      getWorkspaceStore()
     )
 
     return c.json(result)

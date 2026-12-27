@@ -65,3 +65,34 @@ test('Registro não expõe provedor sem credenciais', () => {
   assert.equal(createProviderFromEnv(env), null)
   assert.equal(getProviderStatus(env).configured, false)
 })
+
+test('registro carrega múltiplos provedores configurados', async () => {
+  const { createProvidersFromEnv } = await import('../src/providers/registry.js')
+
+  const providers = createProvidersFromEnv({
+    VIVANT_PROVIDER: 'deepseek',
+    GEMINI_API_KEY: 'gemini-test',
+    DEEPSEEK_API_KEY: 'deepseek-test',
+    DEEPSEEK_MODEL: 'deepseek-test-model',
+    QWEN_API_KEY: 'qwen-test',
+    QWEN_MODEL: 'qwen-test-model',
+    MISTRAL_API_KEY: 'mistral-test',
+    MISTRAL_MODEL: 'mistral-test-model'
+  })
+
+  assert.deepEqual(
+    providers.map(provider => provider.name),
+    ['deepseek', 'gemini', 'qwen', 'mistral']
+  )
+  assert.equal(providers[0].model, 'deepseek-test-model')
+})
+
+test('registro não cria provedor compatível sem modelo', async () => {
+  const { createProvidersFromEnv } = await import('../src/providers/registry.js')
+
+  const providers = createProvidersFromEnv({
+    DEEPSEEK_API_KEY: 'test-key'
+  })
+
+  assert.equal(providers.some(provider => provider.name === 'deepseek'), false)
+})

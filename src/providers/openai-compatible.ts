@@ -6,13 +6,12 @@ import type {
 } from './types.js'
 
 export class OpenAICompatibleProvider implements AIProvider {
-  name = 'openai-compatible'
-
   constructor(
     private apiKey: string,
     private baseUrl: string,
     public model: string,
-    private request: FetchFunction = fetch
+    private request: FetchFunction = fetch,
+    public name = 'openai-compatible'
   ) {}
 
   async generate(options: GenerateOptions): Promise<GenerateResult> {
