@@ -74,6 +74,18 @@ export class WorkspaceStore {
       CREATE INDEX IF NOT EXISTS idx_decisions_workspace
         ON workspace_decisions(workspace_id, created_at);
     `)
+
+    this.db.exec(`
+      CREATE TABLE IF NOT EXISTS workspace_plans (
+        workspace_id TEXT PRIMARY KEY,
+        complexity TEXT NOT NULL,
+        plan_json TEXT NOT NULL,
+        reasoning TEXT NOT NULL,
+        created_at TEXT NOT NULL,
+        FOREIGN KEY(workspace_id) REFERENCES workspaces(id)
+          ON DELETE CASCADE
+      );
+    `)
   }
 
   createWorkspace(message: string): string {
@@ -87,6 +99,27 @@ export class WorkspaceStore {
     `).run(id, message, now, now)
 
     return id
+  }
+
+  savePlan(
+    workspaceId: string,
+    complexity: string,
+    plan: unknown,
+    reasoning: string
+  ): void {
+    this.db.prepare(`
+      INSERT OR REPLACE INTO workspace_plans
+        (workspace_id, complexity, plan_json, reasoning, created_at)
+      VALUES (?, ?, ?, ?, ?)
+    `).run(
+      workspaceId,
+      complexity,
+      JSON.stringify(plan),
+      reasoning,
+      new Date().toISOString()
+    )
+
+    this.touch(workspaceId)
   }
 
   addMessage(
@@ -183,6 +216,9 @@ export class WorkspaceStore {
 
     return {
       workspace,
+      plan: this.db.prepare(`
+        SELECT * FROM workspace_plans WHERE workspace_id = ?
+      `).get(id) || null,
       messages: this.db.prepare(`
         SELECT * FROM workspace_messages
         WHERE workspace_id = ? ORDER BY created_at

@@ -57,12 +57,15 @@ test('orquestrador executa agentes e consolida resposta', async () => {
 
   const result = await runOrchestration(
     provider,
-    'Crie um aplicativo simples'
+    'Crie um aplicativo completo com arquitetura e implementação detalhada'
   )
 
   assert.equal(result.text, 'Resposta final consolidada.')
-  assert.equal(result.executions, 3)
-  assert.deepEqual(result.agents, ['programming', 'audit', 'synthesis'])
-  assert.equal(calls.length, 3)
+  assert.equal(result.complexity, 'complex')
+  assert.ok(result.executions >= 4)
+  assert.ok(result.agents.includes('programming'))
+  assert.ok(result.agents.includes('audit'))
+  assert.ok(result.agents.includes('synthesis'))
+  assert.equal(calls.length, result.executions)
   assert.equal(result.provider, 'mock')
 })

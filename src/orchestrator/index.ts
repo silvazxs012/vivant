@@ -1,17 +1,22 @@
 import type { AIProvider } from '../providers/types.js'
 import { getAgent } from '../agents/catalog.js'
 import { executeAgent } from '../agents/execute.js'
-import { selectAgents, classifyTask } from './router.js'
 import type { WorkspaceStore } from '../workspace/store.js'
+import {
+  buildExecutionPlan,
+  type PlannedTask
+} from './planner.js'
 
 export interface OrchestrationResult {
   text: string
   provider: string
   model: string
   taskType: string
+  complexity: string
   agents: string[]
   executions: number
   workspaceId: string | null
+  plan: PlannedTask[]
 }
 
 function resolveProvider(
@@ -33,13 +38,52 @@ function resolveProvider(
     synthesis: ['gemini', 'mistral', 'qwen']
   }
 
-  const names = priorities[agentId] || []
-  for (const name of names) {
+  for (const name of priorities[agentId] || []) {
     const match = providers.find(provider => provider.name === name)
     if (match) return match
   }
 
   return providers[0]
+}
+
+function validatePlan(tasks: PlannedTask[]): void {
+  const keys = new Set<string>()
+
+  for (const task of tasks) {
+    if (keys.has(task.key)) {
+      throw new Error(`Tarefa duplicada: ${task.key}`)
+    }
+
+    if (!getAgent(task.agentId)) {
+      throw new Error(`Agente inexistente: ${task.agentId}`)
+    }
+
+    keys.add(task.key)
+  }
+
+  for (const task of tasks) {
+    for (const dependency of task.dependsOn) {
+      if (!keys.has(dependency)) {
+        throw new Error(`Dependência inexistente: ${dependency}`)
+      }
+
+      if (dependency === task.key) {
+        throw new Error(`Autodependência detectada: ${task.key}`)
+      }
+
+      const dependencyIndex = tasks.findIndex(
+        item => item.key === dependency
+      )
+
+      const taskIndex = tasks.findIndex(
+        item => item.key === task.key
+      )
+
+      if (dependencyIndex >= taskIndex) {
+        throw new Error(`Ordem inválida na dependência: ${task.key}`)
+      }
+    }
+  }
 }
 
 export async function runOrchestration(
@@ -48,13 +92,26 @@ export async function runOrchestration(
   system?: string,
   workspace?: WorkspaceStore
 ): Promise<OrchestrationResult> {
-  const selectedAgents = selectAgents(message)
-  const taskType = classifyTask(message)
+  const plan = buildExecutionPlan(message)
+  validatePlan(plan.tasks)
+
   const findings: string[] = []
+  const outputs = new Map<string, string>()
   const workspaceId = workspace?.createWorkspace(message) || null
 
   if (workspaceId) {
-    workspace.addMessage(workspaceId, 'user', message)
+    workspace!.addMessage(workspaceId, 'user', message)
+    workspace!.savePlan(
+      workspaceId,
+      plan.complexity,
+      plan,
+      plan.reasoning
+    )
+    workspace!.addMessage(
+      workspaceId,
+      'planner',
+      JSON.stringify(plan, null, 2)
+    )
   }
 
   let finalText = ''
@@ -62,41 +119,63 @@ export async function runOrchestration(
   let finalModel = ''
 
   try {
-    for (const id of selectedAgents) {
-      const agent = getAgent(id)
-
-      if (!agent) {
-        throw new Error(`Agente não encontrado: ${id}`)
+    for (const task of plan.tasks) {
+      for (const dependency of task.dependsOn) {
+        if (!outputs.has(dependency)) {
+          throw new Error(
+            `Dependência ainda não concluída: ${dependency}`
+          )
+        }
       }
 
-      const provider = resolveProvider(providers, id)
+      const agent = getAgent(task.agentId)
+
+      if (!agent) {
+        throw new Error(`Agente não encontrado: ${task.agentId}`)
+      }
+
+      const provider = resolveProvider(providers, task.agentId)
       const taskId = workspaceId
-        ? workspace!.createTask(workspaceId, id, agent.description)
+        ? workspace!.createTask(
+            workspaceId,
+            task.agentId,
+            task.description
+          )
         : null
 
       if (taskId) workspace!.updateTask(taskId, 'in_progress')
 
       try {
+        const dependencyResults = task.dependsOn
+          .map(key => outputs.get(key))
+          .filter((value): value is string => Boolean(value))
+
+        const taskMessage = task.agentId === 'synthesis'
+          ? `PEDIDO ORIGINAL:\n${message}\n\nRESULTADOS:\n${findings.join('\n\n')}`
+          : message
+
         const execution = await executeAgent(
           {
             provider,
-            message: id === 'synthesis'
-              ? `PEDIDO ORIGINAL:\n${message}\n\nRESULTADOS DOS AGENTES:\n${findings.join('\n\n')}`
-              : message,
-            system: id === 'synthesis' ? undefined : system,
-            previousFindings: id === 'synthesis' ? undefined : findings
+            message: taskMessage,
+            system: task.agentId === 'synthesis' ? undefined : system,
+            previousFindings: dependencyResults
           },
           agent.id,
           agent.name,
           agent.systemPrompt
         )
 
-        if (id === 'synthesis') {
+        outputs.set(task.key, execution.result.text)
+
+        if (task.agentId === 'synthesis') {
           finalText = execution.result.text
           finalProvider = execution.result.provider
           finalModel = execution.result.model
         } else {
-          findings.push(`AGENTE ${agent.name}:\n${execution.result.text}`)
+          findings.push(
+            `AGENTE ${agent.name}:\n${execution.result.text}`
+          )
         }
 
         if (workspaceId) {
@@ -104,7 +183,7 @@ export async function runOrchestration(
             workspaceId,
             'agent',
             execution.result.text,
-            id
+            task.agentId
           )
         }
 
@@ -132,8 +211,8 @@ export async function runOrchestration(
       workspace!.addMessage(workspaceId, 'assistant', finalText, 'synthesis')
       workspace!.addDecision(
         workspaceId,
-        'Resposta final consolidada',
-        `Síntese realizada por ${finalProvider}/${finalModel}.`
+        'Plano executado e resposta consolidada',
+        plan.reasoning
       )
       workspace!.completeWorkspace(workspaceId)
     }
@@ -142,10 +221,12 @@ export async function runOrchestration(
       text: finalText,
       provider: finalProvider,
       model: finalModel,
-      taskType,
-      agents: selectedAgents,
-      executions: selectedAgents.length,
-      workspaceId
+      taskType: plan.taskType,
+      complexity: plan.complexity,
+      agents: [...new Set(plan.tasks.map(task => task.agentId))],
+      executions: plan.tasks.length,
+      workspaceId,
+      plan: plan.tasks
     }
   } catch (error) {
     if (workspaceId) workspace!.failWorkspace(workspaceId)

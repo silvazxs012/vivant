@@ -1,0 +1,116 @@
+import { classifyTask } from './router.js'
+
+export type Complexity = 'simple' | 'intermediate' | 'complex'
+
+export interface PlannedTask {
+  key: string
+  agentId: string
+  description: string
+  dependsOn: string[]
+}
+
+export interface ExecutionPlan {
+  complexity: Complexity
+  taskType: string
+  reasoning: string
+  tasks: PlannedTask[]
+}
+
+export function assessComplexity(message: string): Complexity {
+  const text = message.toLowerCase()
+  const words = text.trim().split(/\s+/).length
+
+  const complexSignals =
+    /\b(completo|complexo|arquitetura|estratégia|estrategia|detalhado|detalhada|múltiplas|multiplas|integrado|integração|integracao|sistema inteiro|do zero|ponta a ponta)\b/g
+
+  const intermediateSignals =
+    /\b(compare|comparar|analise|análise|planeje|planejamento|explique|explique melhor|etapas|vantagens|desvantagens|alternativas|passo a passo)\b/g
+
+  const complexCount = [...text.matchAll(complexSignals)].length
+  const intermediateCount = [...text.matchAll(intermediateSignals)].length
+  const multipleRequests = (text.match(/\b(e também|além disso|alem disso|depois|também|tambem)\b/g) || []).length
+
+  if (
+    words > 180 ||
+    complexCount >= 2 ||
+    (complexCount >= 1 && multipleRequests >= 1)
+  ) {
+    return 'complex'
+  }
+
+  if (
+    words > 45 ||
+    complexCount >= 1 ||
+    intermediateCount >= 1 ||
+    multipleRequests >= 2
+  ) {
+    return 'intermediate'
+  }
+
+  return 'simple'
+}
+
+export function buildExecutionPlan(message: string): ExecutionPlan {
+  const complexity = assessComplexity(message)
+  const taskType = classifyTask(message)
+
+  const specialists = new Set<string>([taskType])
+
+  const text = message.toLowerCase()
+
+  const needsResearch =
+    /\b(pesquise|pesquisa|fontes|referências|referencias|atual|atualmente|mercado|dados|evidências|evidencias|compare)\b/.test(text)
+
+  const needsProgramming =
+    /\b(código|codigo|programar|programação|programacao|software|bug|typescript|javascript|python|api|backend|frontend|desenvolver|aplicativo|app|site|sistema)\b/.test(text)
+
+  if (complexity === 'complex') {
+    specialists.add('reasoning')
+  }
+
+  if (needsResearch && complexity !== 'simple') {
+    specialists.add('research')
+  }
+
+  if (needsProgramming && complexity !== 'simple') {
+    specialists.add('programming')
+  }
+
+  const specialistTasks: PlannedTask[] = [...specialists].map(
+    (agentId, index) => ({
+      key: `specialist-${index + 1}`,
+      agentId,
+      description: `Executar análise especializada: ${agentId}.`,
+      dependsOn: []
+    })
+  )
+
+  const tasks: PlannedTask[] = [...specialistTasks]
+
+  const shouldAudit = complexity !== 'simple'
+
+  if (shouldAudit) {
+    tasks.push({
+      key: 'audit',
+      agentId: 'audit',
+      description: 'Revisar resultados, evidências, contradições e riscos.',
+      dependsOn: specialistTasks.map(task => task.key)
+    })
+  }
+
+  const synthesisDependencies = tasks.map(task => task.key)
+
+  tasks.push({
+    key: 'synthesis',
+    agentId: 'synthesis',
+    description: 'Consolidar resultados em uma resposta final.',
+    dependsOn: synthesisDependencies
+  })
+
+  return {
+    complexity,
+    taskType,
+    reasoning: `Plano ${complexity}: ${specialistTasks.length} especialista(s), ${shouldAudit ? 'auditoria' : 'sem auditoria adicional'} e síntese final.`,
+    tasks
+  }
+}
