@@ -1,6 +1,7 @@
 import type { AIProvider } from '../providers/types.js'
 import { getAgent } from '../agents/catalog.js'
 import { executeAgent } from '../agents/execute.js'
+import { skillManager } from '../skills/manager.js'
 import type { WorkspaceStore } from '../workspace/store.js'
 import {
   buildExecutionPlan,
@@ -182,6 +183,9 @@ export async function runOrchestration(
           avoidProviders
         )
 
+        const skillInstructions =
+          await skillManager.getInstructionsForAgent(task.agentId)
+
         const execution = await executeAgent(
           {
             provider,
@@ -191,7 +195,12 @@ export async function runOrchestration(
           },
           agent.id,
           agent.name,
-          agent.systemPrompt
+          [
+            agent.systemPrompt,
+            skillInstructions
+              ? `\n\nINSTRUÇÕES COMPLEMENTARES DAS SKILLS:\n${skillInstructions}`
+              : ''
+          ].join('\n')
         )
 
         outputs.set(task.key, execution.result.text)

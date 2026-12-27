@@ -1,0 +1,92 @@
+# VIVANT Skills Manager
+
+## Objetivo
+
+O Skills Manager instala, valida, ativa, desativa, atualiza e remove
+pacotes de instruções para os agentes da VIVANT.
+
+## Instalação
+
+A instalação é feita pelo método `installFromGitHub`:
+
+- Aceita repositórios públicos HTTPS do GitHub.
+- Pode receber o caminho de uma pasta específica dentro do repositório.
+- Exige um `SKILL.md` com frontmatter.
+- Registra repositório, caminho e commit de origem.
+- Não ativa a skill automaticamente.
+
+## Formato de SKILL.md
+
+Campos aceitos no frontmatter:
+
+| Campo | Obrigatório | Descrição |
+|---|---|---|
+| name | Sim | Identificador em minúsculas e hífens |
+| description | Sim | Descrição da finalidade |
+| version | Não | Versão semântica, padrão 1.0.0 |
+| agents | Não | Agentes autorizados |
+| permissions | Não | Permissões declarativas reconhecidas |
+| minVivantVersion | Não | Versão mínima da VIVANT |
+| maxVivantVersion | Não | Versão máxima da VIVANT |
+
+Exemplo:
+
+    ---
+    name: analise-tecnica
+    description: Apoia análises técnicas.
+    version: 1.0.0
+    agents: [programming, reasoning]
+    permissions: [read_workspace]
+    minVivantVersion: 0.1.0
+    ---
+
+    Instruções da skill.
+
+Os campos `agents`, `permissions`, `version` e os limites de versão
+são extensões específicas da VIVANT. O parser atual aceita um
+subconjunto simples de YAML, não todo o padrão YAML.
+
+## Referências
+
+A skill pode vincular arquivos Markdown em `references/`:
+
+    Consulte o [guia](references/guide.md).
+
+Somente referências Markdown explicitamente vinculadas são carregadas.
+O gerenciador limita a leitura a cinco arquivos, 12 KB por arquivo e
+40 KB no total.
+
+Referências são conteúdo externo não confiável, assim como o SKILL.md.
+
+## Atualização
+
+`updateFromGitHub`:
+
+- Exige que a skill já esteja instalada.
+- Confere o repositório de origem quando registrado.
+- Valida a nova versão e a compatibilidade.
+- Preserva o estado ativado/desativado.
+- Registra o novo commit.
+- Usa staging e tenta restaurar a instalação anterior se a troca falhar.
+
+## Segurança e limites atuais
+
+- Skills são desativadas por padrão.
+- Links simbólicos são rejeitados durante a cópia.
+- Há limites de quantidade de arquivos e tamanho total.
+- Scripts não são executados.
+- Dependências externas não são instaladas.
+- Permissões são declarações; ainda não representam um sandbox ou
+  autorização efetiva de ferramentas.
+- O conteúdo das skills e referências não pode substituir as
+  instruções de sistema nem os controles do orquestrador.
+- A instalação por GitHub usa clone raso da branch padrão.
+- Não há interface administrativa HTTP para gerenciar skills.
+
+## Próximas evoluções
+
+- Parser completo do frontmatter do padrão Agent Skills.
+- Gerenciamento explícito de dependências.
+- Permissões efetivas integradas ao sistema de ferramentas.
+- Interface administrativa autenticada.
+- Atualização por branch ou tag escolhida.

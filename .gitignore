@@ -9,3 +9,5 @@ dist/
 # VIVANT local database
 data/*.sqlite
 data/*.sqlite-*
+
+data/skills/
