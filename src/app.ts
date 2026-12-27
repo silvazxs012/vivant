@@ -6,6 +6,8 @@ import {
   getProviderStatus
 } from './providers/registry.js'
 import { getWorkspaceStore } from './workspace/store.js'
+import { MemoryRetriever } from './memory/retrieval.js'
+import { getMemoryStore } from './memory/store.js'
 
 export const app = new Hono()
 
@@ -72,7 +74,8 @@ app.post('/api/chat', async (c) => {
       providers,
       body.message.trim(),
       typeof body.system === 'string' ? body.system : undefined,
-      getWorkspaceStore()
+      getWorkspaceStore(),
+      new MemoryRetriever(getMemoryStore())
     )
 
     return c.json(result)

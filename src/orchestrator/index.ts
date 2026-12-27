@@ -10,6 +10,18 @@ import {
 
 const MAX_PARALLEL_TASKS = 3
 
+export interface MemoryRetrieverLike {
+  retrieve(
+    query: string,
+    options: {
+      agentId: string
+      workspaceId?: string
+    }
+  ): {
+    context: string
+  }
+}
+
 export interface OrchestrationResult {
   text: string
   provider: string
@@ -101,7 +113,8 @@ export async function runOrchestration(
   providers: AIProvider | AIProvider[],
   message: string,
   system?: string,
-  workspace?: WorkspaceStore
+  workspace?: WorkspaceStore,
+  memoryRetriever?: MemoryRetrieverLike
 ): Promise<OrchestrationResult> {
   const plan = buildExecutionPlan(message)
   validatePlan(plan.tasks)
@@ -186,12 +199,18 @@ export async function runOrchestration(
         const skillInstructions =
           await skillManager.getInstructionsForAgent(task.agentId)
 
+        const memoryContext = memoryRetriever?.retrieve(message, {
+          agentId: task.agentId,
+          ...(workspaceId ? { workspaceId } : {})
+        }).context
+
         const execution = await executeAgent(
           {
             provider,
             message,
             system: task.agentId === 'synthesis' ? undefined : system,
-            previousFindings: dependencyResults
+            previousFindings: dependencyResults,
+            memoryContext
           },
           agent.id,
           agent.name,

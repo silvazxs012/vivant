@@ -17,4 +17,5 @@ export interface AgentContext {
   message: string
   system?: string
   previousFindings?: string[]
+  memoryContext?: string
 }
