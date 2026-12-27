@@ -13,7 +13,7 @@ export function createProviderFromEnv(
 
     return new GeminiProvider(
       apiKey,
-      env.GEMINI_MODEL || 'gemini-2.5-flash'
+      env.GEMINI_MODEL || 'gemini-3.5-flash-lite'
     )
   }
 

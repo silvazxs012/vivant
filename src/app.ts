@@ -1,4 +1,6 @@
 import { Hono } from 'hono'
+import { AGENTS } from './agents/catalog.js'
+import { runOrchestration } from './orchestrator/index.js'
 import { createProviderFromEnv, getProviderStatus } from './providers/registry.js'
 
 export const app = new Hono()
@@ -6,8 +8,9 @@ export const app = new Hono()
 app.get('/', (c) => {
   return c.json({
     name: 'VIVANT',
-    version: '0.2.0',
-    status: 'operational'
+    version: '0.3.0',
+    status: 'operational',
+    architecture: 'multi-agent'
   })
 })
 
@@ -21,6 +24,16 @@ app.get('/api/health', (c) => {
 
 app.get('/api/models', (c) => {
   return c.json(getProviderStatus())
+})
+
+app.get('/api/agents', (c) => {
+  return c.json({
+    agents: AGENTS.map(({ id, name, description }) => ({
+      id,
+      name,
+      description
+    }))
+  })
 })
 
 app.post('/api/chat', async (c) => {
@@ -50,15 +63,16 @@ app.post('/api/chat', async (c) => {
   }
 
   try {
-    const result = await provider.generate({
-      message: body.message,
-      system: typeof body.system === 'string' ? body.system : undefined
-    })
+    const result = await runOrchestration(
+      provider,
+      body.message.trim(),
+      typeof body.system === 'string' ? body.system : undefined
+    )
 
     return c.json(result)
   } catch {
     return c.json({
-      error: 'Falha ao consultar o provedor de IA.'
+      error: 'Falha durante a execução dos agentes.'
     }, 502)
   }
 })

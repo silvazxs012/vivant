@@ -20,3 +20,11 @@ Etapa 1 — Fundação do projeto.
 - Comunicação entre agentes
 - Memória compartilhada
 - Ferramentas e avaliação
+
+## Implementação da Etapa 3
+- Catálogo inicial com seis agentes: raciocínio, pesquisa, programação, comunicação, auditoria e síntese.
+- Roteador seleciona especialista conforme o pedido.
+- Orquestrador executa especialista, auditoria e síntese.
+- Rota POST /api/chat utiliza o orquestrador.
+- Rota GET /api/agents lista os agentes.
+- Os agentes ainda compartilham o provedor configurado. Integração de vários provedores permanece pendente.
