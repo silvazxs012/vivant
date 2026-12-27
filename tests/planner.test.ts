@@ -26,7 +26,7 @@ test('pedido amplo recebe plano complexo', () => {
 })
 
 test('plano simples não adiciona auditoria desnecessária', () => {
-  const plan = buildExecutionPlan('Explique o que é uma API')
+  const plan = buildExecutionPlan('O que é uma API?')
 
   assert.equal(plan.complexity, 'simple')
   assert.equal(plan.tasks.at(-1)?.agentId, 'synthesis')
