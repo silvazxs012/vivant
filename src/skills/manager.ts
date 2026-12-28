@@ -17,7 +17,7 @@ const MAX_SKILL_SIZE = 30000
 export type SkillCategory = 'general' | 'development' | 'research' | 'writing' | 'design' | 'media' | 'productivity' | 'data' | 'other'
 
 export interface SkillMetadata {
-  category: SkillCategory
+  category?: SkillCategory
   name: string
   description: string
   version: string
