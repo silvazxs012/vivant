@@ -29,7 +29,8 @@ export interface OrthogonalCapability {
 const STOP_WORDS = new Set([
   'quero','preciso','fazer','faca','para','com','uma','uns','umas',
   'the','and','for','with','from','that','this','skill','skills','agent',
-  'vivant'
+  'que','ela','ele','pra','sem','sobre','dos','das','nos','nas','por','mais',
+  'muito','pouco','algo','alguma','algum','vivant'
 ])
 
 function tokens(value: string): string[] {
