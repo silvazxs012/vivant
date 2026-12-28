@@ -35,7 +35,8 @@ export class GeminiProvider implements AIProvider {
           temperature: options.temperature ?? 0.7,
           ...(options.maxTokens ? { maxOutputTokens: options.maxTokens } : {})
         }
-      })
+      }),
+      signal: AbortSignal.timeout(60000)
     })
 
     const data = await response.json() as {
