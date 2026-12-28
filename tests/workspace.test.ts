@@ -69,3 +69,13 @@ test('workspace limits artifact count and total storage per conversation', () =>
   )
   store.close()
 })
+
+test('workspace removes artifacts by workspace scope', () => {
+ const store = new WorkspaceStore(':memory:')
+ const id = store.createWorkspace('cleanup')
+ const artifact = store.createArtifact(id, 'file.txt', 'text/plain', Buffer.from('x'))
+ assert.equal(store.deleteArtifact('other', artifact.id), false)
+ assert.equal(store.deleteArtifact(id, artifact.id), true)
+ assert.equal(store.getArtifact(id, artifact.id), null)
+ store.close()
+})

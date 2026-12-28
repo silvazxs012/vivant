@@ -296,6 +296,14 @@ export class WorkspaceStore {
     `).all(workspaceId)
   }
 
+  deleteArtifact(workspaceId: string, artifactId: string): boolean {
+    const result = this.db.prepare(
+      'DELETE FROM workspace_artifacts WHERE workspace_id = ? AND id = ?'
+    ).run(workspaceId, artifactId)
+    if (result.changes > 0) this.touch(workspaceId)
+    return result.changes > 0
+  }
+
   addDecision(
     workspaceId: string,
     decision: string,

@@ -974,6 +974,14 @@ app.post('/api/workspaces/:id/artifacts/upload', async (c) => {
   }
 })
 
+app.delete('/api/workspaces/:id/artifacts/:artifactId', (c) => {
+  const deleted = getWorkspaceStore().deleteArtifact(
+    c.req.param('id'), c.req.param('artifactId')
+  )
+  if (!deleted) return c.json({ error: 'Arquivo não encontrado.' }, 404)
+  return c.json({ deleted: true })
+})
+
 app.get('/api/artifacts/:workspaceId/:artifactId', (c) => {
   const workspaceId = c.req.param('workspaceId')
   const artifactId = c.req.param('artifactId')
