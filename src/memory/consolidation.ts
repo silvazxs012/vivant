@@ -78,7 +78,7 @@ export function consolidateConversationMemory(
   if (!candidate) return { saved: false, reason: 'not_explicit' }
 
   const target = normalize(candidate.content)
-  const existing = store.search(candidate.content, { scope: 'global', limit: 20 })
+  const existing = store.search(candidate.title, { scope: 'global', limit: 20 })
   const duplicate = existing.some((memory: MemoryRecord) =>
     normalize(memory.content) === target
   )
