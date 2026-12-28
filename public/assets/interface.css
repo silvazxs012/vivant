@@ -298,3 +298,6 @@ html,body{background:#08090b}body{background:#08090b;color:var(--sand)}
 .github-skill-card details{margin-top:12px}
 .github-skill-card summary{font-size:10px;color:var(--coral-light);cursor:pointer}
 .github-skill-card pre{max-height:320px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;background:#141519;border:1px solid var(--line);border-radius:8px;padding:12px;color:#c9c6bf;font:10px/1.6 ui-monospace,monospace}
+
+.installed-skills{display:grid;gap:10px}
+.installed-skill-card{border-color:rgba(131,189,181,.18)}
