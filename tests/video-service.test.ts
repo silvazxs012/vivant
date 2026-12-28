@@ -17,6 +17,9 @@ test('video edit validates exact operations and bounded trim parameters', () => 
   assert.equal(validateVideoEdit({ operation: 'trim', startSeconds: 0, durationSeconds: 601 }), false)
   assert.equal(validateVideoEdit({ operation: 'trim', startSeconds: 2 }), false)
   assert.equal(validateVideoEdit({ operation: 'transcode', extra: true }), false)
+  assert.equal(validateVideoEdit({ operation: 'mute' }), true)
+  assert.equal(validateVideoEdit({ operation: 'speed', speedFactor: 1.5 }), true)
+  assert.equal(validateVideoEdit({ operation: 'speed', speedFactor: 3 }), false)
 })
 
 test('video generation fails closed when provider configuration is missing', async () => {
@@ -107,4 +110,22 @@ test('video generation rejects provider output URLs outside the allowed delivery
     if (previousModel === undefined) delete process.env.REPLICATE_VIDEO_MODEL
     else process.env.REPLICATE_VIDEO_MODEL = previousModel
   }
+})
+
+test('video editor supports audio mute and bounded speed changes', async () => {
+  const file = { type: 'video/mp4', size: 1, arrayBuffer: async () => new Uint8Array([1]).buffer }
+  let muteArgs: string[] = []
+  await editVideo(file, { operation: 'mute' }, async args => {
+    muteArgs = args
+    await writeFile(args[args.length - 1], Buffer.from([1]))
+  })
+  assert.ok(muteArgs.includes('-map'))
+  assert.equal(muteArgs.includes('0:a?'), false)
+  let speedArgs: string[] = []
+  await editVideo(file, { operation: 'speed', speedFactor: 1.5 }, async args => {
+    speedArgs = args
+    await writeFile(args[args.length - 1], Buffer.from([1]))
+  })
+  assert.ok(speedArgs.includes('setpts=PTS/1.5'))
+  assert.ok(speedArgs.includes('atempo=1.5'))
 })

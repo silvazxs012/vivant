@@ -18,7 +18,7 @@ export interface EditedVideo {
   mimeType: 'video/mp4'
   base64: string
   filename: string
-  operation: 'trim' | 'transcode'
+  operation: 'trim' | 'transcode' | 'mute' | 'speed'
 }
 
 export function validateVideoUpload(file: Pick<VideoFile, 'type' | 'size'>): boolean {
@@ -33,8 +33,8 @@ export function validateVideoEdit(input: unknown): input is {
 } {
   if (!input || typeof input !== 'object' || Array.isArray(input)) return false
   const value = input as Record<string, unknown>
-  if (Object.keys(value).some(key => !['operation', 'startSeconds', 'durationSeconds'].includes(key))) return false
-  if (value.operation !== 'trim' && value.operation !== 'transcode') return false
+  if (Object.keys(value).some(key => !['operation', 'startSeconds', 'durationSeconds', 'speedFactor'].includes(key))) return false
+  if (!['trim', 'transcode', 'mute', 'speed'].includes(String(value.operation))) return false
   if (value.operation === 'trim') {
     return typeof value.startSeconds === 'number' &&
       Number.isFinite(value.startSeconds) && value.startSeconds >= 0 &&
@@ -43,7 +43,13 @@ export function validateVideoEdit(input: unknown): input is {
       value.durationSeconds <= MAX_DURATION_SECONDS &&
       value.startSeconds + value.durationSeconds <= MAX_DURATION_SECONDS
   }
-  return value.startSeconds === undefined && value.durationSeconds === undefined
+  if (value.operation === 'speed') {
+    return value.startSeconds === undefined && value.durationSeconds === undefined &&
+      typeof value.speedFactor === 'number' && Number.isFinite(value.speedFactor) &&
+      value.speedFactor >= 0.5 && value.speedFactor <= 2
+  }
+  return value.startSeconds === undefined && value.durationSeconds === undefined &&
+    value.speedFactor === undefined
 }
 
 async function runFfmpeg(args: string[], timeoutMs = 120000): Promise<void> {
@@ -108,9 +114,15 @@ export async function editVideo(
     } else {
       args.push('-i', inputPath)
     }
-    args.push('-map', '0:v:0', '-map', '0:a?', '-c:v', 'libx264',
-      '-preset', 'veryfast', '-crf', '23', '-c:a', 'aac',
-      '-movflags', '+faststart', '-f', 'mp4', outputPath)
+    args.push('-map', '0:v:0')
+    if (edit.operation !== 'mute') args.push('-map', '0:a?')
+    if (edit.operation === 'speed') {
+      args.push('-filter:v', `setpts=PTS/${edit.speedFactor}`,
+        '-filter:a', `atempo=${edit.speedFactor}`)
+    }
+    args.push('-c:v', 'libx264', '-preset', 'veryfast', '-crf', '23')
+    if (edit.operation !== 'mute') args.push('-c:a', 'aac')
+    args.push('-movflags', '+faststart', '-f', 'mp4', outputPath)
     await runFfmpegImpl(args)
     const outputStat = await stat(outputPath)
     if (!outputStat.size || outputStat.size > MAX_OUTPUT_BYTES) {
