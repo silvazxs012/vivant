@@ -308,3 +308,17 @@ html,body{background:#08090b}body{background:#08090b;color:var(--sand)}
 .history-item:hover{border-color:#548d87;background:#22282a}
 .history-item strong{font-size:11px;font-weight:600;line-height:1.5}
 .history-item small{font-size:9px;color:var(--muted)}
+
+
+/* Baseline/candidate comparison workflow */
+.outcome-summary{border:1px solid var(--line);background:#ffffff04;border-radius:10px;padding:14px;font-size:11px;color:var(--sand);line-height:1.7}
+.evaluation-form{border:1px solid var(--line);border-radius:12px;background:linear-gradient(145deg,#25262b,#202126);padding:18px;margin:12px 0 24px}
+.evaluation-form>label{display:block;font-size:10px;color:var(--muted);margin-bottom:6px}
+.evaluation-form>input{width:100%;background:#191a1e;border:1px solid var(--line);border-radius:7px;padding:10px;color:var(--sand);font-size:11px;margin-bottom:16px}
+.evaluation-columns{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.evaluation-columns fieldset{border:1px solid var(--line);border-radius:8px;padding:12px;min-width:0}
+.evaluation-columns legend{font-size:11px;color:var(--coral-light);padding:0 5px}
+.evaluation-columns label{display:grid;gap:5px;font-size:9px;color:var(--muted);margin:8px 0}
+.evaluation-columns input{width:100%;min-width:0;background:#191a1e;border:1px solid var(--line);border-radius:6px;padding:8px;color:var(--sand);font-size:10px}
+.evaluation-form>button{margin-top:14px}
+@media(max-width:650px){.evaluation-columns{grid-template-columns:1fr}.evaluation-form{padding:12px}}

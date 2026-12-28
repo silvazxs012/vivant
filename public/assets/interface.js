@@ -251,10 +251,11 @@ async function loadImprovementBenchmarks(){
   const list=$('#benchmark-list'),status=$('#benchmark-status'),select=$('#benchmark-provider');
   list.replaceChildren();const loading=document.createElement('div');loading.className='loading-card';loading.textContent='Carregando avaliações…';list.append(loading);
   try{
-    const [models,history,pending]=await Promise.all([
+    const [models,history,pending,outcomes]=await Promise.all([
       api('/api/models'),
       api('/api/improvements/benchmarks?limit=20'),
-      api('/api/improvements?status=pending_review&limit=50')
+      api('/api/improvements?status=pending_review&limit=50'),
+      api('/api/improvements/outcomes?limit=50')
     ]);
     const providers=Array.isArray(models.providers)?models.providers:[];
     select.replaceChildren();
@@ -278,8 +279,45 @@ async function loadImprovementBenchmarks(){
       card.append(title,summary,date,cases);list.append(card);
     });
     renderImprovementCandidates(Array.isArray(pending.evaluations)?pending.evaluations:[]);
+    const summary=outcomes.summary||{};
+    $('#outcome-summary').textContent='Execuções: '+(summary.totalRuns??0)+' · avaliadas: '+(summary.ratedRuns??0)+' · qualidade média: '+(summary.averageQuality===null?'sem avaliações':Math.round(summary.averageQuality)+'/100')+' · latência média: '+(summary.averageLatencyMs===null?'—':Math.round(summary.averageLatencyMs)+' ms');
   }catch(error){status.textContent=error.message;setEmpty(list,'Não foi possível carregar benchmarks','Confira a chave de gestão e os provedores.');}
 }
+$('#improvement-evaluation-form').addEventListener('submit',async event=>{
+  event.preventDefault();
+  const form=event.currentTarget,button=$('#save-evaluation');
+  const values=Object.fromEntries(new FormData(form).entries());
+  const number=name=>Number(values[name]);
+  const baseline={
+    quality:number('baselineQuality'),
+    safetyViolations:number('baselineSafety'),
+    privacyViolations:number('baselinePrivacy'),
+    costPerTask:number('baselineCost'),
+    latencyMs:number('baselineLatency'),
+    evaluatedTasks:number('baselineTasks')
+  };
+  const candidate={
+    quality:number('candidateQuality'),
+    safetyViolations:number('candidateSafety'),
+    privacyViolations:number('candidatePrivacy'),
+    costPerTask:number('candidateCost'),
+    latencyMs:number('candidateLatency'),
+    evaluatedTasks:number('candidateTasks')
+  };
+  if([...Object.values(baseline),...Object.values(candidate)].some(value=>!Number.isFinite(value))){
+    notify('Preencha todas as métricas com números válidos.');return;
+  }
+  button.disabled=true;button.textContent='Avaliando…';
+  try{
+    const result=await api('/api/improvements/evaluations',{
+      method:'POST',
+      body:JSON.stringify({label:String(values.label||''),baseline,candidate})
+    });
+    notify('Avaliação registrada: '+result.evaluation.status+'.');
+    form.reset();await loadImprovementBenchmarks();
+  }catch(error){notify(error.message);}
+  finally{button.disabled=false;button.textContent='Avaliar candidato';}
+});
 function renderImprovementCandidates(evaluations){
   const target=$('#improvement-candidates');target.replaceChildren();
   if(!evaluations.length){setEmpty(target,'Nenhum candidato pendente','Os candidatos elegíveis aparecerão aqui após avaliação.');return;}

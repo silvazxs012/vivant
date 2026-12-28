@@ -139,6 +139,32 @@
         </div>
         <div class="list-meta" id="benchmark-status" aria-live="polite">Carregando histórico…</div>
         <div class="benchmark-list" id="benchmark-list"><div class="loading-card">Carregando resultados…</div></div>
+        <div class="page-heading"><div class="eyebrow">RESULTADOS REAIS</div><h2 class="subsection-title">Telemetria das tarefas</h2><p>Feedback explícito e latência registrados por execução.</p></div>
+        <div class="outcome-summary" id="outcome-summary"><div class="loading-card">Carregando métricas…</div></div>
+        <div class="page-heading"><div class="eyebrow">COMPARAÇÃO CONTROLADA</div><h2 class="subsection-title">Registrar baseline e candidato</h2><p>Informe métricas verificadas para comparar modelos, provedores, prompts ou skills. Custo por tarefa em USD; qualidade de 0 a 100.</p></div>
+        <form class="evaluation-form" id="improvement-evaluation-form">
+          <label for="evaluation-label">Nome da comparação</label>
+          <input id="evaluation-label" name="label" required maxlength="120" placeholder="Ex.: Groq vs ChatGPT — prompt de programação">
+          <div class="evaluation-columns">
+            <fieldset><legend>Baseline atual</legend>
+              <label>Qualidade (0–100)<input name="baselineQuality" type="number" min="0" max="100" step="any" required></label>
+              <label>Violações de segurança<input name="baselineSafety" type="number" min="0" step="1" required></label>
+              <label>Violações de privacidade<input name="baselinePrivacy" type="number" min="0" step="1" required></label>
+              <label>Custo por tarefa (USD)<input name="baselineCost" type="number" min="0" step="any" required></label>
+              <label>Latência média (ms)<input name="baselineLatency" type="number" min="0" step="any" required></label>
+              <label>Tarefas avaliadas<input name="baselineTasks" type="number" min="0" step="1" required></label>
+            </fieldset>
+            <fieldset><legend>Candidato proposto</legend>
+              <label>Qualidade (0–100)<input name="candidateQuality" type="number" min="0" max="100" step="any" required></label>
+              <label>Violações de segurança<input name="candidateSafety" type="number" min="0" step="1" required></label>
+              <label>Violações de privacidade<input name="candidatePrivacy" type="number" min="0" step="1" required></label>
+              <label>Custo por tarefa (USD)<input name="candidateCost" type="number" min="0" step="any" required></label>
+              <label>Latência média (ms)<input name="candidateLatency" type="number" min="0" step="any" required></label>
+              <label>Tarefas avaliadas<input name="candidateTasks" type="number" min="0" step="1" required></label>
+            </fieldset>
+          </div>
+          <button class="primary-button" type="submit" id="save-evaluation">Avaliar candidato</button>
+        </form>
         <div class="page-heading"><div class="eyebrow">REVISÃO HUMANA</div><h2 class="subsection-title">Candidatos a melhoria</h2><p>Aprovar registra sua decisão; não ativa nenhuma alteração.</p></div>
         <div class="improvement-candidates" id="improvement-candidates"><div class="loading-card">Carregando candidatos…</div></div>
       </section>
