@@ -80,7 +80,12 @@ export function buildExecutionPlan(message: string): ExecutionPlan {
     (agentId, index) => ({
       key: `specialist-${index + 1}`,
       agentId,
-      description: `Executar análise especializada: ${agentId}.`,
+      description: ({
+        reasoning: 'Definir objetivos, requisitos, restrições, decisões e riscos da solução.',
+        research: 'Pesquisar evidências e fontes relevantes; separar fatos confirmados de lacunas.',
+        programming: 'Inspecionar ou projetar a implementação técnica, arquivos, código e testes necessários.',
+        communication: 'Preparar a comunicação ou conteúdo solicitado, preservando objetivo, público e tom.',
+      } as Record<string, string>)[agentId] || `Executar análise especializada: ${agentId}.`,
       dependsOn: []
     })
   )
