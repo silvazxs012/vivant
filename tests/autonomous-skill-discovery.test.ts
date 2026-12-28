@@ -63,6 +63,7 @@ test('contextual discovery skips greetings and simple arithmetic', () => {
 
 test('contextual discovery evaluates specialized tasks without asking the user to install a Skill', () => {
   assert.equal(shouldEvaluateSkillNeed('Crie um produto low ticket para vender online.'), true)
+  assert.equal(shouldEvaluateSkillNeed('Create a low-ticket digital product for sale.'), true)
   assert.equal(shouldEvaluateSkillNeed('Edite este vídeo com estética cinematográfica.'), true)
   assert.equal(shouldEvaluateSkillNeed('Desenvolva uma identidade visual para minha marca.'), true)
   assert.equal(shouldEvaluateSkillNeed('Analise o arquivo que anexei.' , true), true)
