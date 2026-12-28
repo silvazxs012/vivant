@@ -42,7 +42,8 @@ export function validateVideoEdit(input: unknown): input is {
       typeof value.durationSeconds === 'number' &&
       Number.isFinite(value.durationSeconds) && value.durationSeconds > 0 &&
       value.durationSeconds <= MAX_DURATION_SECONDS &&
-      value.startSeconds + value.durationSeconds <= MAX_DURATION_SECONDS
+      value.startSeconds + value.durationSeconds <= MAX_DURATION_SECONDS &&
+      value.speedFactor === undefined
   }
   if (value.operation === 'speed') {
     return value.startSeconds === undefined && value.durationSeconds === undefined &&
