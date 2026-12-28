@@ -13,21 +13,21 @@ interface Candidate {
 
 const MAX_MEMORY_LENGTH = 500
 
-// A deliberately conservative allowlist: ordinary conversation is not memory.
+// Normalize accents before matching so Portuguese statements work with or without them.
 const EXPLICIT_PATTERNS: Array<{
   pattern: RegExp
   kind: Candidate['kind']
   tag: string
 }> = [
-  { pattern: /^(?:por favor,?\s*)?(?:lembre-se de que|lembre que|guarde que|salve na memoria que)\s+(.+)$/i, kind: 'semantic', tag: 'explicit-memory' },
+  { pattern: /^(?:por favor\s*)?(?:lembre-se de que|lembre que|guarde que|salve na memoria que)\s+(.+)$/i, kind: 'semantic', tag: 'explicit-memory' },
   { pattern: /^(?:daqui pra frente|daqui em diante|a partir de agora),?\s+(.+)$/i, kind: 'procedural', tag: 'standing-instruction' },
   { pattern: /^(?:minha preferencia e|eu prefiro|prefiro)\s+(.+)$/i, kind: 'semantic', tag: 'preference' },
   { pattern: /^(?:meu projeto|estou desenvolvendo|estou trabalhando no projeto)\s+(.+)$/i, kind: 'semantic', tag: 'project-context' },
-  { pattern: /^(?:sempre|nunca)\s+(.+)$/i, kind: 'procedural', tag: 'standing-instruction' }
+  { pattern: /^(?:sempre|nunca)\s+(?:responda|use|explique|escreva|faca|fale|evite|inclua|mostre|considere|mencione|chame|trate)\b(.+)$/i, kind: 'procedural', tag: 'standing-instruction' }
 ]
 
-// Do not turn credentials, identifying data, or sensitive personal details into memory.
-const BLOCKED_CONTENT = /\b(?:senha|password|passphrase|api[\s_-]?key|token|secret|segredo|cpf|cnpj|rg|documento|cartao|cartão|numero do cartao|número do cartão|chave pix|pix|endereco residencial|endereço residencial|telefone|email|e-mail|diagnostico|diagnóstico|doenca|doença|medicamento|remedio|remédio|tratamento|peso|altura|idade|religiao|religião|orientacao sexual|orientação sexual|vida sexual|partido politico|partido político)\b/i
+// Exclude credentials, direct identifiers, and sensitive personal categories.
+const BLOCKED_CONTENT = /\b(?:senha|password|passphrase|api key|token|secret|segredo|cpf|cnpj|rg|documento|cartao|numero do cartao|chave pix|endereco residencial|telefone|email|diagnostico|doenca|medicamento|remedio|tratamento|peso|altura|idade|religiao|orientacao sexual|vida sexual|partido politico)\b/i
 
 function normalize(value: string): string {
   return value
@@ -39,27 +39,24 @@ function normalize(value: string): string {
 }
 
 function extractCandidate(message: string): Candidate | null {
-  const normalized = message.trim().replace(/\s+/g, ' ')
-  if (!normalized || normalized.length > 20000 || BLOCKED_CONTENT.test(normalize(normalized))) {
+  const original = message.trim().replace(/\s+/g, ' ')
+  const normalized = normalize(original)
+
+  if (!original || original.length > MAX_MEMORY_LENGTH || BLOCKED_CONTENT.test(normalized)) {
     return null
   }
 
   for (const rule of EXPLICIT_PATTERNS) {
     const match = normalized.match(rule.pattern)
-    const detail = match?.[1]?.trim().replace(/[.!?]+$/, '').trim()
-    if (!detail || detail.length < 8 || detail.length > MAX_MEMORY_LENGTH) continue
+    const detail = match?.[1]?.trim()
+    if (!detail || detail.length < 8) continue
 
-    const content = normalized.endsWith(detail)
-      ? normalized
-      : normalized.slice(0, normalized.length - (match?.[0].length ?? 0)) + detail
-
-    const safeContent = content.trim().slice(0, MAX_MEMORY_LENGTH)
     return {
-      content: safeContent,
+      content: original,
       kind: rule.kind,
-      title: safeContent.length > 90
-        ? safeContent.slice(0, 87).trimEnd() + '...'
-        : safeContent,
+      title: original.length > 90
+        ? original.slice(0, 87).trimEnd() + '...'
+        : original,
       tags: ['automatic', rule.tag]
     }
   }
@@ -72,6 +69,7 @@ export function consolidateConversationMemory(
   message: string
 ): MemoryConsolidationResult {
   const trimmed = message.trim()
+
   if (BLOCKED_CONTENT.test(normalize(trimmed))) {
     return { saved: false, reason: 'sensitive_or_secret' }
   }
