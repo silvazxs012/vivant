@@ -5,7 +5,7 @@ A VIVANT oferece endpoints locais autenticados para geração de imagens e anál
 ## Provedores e configuração
 
 - Geração de imagens: OpenAI Images API, usando `OPENAI_API_KEY` e `OPENAI_IMAGE_MODEL` (padrão `gpt-image-2.5-flare`).
-- Análise de imagens e vídeos: Gemini API, usando `GEMINI_API_KEY` e `GEMINI_MEDIA_MODEL` (padrão `gemini-3.5-flash-lite`).
+- Análise de imagens e vídeos: Gemini API, usando `GEMINI_API_KEY` e `GEMINI_MEDIA_MODEL` (padrão `gemini-3.8-flash`).
 
 Essas chaves são credenciais de API separadas. A assinatura ChatGPT/SIWC não substitui `OPENAI_API_KEY` e não paga chamadas da Images API. O uso da Gemini API pode gerar cobrança ou consumir cota da conta Google.
 
@@ -15,7 +15,7 @@ Essas chaves são credenciais de API separadas. A assinatura ChatGPT/SIWC não s
 - `POST /api/media/analyze/image`: multipart com `file` e `prompt`.
 - `POST /api/media/analyze/video`: multipart com `file` e `prompt`.
 
-Todos exigem `Authorization: Bearer VIVANT_API_KEY`. Arquivos não são persistidos pela VIVANT. Imagens aceitas: JPEG, PNG e WebP até 10 MB. Vídeos aceitos: MP4, MPEG, MOV e WebM até 18 MB. A análise usa dados inline; vídeos maiores precisam de uma etapa futura de upload/Files API.
+Todos exigem `Authorization: Bearer VIVANT_API_KEY`. Arquivos não são persistidos pela VIVANT. Imagens aceitas: JPEG, PNG e WebP até 10 MB. Vídeos aceitos: MP4, MPEG, MOV e WebM até 18 MB. A VIVANT envia vídeos pela Gemini Files API, aguarda o estado ACTIVE, analisa o URI e tenta excluir o arquivo remoto ao terminar. Imagens continuam usando dados inline.
 
 ## Privacidade e limites
 
