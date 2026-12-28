@@ -286,7 +286,7 @@ export async function fetchSelectedGitHubSkillFiles(
   })
   if (allowed.length > 100) throw new Error('A skill contém mais de 100 arquivos documentais; instalação recusada.')
 
-  const files: Record<string, string> =
+  const files: Record<string, string> = {}
   let totalBytes = 0
   for (const item of allowed) {
     const path = item.path!
