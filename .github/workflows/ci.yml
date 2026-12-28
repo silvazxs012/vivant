@@ -24,6 +24,7 @@ on:
       - feature/live-benchmark-evaluation
       - feature/github-skill-discovery
       - feature/private-skill-installation-review
+      - feature/chat-workspace-history
   pull_request:
     branches:
       - master
@@ -45,6 +46,7 @@ on:
       - feature/media-workspace-ui
       - feature/live-benchmark-evaluation
       - feature/github-skill-discovery
+      - feature/private-skill-installation-review
 
 permissions:
   contents: read
