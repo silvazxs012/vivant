@@ -5,6 +5,7 @@ on:
     branches:
       - master
       - audit/security-and-consistency
+      - audit/functional-validation
   pull_request:
     branches:
       - master
