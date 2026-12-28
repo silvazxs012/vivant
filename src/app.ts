@@ -1,4 +1,5 @@
 import { Hono } from 'hono'
+import { bodyLimit } from 'hono/body-limit'
 import { timingSafeEqual } from 'node:crypto'
 import { AGENTS } from './agents/catalog.js'
 import { runOrchestration } from './orchestrator/index.js'
@@ -11,6 +12,12 @@ import { MemoryRetriever } from './memory/retrieval.js'
 import { getMemoryStore } from './memory/store.js'
 
 export const app = new Hono()
+
+// Limita o corpo antes de interpretar JSON para evitar requisições excessivas.
+app.use('/api/chat', bodyLimit({
+  maxSize: 64 * 1024,
+  onError: c => c.json({ error: 'Corpo da requisição muito grande.' }, 413)
+}))
 
 // Quando configurada, a chave protege a rota que consome provedores e ferramentas.
 app.use('/api/chat', async (c, next) => {
@@ -82,6 +89,10 @@ app.post('/api/chat', async (c) => {
 
   if (body.message.length > 20000) {
     return c.json({ error: 'Mensagem muito longa.' }, 400)
+  }
+
+  if (typeof body.system === 'string' && body.system.length > 20000) {
+    return c.json({ error: 'Instruções de sistema muito longas.' }, 400)
   }
 
   const providers = createProvidersFromEnv()
