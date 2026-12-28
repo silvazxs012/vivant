@@ -59,3 +59,33 @@ test('rejects invalid ratings and unknown run identifiers', () => {
     store.close()
   }
 })
+
+test('records separate feedback outcomes for multiple turns in one workspace', () => {
+  const store = new TaskOutcomeStore(':memory:')
+  try {
+    const first = store.recordCompletedRun({
+      workspaceId: 'shared-workspace',
+      taskType: 'reasoning',
+      provider: 'groq',
+      model: 'model-a',
+      executions: 2,
+      durationMs: 500
+    })
+    const second = store.recordCompletedRun({
+      workspaceId: 'shared-workspace',
+      taskType: 'writing',
+      provider: 'groq',
+      model: 'model-a',
+      executions: 1,
+      durationMs: 300
+    })
+    assert.notEqual(first.id, second.id)
+    assert.equal(store.list().length, 2)
+    assert.equal(store.rate(first.id, 5).rating, 5)
+    assert.equal(store.rate(second.id, 1).rating, 1)
+    assert.equal(store.summary().ratedRuns, 2)
+    assert.equal(store.summary().averageQuality, 60)
+  } finally {
+    store.close()
+  }
+})

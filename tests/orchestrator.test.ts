@@ -185,7 +185,7 @@ test('ChatGPT participa como último fallback sem alterar prioridades anteriores
   const ordered = orderProvidersForAgent(providers, 'programming')
   assert.deepEqual(
     ordered.map(provider => provider.name),
-    ['groq']
+    ['groq', 'chatgpt']
   )
 })
 
@@ -352,4 +352,71 @@ test('fallback rejeita resposta vazia mesmo com um único provedor', async () =>
       .generate({ message: 'Teste' }),
     /Resposta incompleta/
   )
+})
+
+test('continues a prior workspace and supplies conversation history to agents', async () => {
+  const { WorkspaceStore } = await import('../src/workspace/store.js')
+  const store = new WorkspaceStore(':memory:')
+  const seenMessages: string[] = []
+  const provider: AIProvider = {
+    name: 'multi-turn-test',
+    model: 'multi-turn-model',
+    async generate(options): Promise<GenerateResult> {
+      seenMessages.push(options.message)
+      return {
+        text: options.system?.includes('sintetizador central')
+          ? 'Resposta anterior preservada.'
+          : 'Contribuição anterior.',
+        provider: this.name,
+        model: this.model
+      }
+    }
+  }
+
+  try {
+    const first = await runOrchestration(provider, 'Crie um aplicativo para organizar tarefas.', undefined, store)
+    assert.ok(first.workspaceId)
+    const second = await runOrchestration(
+      provider,
+      'Agora adicione uma versão em Python.',
+      undefined,
+      store,
+      undefined,
+      first.workspaceId!
+    )
+    assert.equal(second.workspaceId, first.workspaceId)
+    assert.ok(seenMessages.some(message =>
+      message.includes('Crie um aplicativo para organizar tarefas.')
+    ))
+    assert.ok(seenMessages.some(message =>
+      message.includes('Contribuição anterior.')
+    ))
+    const history = store.getWorkspace(first.workspaceId!)
+    assert.equal(history?.messages.filter((item: any) => item.sender === 'user').length, 2)
+    assert.equal(store.listWorkspaces().length, 1)
+  } finally {
+    store.close()
+  }
+})
+
+test('honors an explicitly selected provider before agent fallback priorities', () => {
+  const previous = process.env.VIVANT_PROVIDER
+  process.env.VIVANT_PROVIDER = 'chatgpt'
+  try {
+    const providers: AIProvider[] = [
+      { name: 'groq', model: 'groq-model', async generate() {
+        return { text: 'x', provider: 'groq', model: 'groq-model' }
+      }},
+      { name: 'chatgpt', model: 'chatgpt-model', async generate() {
+        return { text: 'x', provider: 'chatgpt', model: 'chatgpt-model' }
+      }},
+      { name: 'openrouter', model: 'openrouter-model', async generate() {
+        return { text: 'x', provider: 'openrouter', model: 'openrouter-model' }
+      }}
+    ]
+    assert.equal(orderProvidersForAgent(providers, 'programming')[0].name, 'chatgpt')
+  } finally {
+    if (previous === undefined) delete process.env.VIVANT_PROVIDER
+    else process.env.VIVANT_PROVIDER = previous
+  }
 })

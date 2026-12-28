@@ -20,18 +20,18 @@ for (const agentId of [
   'programming', 'research', 'communication',
   'reasoning', 'audit', 'synthesis'
 ]) {
-  test(`${agentId}: permite somente Groq e OpenRouter`, () => {
+  test(`${agentId}: permite Groq, OpenRouter e ChatGPT SIWC`, () => {
     const ordered = orderProvidersForAgent(providers, agentId)
     assert.deepEqual(
       ordered.map(provider => provider.name).sort(),
-      ['groq', 'openrouter']
+      ['chatgpt', 'groq', 'openrouter']
     )
   })
 }
 
 test('bloqueia todos os provedores não autorizados', () => {
   const unauthorized = providers.filter(provider =>
-    !['groq', 'openrouter'].includes(provider.name)
+    !['groq', 'openrouter', 'chatgpt'].includes(provider.name)
   )
   assert.deepEqual(
     orderProvidersForAgent(unauthorized, 'programming'),
