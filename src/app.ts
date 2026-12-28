@@ -404,7 +404,7 @@ app.post('/api/github/skills/install', async (c) => {
 
 app.use('/api/skill-archives/import', memoryManagementAuth)
 app.use('/api/skill-archives/import', bodyLimit({
-  maxSize: 5 * 1024 * 1024,
+  maxSize: 5 * 1024 * 1024 + 64 * 1024,
   onError: c => c.json({ error: 'O arquivo ZIP excede 5 MB.' }, 413)
 }))
 
