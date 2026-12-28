@@ -123,9 +123,9 @@ export function getCapabilityCatalog(
       name: 'Documentos, apresentações e planilhas',
       category: 'documents',
       description: 'Criar, editar e exportar documentos, PDFs, apresentações e planilhas.',
-      status: 'planned',
-      execution: 'planned',
-      requirements: ['Implementar geração e validação de arquivos estruturados.']
+      status: 'available',
+      execution: 'native',
+      requirements: ['Criação de PDF, DOCX, PPTX e XLSX; edição e leitura de documentos existentes ainda não estão implementadas.']
     },
     {
       id: 'audio.analyze',

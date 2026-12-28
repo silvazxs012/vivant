@@ -12,7 +12,7 @@ test('catalog reports implemented, configured and planned capabilities separatel
   assert.equal(byId.get('image.generate')?.status, 'needs_configuration')
   assert.equal(byId.get('image.edit')?.status, 'needs_configuration')
   assert.equal(byId.get('video.generate')?.status, 'needs_configuration')
-  assert.equal(byId.get('documents.create')?.status, 'planned')
+  assert.equal(byId.get('documents.create')?.status, 'available')
   assert.equal(byId.get('audio.analyze')?.status, 'needs_configuration')
   assert.equal(byId.get('audio.generate')?.status, 'planned')
   assert.equal(byId.get('audio.edit')?.status, 'planned')

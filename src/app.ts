@@ -29,6 +29,7 @@ import { extractSkillArchive } from './skills/archive.js'
 import { discoverPublicSkills, validateSkillSearchQuery } from './skills/discovery.js'
 import { analyzeMedia, generateImage, editImage } from './media/service.js'
 import { editVideo, generateVideo } from './media/video.js'
+import { createDocument } from './documents/service.js'
 import { runBenchmarks } from './improvement/benchmarks.js'
 import { getBenchmarkStore } from './improvement/benchmark-store.js'
 import { getCapabilityCatalog } from './capabilities/catalog.js'
@@ -683,6 +684,32 @@ app.post('/api/media/images/edit', async (c) => {
   } catch (error) {
     return c.json({
       error: error instanceof Error ? error.message : 'Não foi possível editar a imagem.'
+    }, 400)
+  }
+})
+
+app.use('/api/documents', memoryManagementAuth)
+app.use('/api/documents/*', memoryManagementAuth)
+app.use('/api/documents/*', bodyLimit({
+  maxSize: 64 * 1024,
+  onError: c => c.json({ error: 'Pedido de documento excede o limite de 64 KB.' }, 413)
+}))
+
+app.post('/api/documents/create', async (c) => {
+  let body: Record<string, unknown>
+  try { body = await c.req.json() } catch {
+    return c.json({ error: 'JSON inválido.' }, 400)
+  }
+  if (!body || typeof body !== 'object' || Array.isArray(body) ||
+      Object.keys(body).some(key => !['title', 'content', 'format'].includes(key))) {
+    return c.json({ error: 'Informe somente title, content e format.' }, 400)
+  }
+  try {
+    const document = createDocument(body.title, body.content, body.format)
+    return c.json({ document })
+  } catch (error) {
+    return c.json({
+      error: error instanceof Error ? error.message : 'Não foi possível criar o documento.'
     }, 400)
   }
 })
