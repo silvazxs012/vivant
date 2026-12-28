@@ -586,7 +586,7 @@ async function submitMediaAnalysis(event,endpoint,resultId){
     const result=await api(endpoint,{method:'POST',body:new FormData(form)});
     showMediaText(target,result.text||'O provedor não retornou texto.');
   }catch(error){target.textContent=error.message;}
-  finally{button.disabled=false;button.textContent=endpoint.endsWith('/video')?'Analisar vídeo':'Analisar imagem';}
+  finally{button.disabled=false;button.textContent=endpoint.endsWith('/video')?'Analisar vídeo':endpoint.endsWith('/audio')?'Transcrever áudio':'Analisar imagem';}
 }
 $('#media-image-form').addEventListener('submit',async event=>{
   event.preventDefault();
@@ -627,6 +627,8 @@ $('#media-image-edit-form').addEventListener('submit',async event=>{
 });
 $('#media-image-analysis-form').addEventListener('submit',event=>
   submitMediaAnalysis(event,'/api/media/analyze/image','media-image-analysis-result'));
+$('#media-audio-form').addEventListener('submit',event=>
+  submitMediaAnalysis(event,'/api/media/analyze/audio','media-audio-result'));
 $('#media-video-form').addEventListener('submit',event=>
   submitMediaAnalysis(event,'/api/media/analyze/video','media-video-result'));
 $('#chat-input').addEventListener('keydown',event=>{
