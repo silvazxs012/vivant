@@ -128,3 +128,14 @@ Skills com origem GitHub registrada podem ser atualizadas pelo endpoint
 autenticado `POST /api/skills/:id/update-github`. A API exige que repositório
 e caminho correspondam exatamente à origem registrada, preserva o estado
 ativado/desativado e utiliza staging com restauração em caso de falha.
+
+
+## Importação ZIP
+
+O endpoint autenticado `POST /api/skill-archives/import` aceita um arquivo
+ZIP de até 5 MB com `SKILL.md` na raiz ou dentro de uma única pasta superior.
+O extrator aceita somente arquivos documentais Markdown, até 100 entradas,
+1 MB descompactado e 30 KB por documento. Rejeita traversal, links simbólicos,
+arquivos executáveis, entradas criptografadas, ZIP64, métodos desconhecidos,
+taxas de compressão excessivas e checksums incorretos. A Skill instalada
+permanece desativada.
