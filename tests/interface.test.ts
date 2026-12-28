@@ -1,0 +1,65 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { app } from '../src/app.js'
+
+test('GET /app serves the complete VIVANT workspace', async () => {
+  const response = await app.request('/app')
+  assert.equal(response.status, 200)
+  assert.ok((response.headers.get('content-type') || '').includes('text/html'))
+  const html = await response.text()
+  assert.ok(html.includes('VIVANT'))
+  assert.ok(html.includes('interface.css'))
+  for (const view of ['chat', 'agents', 'memory', 'reviews']) {
+    assert.ok(html.includes('id="view-' + view + '"'))
+  }
+  assert.ok(html.includes('settings-dialog'))
+  assert.ok(html.includes('mobile-scrim'))
+  assert.ok(html.includes('vivant-orca.webp'))
+})
+
+test('VIVANT workspace stylesheet is served with its design tokens', async () => {
+  const response = await app.request('/public/assets/interface.css')
+  assert.equal(response.status, 200)
+  assert.ok((response.headers.get('content-type') || '').includes('text/css'))
+  const css = await response.text()
+  assert.ok(css.includes('--anthracite'))
+  assert.ok(css.includes('--sand'))
+  assert.ok(css.includes('--coral'))
+  assert.ok(css.includes('prefers-reduced-motion'))
+  assert.ok(css.includes('max-width:650px'))
+})
+
+test('VIVANT workspace client script is served', async () => {
+  const response = await app.request('/public/assets/interface.js')
+  assert.equal(response.status, 200)
+  assert.ok((response.headers.get('content-type') || '').includes('javascript'))
+  const script = await response.text()
+  assert.ok(script.includes('sessionStorage'))
+  assert.ok(script.includes('loadProviders'))
+  assert.ok(script.includes('resolveReview'))
+  assert.ok(script.includes('loadMemories'))
+})
+
+test('workspace reads the real agent catalog and provider status endpoints', async () => {
+  const [agents, models, health] = await Promise.all([
+    app.request('/api/agents'),
+    app.request('/api/models'),
+    app.request('/api/health')
+  ])
+  assert.equal(agents.status, 200)
+  assert.equal(models.status, 200)
+  assert.equal(health.status, 200)
+  const agentData = await agents.json()
+  assert.equal(agentData.agents.length, 6)
+  const modelData = await models.json()
+  assert.equal(typeof modelData.configured, 'boolean')
+  assert.ok(Array.isArray(modelData.providers))
+})
+
+test('approved VIVANT orca logo asset is served as WebP', async () => {
+  const response = await app.request('/public/assets/vivant-orca.webp')
+  assert.equal(response.status, 200)
+  assert.ok((response.headers.get('content-type') || '').includes('image/webp'))
+  const bytes = await response.arrayBuffer()
+  assert.ok(bytes.byteLength > 1000)
+})
