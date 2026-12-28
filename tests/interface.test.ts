@@ -31,6 +31,9 @@ test('VIVANT workspace stylesheet is served with its design tokens', async () =>
   assert.ok(css.includes('border-radius:0!important'))
   assert.ok(css.includes('background:transparent!important'))
   assert.ok(css.includes('SF Pro Display'))
+  assert.ok(css.includes('--anthracite:#08090b'))
+  assert.ok(css.includes('.markdown-content table'))
+  assert.ok(css.includes('.shell{grid-template-columns:224px'))
 })
 
 test('VIVANT workspace client script is served', async () => {
@@ -42,6 +45,9 @@ test('VIVANT workspace client script is served', async () => {
   assert.ok(script.includes('loadProviders'))
   assert.ok(script.includes('resolveReview'))
   assert.ok(script.includes('loadMemories'))
+  assert.ok(script.includes('function renderMarkdown'))
+  assert.ok(script.includes("body.classList.add('markdown-content')"))
+  assert.ok(script.includes("createElement('table')"))
 })
 
 test('workspace reads the real agent catalog and provider status endpoints', async () => {
