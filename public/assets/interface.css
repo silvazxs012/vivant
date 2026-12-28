@@ -289,3 +289,7 @@ html,body{background:#08090b}body{background:#08090b;color:var(--sand)}
 .benchmark-card small{font-size:9px;color:var(--muted)}
 .benchmark-cases{display:flex;flex-wrap:wrap;gap:7px 18px;padding-left:17px;margin:12px 0 0;color:var(--muted);font-size:10px}
 @media(max-width:650px){.benchmark-toolbar{align-items:stretch;flex-direction:column}.benchmark-toolbar select{width:100%}.benchmark-toolbar button{margin-left:0}}
+
+.subsection-title{font:600 25px Manrope,sans-serif;letter-spacing:-.04em;margin:12px 0 8px}
+.candidate-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:13px}
+.candidate-card{border-color:rgba(131,189,181,.22)}
