@@ -24,6 +24,7 @@ import {
   fetchSelectedGitHubSkillFiles
 } from './github/app.js'
 import { skillManager } from './skills/manager.js'
+import { inspectSkillDocuments } from './skills/security.js'
 import { extractSkillArchive } from './skills/archive.js'
 import { discoverPublicSkills, validateSkillSearchQuery } from './skills/discovery.js'
 import { analyzeMedia, generateImage, editImage } from './media/service.js'
@@ -538,7 +539,11 @@ app.post('/api/skills/:id/update-github', async (c) => {
 app.get('/api/skills/:id/documents', async (c) => {
   try {
     const documents = await skillManager.getDocuments(c.req.param('id'))
-    return c.json({ documents, reviewRequired: true })
+    const security = inspectSkillDocuments({
+      'SKILL.md': documents.manifest,
+      'linked-references.md': documents.references
+    })
+    return c.json({ documents, security, reviewRequired: true })
   } catch (error) {
     return c.json({
       error: error instanceof Error ? error.message : 'Não foi possível ler os documentos da skill.'
