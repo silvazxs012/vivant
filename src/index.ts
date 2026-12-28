@@ -46,7 +46,13 @@ async function unlockChatGPTAtStartup(): Promise<void> {
     if (!password) throw new Error('Senha local vazia.')
 
     // Valida a senha e os escopos antes de criar a chave local persistente.
-    await unlockChatGPTProvider(password)
+    try {
+      await unlockChatGPTProvider(password)
+    } catch {
+      throw new Error(
+        'A senha não abriu as credenciais. Se esta conexão já tinha desbloqueio automático e data/chatgpt.autounlock.key foi perdido ou corrompido, reconecte o ChatGPT com npm run chatgpt:connect; a senha antiga não recupera tokens já recriptografados.'
+      )
+    }
     const autoUnlockKey = await configureAutoUnlock(password)
     // A instância em memória também passa a usar a chave local para que futuras
     // renovações de token continuem gravando credenciais no formato automático.
