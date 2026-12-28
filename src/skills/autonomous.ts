@@ -105,7 +105,7 @@ export async function discoverOrthogonalCapabilities(
   if (payload.success !== true || !Array.isArray(payload.results)) {
     throw new Error('Resposta de pesquisa da Orthogonal inválida.')
   }
-  return payload.results.slice(0, 3).flatMap(api => {
+  return payload.results.slice(0, 2).flatMap(api => {
     if (typeof api.name !== 'string' || typeof api.slug !== 'string') return []
     const endpoints = (api.endpoints || []).filter(endpoint =>
       typeof endpoint.path === 'string' && endpoint.path.startsWith('/') &&
@@ -181,7 +181,7 @@ async function collectCandidates(query: string): Promise<{ candidates: Candidate
 async function findAndInstallBest(query: string) {
   if (!validateSkillSearchQuery(query)) throw new Error('Informe uma busca entre 2 e 120 caracteres.')
   const { candidates, sources, orthogonalCapabilities } = await collectCandidates(query)
-  const ranked = candidates.slice(0, 5).map(({ manifest, ...item }) => ({ ...item, description: item.description.slice(0, 280), reasons: item.reasons.slice(0, 3) }))
+  const ranked = candidates.slice(0, 4).map(({ manifest, ...item }) => ({ ...item, description: item.description.slice(0, 200), riskWarnings: item.riskWarnings.slice(0, 2).map(warning => warning.slice(0, 180)), reasons: item.reasons.slice(0, 3) }))
   const safeCandidates = candidates.filter(candidate => candidate.riskWarnings.length === 0)
   const best = safeCandidates[0]
   if (!best || best.score < 0.48) {
