@@ -26,6 +26,7 @@ export function getCapabilityCatalog(
   const mediaReady = Boolean(env.GEMINI_API_KEY?.trim())
   const videoGenerationReady = Boolean(env.REPLICATE_API_TOKEN?.trim() && env.REPLICATE_VIDEO_MODEL?.trim())
   const videoEditingReady = Boolean(env.FFMPEG_PATH?.trim())
+  const voiceReady = Boolean(env.OPENAI_API_KEY?.trim())
 
   return [
     {
@@ -141,9 +142,9 @@ export function getCapabilityCatalog(
       name: 'Geração de voz',
       category: 'audio',
       description: 'Gerar narração e fala a partir de texto.',
-      status: 'planned',
-      execution: 'planned',
-      requirements: ['Integrar um provedor de síntese de voz.']
+      status: voiceReady ? 'available' : 'needs_configuration',
+      execution: 'external_provider',
+      requirements: voiceReady ? [] : ['Configure OPENAI_API_KEY para voz Realtime.']
     },
     {
       id: 'audio.edit',

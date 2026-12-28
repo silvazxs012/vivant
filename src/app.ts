@@ -30,6 +30,7 @@ import { discoverPublicSkills, validateSkillSearchQuery } from './skills/discove
 import { analyzeMedia, generateImage, editImage } from './media/service.js'
 import { editVideo, generateVideo } from './media/video.js'
 import { createDocument } from './documents/service.js'
+import { generateVoice } from './media/voice.js'
 import { runBenchmarks } from './improvement/benchmarks.js'
 import { getBenchmarkStore } from './improvement/benchmark-store.js'
 import { getCapabilityCatalog } from './capabilities/catalog.js'
@@ -711,6 +712,20 @@ app.post('/api/documents/create', async (c) => {
     return c.json({
       error: error instanceof Error ? error.message : 'Não foi possível criar o documento.'
     }, 400)
+  }
+})
+
+app.post('/api/media/voice/generate', async (c) => {
+  let body: unknown
+  try { body = await c.req.json() } catch {
+    return c.json({ error: 'JSON inválido.' }, 400)
+  }
+  try {
+    const voice = await generateVoice(body)
+    return c.json({ voice })
+  } catch (error) {
+    const message = error instanceof Error ? error.message : 'Não foi possível gerar a voz.'
+    return c.json({ error: message }, message.startsWith('Configure ') ? 503 : 400)
   }
 })
 
