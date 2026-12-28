@@ -120,8 +120,14 @@ test('limita nós e mantém somente arestas cujas pontas foram retornadas', () =
 
     const nodeIds = new Set(result?.nodes.map(node => node.id))
     for (const edge of result?.edges ?? []) {
-      assert.ok(nodeIds.has(edge.source_id))
-      assert.ok(nodeIds.has(edge.target_id))
+      assert.ok(
+        typeof edge.source_id === 'string' && nodeIds.has(edge.source_id),
+        'A aresta deve apontar para um nó de origem retornado.',
+      )
+      assert.ok(
+        typeof edge.target_id === 'string' && nodeIds.has(edge.target_id),
+        'A aresta deve apontar para um nó de destino retornado.',
+      )
     }
   } finally {
     store.close()
