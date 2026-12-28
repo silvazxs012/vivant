@@ -41,7 +41,8 @@ export class OpenAICompatibleProvider implements AIProvider {
       signal: AbortSignal.timeout(60000)
     })
 
-    const data = await response.json() as {
+    const responseText = await response.text()
+    let data: {
       choices?: Array<{
         message?: {
           content?: string | Array<string | { text?: string }>
@@ -49,11 +50,25 @@ export class OpenAICompatibleProvider implements AIProvider {
         finish_reason?: string
       }>
       error?: { message?: string }
+    } = {}
+
+    try {
+      data = responseText
+        ? JSON.parse(responseText) as typeof data
+        : {}
+    } catch {
+      if (!response.ok) {
+        throw new Error(`API compatível HTTP ${response.status}: resposta não JSON`)
+      }
+      throw new Error('O provedor retornou uma resposta JSON inválida.')
     }
 
     if (!response.ok) {
+      const detail = typeof data.error?.message === 'string'
+        ? data.error.message.slice(0, 300)
+        : ''
       throw new Error(
-        data.error?.message || `API compatível HTTP ${response.status}`
+        detail || `API compatível HTTP ${response.status}`
       )
     }
 
