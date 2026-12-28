@@ -161,7 +161,7 @@ export function registerProjectTools(
     agents: ['programming', 'audit'],
     timeoutMs: 110000,
     validate: validCheck,
-    execute: async ({ script }) => {
+    execute: async ({ script }, signal) => {
       const cwd = rootPath()
       const [command, ...args] = String(script).split(' ')
       try {
@@ -169,7 +169,8 @@ export function registerProjectTools(
           cwd,
           timeout: 105000,
           maxBuffer: 65536,
-          windowsHide: true
+          windowsHide: true,
+          ...(signal ? { signal } : {})
         })
         return {
           success: true,
