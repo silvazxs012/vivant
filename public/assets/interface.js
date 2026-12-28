@@ -118,7 +118,7 @@ $('#mobile-scrim').addEventListener('click',closeMobileMenu);
 document.addEventListener('keydown',event=>{if(event.key==='Escape')closeMobileMenu();});
 $('#open-settings').addEventListener('click',openSettings);
 $('#avatar').addEventListener('click',openSettings);
-function openSettings(){$('#api-key').value=apiKey();$('#connection-check').textContent='A chave é necessária para consultar e administrar memórias.';$('#settings-dialog').showModal();}
+function openSettings(){$('#api-key').value=apiKey();$('#connection-check').textContent='Acesso local automático. A chave só é necessária quando a VIVANT é exposta fora do dispositivo.';$('#settings-dialog').showModal();}
 $('#save-key').addEventListener('click',async()=>{
   const value=$('#api-key').value.trim();
   if(value){localStorage.setItem('vivant_api_key',value);sessionStorage.removeItem('vivant_api_key');}else{localStorage.removeItem('vivant_api_key');sessionStorage.removeItem('vivant_api_key');}
@@ -206,7 +206,7 @@ async function loadWorkspaceHistory(){
       const meta=document.createElement('small');meta.textContent=(workspace.status||'')+' · '+safeDate(workspace.updated_at);
       button.append(title,meta);button.addEventListener('click',()=>openWorkspaceHistory(workspace.id));list.append(button);
     });
-  }catch(error){setEmpty(list,'Não foi possível carregar o histórico',error.message+' Confira a chave em Conexão e acesso.');}
+  }catch(error){setEmpty(list,'Não foi possível carregar o histórico',error.message+' Confira se a VIVANT está ativa e se o acesso remoto está autenticado.');}
 }
 async function openWorkspaceHistory(id){
   try{
@@ -478,39 +478,6 @@ async function loadInstalledSkills(){
     });
   }catch(error){setEmpty(target,'Não foi possível carregar skills',error.message);}
 }
-async function discoverGitHubSkills(){
-  const target=$('#github-skills'),button=$('#github-discover-skills');
-  button.disabled=true;button.textContent='Procurando…';
-  target.replaceChildren();const loading=document.createElement('div');loading.className='loading-card';loading.textContent='Inspecionando manifests nos repositórios selecionados…';target.append(loading);
-  try{
-    const data=await api('/api/github/skills');
-    target.replaceChildren();
-    const skills=Array.isArray(data.skills)?data.skills:[];
-    if(!skills.length){setEmpty(target,'Nenhuma skill encontrada','Não foram encontrados arquivos SKILL.md nos repositórios selecionados.');return;}
-    skills.forEach(skill=>{
-      const card=document.createElement('article');card.className='benchmark-card github-skill-card';
-      const title=document.createElement('h3');title.textContent=skill.repository+' · '+skill.path;
-      const pin=document.createElement('small');pin.textContent='Commit fixado: '+skill.commit+' · Blob: '+skill.blobSha;
-      const warning=document.createElement('p');warning.textContent='Conteúdo externo não confiável · revisão obrigatória · não instalado';
-      const details=document.createElement('details'),summary=document.createElement('summary');summary.textContent='Inspecionar SKILL.md';
-      const pre=document.createElement('pre');pre.textContent=skill.content||'Sem conteúdo textual';
-      details.append(summary,pre);
-      const install=document.createElement('button');install.type='button';install.className='tiny-button';install.textContent='Instalar desativada';
-      install.addEventListener('click',async()=>{
-        if(!confirm('Instalar esta skill neste commit? Ela ficará desativada até você habilitá-la manualmente.'))return;
-        install.disabled=true;
-        try{
-          await api('/api/github/skills/install',{method:'POST',body:JSON.stringify({repository:skill.repository,path:skill.path,commit:skill.commit})});
-          notify('Skill instalada desativada. Revise e habilite somente se confiar no conteúdo.');
-          await loadInstalledSkills();
-        }catch(error){notify(error.message);install.disabled=false;}
-      });
-      card.append(title,pin,warning,details,install);target.append(card);
-    });
-  }catch(error){setEmpty(target,'Falha na descoberta',error.message);}
-  finally{button.disabled=false;button.textContent='Descobrir skills';}
-}
-
 function skillManifestField(content,key){
   const match=String(content||'').match(new RegExp('^'+key+':\\s*(.+)$','m'));
   return match?match[1].trim().replace(/^['"]|['"]$/g,''):'';
