@@ -419,7 +419,7 @@ async function loadInstalledSkills(){
         try{
           const data=await api('/api/skills/'+encodeURIComponent(skill.id)+'/documents');
           const docs=data.documents||{};
-          reviewContent.textContent=(docs.manifest||'SKILL.md ausente')+(docs.references?'\\n\\n'+docs.references:'\\n\\nNenhuma referência Markdown vinculada.');
+          reviewContent.textContent=(docs.manifest||'SKILL.md ausente')+(docs.references?'\n\n'+docs.references:'\n\nNenhuma referência Markdown vinculada.');
           review.dataset.loaded='true';
         }catch(error){reviewContent.textContent='Falha ao ler documentos: '+error.message;}
       });
