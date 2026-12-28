@@ -27,9 +27,10 @@ export function validateVideoUpload(file: Pick<VideoFile, 'type' | 'size'>): boo
 }
 
 export function validateVideoEdit(input: unknown): input is {
-  operation: 'trim' | 'transcode'
+  operation: 'trim' | 'transcode' | 'mute' | 'speed'
   startSeconds?: number
   durationSeconds?: number
+  speedFactor?: number
 } {
   if (!input || typeof input !== 'object' || Array.isArray(input)) return false
   const value = input as Record<string, unknown>
@@ -95,7 +96,7 @@ export async function editVideo(
     throw new Error('Envie MP4, MPEG, MOV ou WebM com até 18 MB.')
   }
   if (!validateVideoEdit(edit)) {
-    throw new Error('Edição inválida. Use trim com início/duração ou transcode.')
+    throw new Error('Edição inválida. Use trim, transcode, mute ou speed com parâmetros válidos.')
   }
 
   const directory = await mkdtemp(join(tmpdir(), 'vivant-video-'))
