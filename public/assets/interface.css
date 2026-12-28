@@ -204,3 +204,47 @@ html,body{background:#08090b}body{background:#08090b;color:var(--sand)}
 .outcome-feedback button:hover:not(:disabled){border-color:var(--coral-light);color:var(--coral-light)}
 .outcome-feedback button:disabled{opacity:.45;cursor:wait}
 .outcome-feedback.submitted button{display:none}
+
+
+/* Full-height conversation workspace */
+#view-chat.active{
+  height:calc(100dvh - 72px);
+  min-height:0;
+  max-width:none;
+  padding:18px clamp(18px,3vw,42px) 12px;
+  display:flex;
+  flex-direction:column;
+  overflow:hidden;
+}
+#view-chat .welcome{padding:10px 0 14px;flex:0 0 auto}
+#view-chat .welcome h1{font-size:clamp(25px,3vw,38px);margin:8px 0}
+#view-chat .welcome p{font-size:11px}
+#view-chat.has-messages .welcome{display:none}
+#view-chat .chat-wrap{
+  width:100%;
+  max-width:none;
+  flex:1 1 auto;
+  min-height:0;
+  display:flex;
+  flex-direction:column;
+}
+#view-chat .chat-meta{flex:0 0 auto;padding-bottom:9px}
+#view-chat .messages{
+  flex:1 1 auto;
+  min-height:0;
+  max-height:none;
+  overflow-y:auto;
+  overscroll-behavior:contain;
+  border-radius:12px 12px 0 0;
+}
+#view-chat .composer{flex:0 0 auto;position:sticky;bottom:0;z-index:2}
+#view-chat .privacy-note{flex:0 0 auto;padding:7px 8px 0}
+@media(max-width:650px){
+  #view-chat.active{height:calc(100dvh - 60px);padding:10px 10px 7px}
+  #view-chat .welcome{padding:6px 0 10px}
+  #view-chat .welcome h1{font-size:27px}
+  #view-chat .welcome p{font-size:10px}
+  #view-chat .messages{min-height:0;max-height:none;padding:12px}
+  #view-chat .composer textarea{min-height:42px;max-height:120px}
+  #view-chat .privacy-note{font-size:8px}
+}
