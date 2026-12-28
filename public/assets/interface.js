@@ -640,6 +640,26 @@ function showVideoDownload(target,video,label){
   link.textContent=label;
   target.append(link);
 }
+$('#document-create-form').addEventListener('submit',async event=>{
+  event.preventDefault();
+  const button=event.currentTarget.querySelector('button[type="submit"]'),target=$('#document-create-result');
+  button.disabled=true;button.textContent='Criando…';target.textContent='Montando o arquivo…';
+  try{
+    const result=await api('/api/documents/create',{method:'POST',body:JSON.stringify({
+      title:$('#document-title').value.trim(),
+      content:$('#document-content').value,
+      format:$('#document-format').value
+    })});
+    const document=result.document;
+    if(!document?.base64||!document?.mimeType||!document?.filename)throw new Error('Arquivo inválido recebido do servidor.');
+    target.replaceChildren();
+    const link=document.createElement('a');
+    link.href='data:'+document.mimeType+';base64,'+document.base64;
+    link.download=document.filename;link.textContent='Baixar '+document.filename;
+    target.append(link);
+  }catch(error){target.textContent=error.message;}
+  finally{button.disabled=false;button.textContent='Criar arquivo';}
+});
 $('#media-video-generate-form').addEventListener('submit',async event=>{
   event.preventDefault();
   const button=event.currentTarget.querySelector('button[type="submit"]');

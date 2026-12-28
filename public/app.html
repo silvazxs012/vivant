@@ -134,6 +134,25 @@
             <div class="media-result" id="media-audio-result" aria-live="polite"></div>
           </section>
           <section class="media-card">
+            <h2>Criar documentos e apresentações</h2>
+            <p>Geração nativa · PDF, Word, PowerPoint e Excel</p>
+            <form id="document-create-form">
+              <label for="document-title">Título do arquivo</label>
+              <input id="document-title" maxlength="160" required placeholder="Ex.: Proposta comercial">
+              <label for="document-format">Formato</label>
+              <select id="document-format">
+                <option value="pdf">PDF</option>
+                <option value="docx">Word (DOCX)</option>
+                <option value="pptx">PowerPoint (PPTX)</option>
+                <option value="xlsx">Excel (XLSX)</option>
+              </select>
+              <label for="document-content">Conteúdo</label>
+              <textarea id="document-content" rows="7" maxlength="50000" required placeholder="Escreva o conteúdo. Para slides, separe cada slide com uma linha contendo ---; para planilhas, separe colunas com TAB."></textarea>
+              <button class="primary-button" type="submit">Criar arquivo</button>
+            </form>
+            <div class="media-result" id="document-create-result" aria-live="polite"></div>
+          </section>
+          <section class="media-card">
             <h2>Gerar vídeo</h2>
             <p>Replicate · requer REPLICATE_API_TOKEN e REPLICATE_VIDEO_MODEL configurados no servidor</p>
             <form id="media-video-generate-form">
