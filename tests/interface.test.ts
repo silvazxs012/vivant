@@ -20,6 +20,7 @@ test('GET /app serves the complete VIVANT workspace', async () => {
   assert.ok(html.includes('id="skill-create-form"'))
   assert.ok(html.includes('id="skill-zip-form"'))
   assert.ok(html.includes('id="media-image-edit-form"'))
+  assert.ok(html.includes('id="media-audio-form"'))
 })
 
 test('VIVANT workspace stylesheet is served with its design tokens', async () => {
@@ -67,6 +68,7 @@ test('VIVANT workspace client script is served', async () => {
   assert.ok(script.includes("$('#skill-create-form').addEventListener('submit'"))
   assert.ok(script.includes("api('/api/skill-archives/import'"))
   assert.ok(script.includes("api('/api/media/images/edit'"))
+  assert.ok(script.includes("'/api/media/analyze/audio'"))
 })
 
 test('workspace reads the real agent catalog and provider status endpoints', async () => {
