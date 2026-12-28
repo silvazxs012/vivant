@@ -1,4 +1,4 @@
-import { Hono } from 'hono'
+import { Hono, type Context, type Next } from 'hono'
 import { bodyLimit } from 'hono/body-limit'
 import { timingSafeEqual } from 'node:crypto'
 import { AGENTS } from './agents/catalog.js'
@@ -10,7 +10,7 @@ import {
 import { getWorkspaceStore } from './workspace/store.js'
 import { MemoryRetriever } from './memory/retrieval.js'
 import { getMemoryStore } from './memory/store.js'
-import { consolidateConversationMemory } from './memory/consolidation.js'
+import { consolidateConversationMemory, type MemoryConsolidationResult } from './memory/consolidation.js'
 
 export const app = new Hono()
 
@@ -51,6 +51,132 @@ app.get('/', (c) => {
     architecture: 'multi-agent',
     workspace: 'sqlite'
   })
+})
+
+// Memory administration is always protected, even when chat auth is optional.
+const memoryManagementAuth = async (c: Context, next: Next) => {
+  const expected = process.env.VIVANT_API_KEY?.trim() || ''
+  if (expected.length < 32) {
+    return c.json({ error: 'Gestão de memória desativada: configure VIVANT_API_KEY com pelo menos 32 caracteres.' }, 503)
+  }
+  const authorization = c.req.header('Authorization') || ''
+  const provided = authorization.startsWith('Bearer ')
+    ? authorization.slice(7).trim()
+    : ''
+  const actual = Buffer.from(provided)
+  const secret = Buffer.from(expected)
+  if (!provided || actual.length !== secret.length || !timingSafeEqual(actual, secret)) {
+    return c.json({ error: 'Não autorizado.' }, 401)
+  }
+  await next()
+}
+
+app.use('/api/memories', memoryManagementAuth)
+app.use('/api/memories/*', memoryManagementAuth)
+app.use('/api/memories/*', bodyLimit({
+  maxSize: 32 * 1024,
+  onError: c => c.json({ error: 'Corpo da requisição muito grande.' }, 413)
+}))
+
+app.get('/api/memories', (c) => {
+  try {
+    const store = getMemoryStore()
+    const query = c.req.query('q')?.trim()
+    const rawLimit = Number(c.req.query('limit') || 50)
+    if (!Number.isInteger(rawLimit) || rawLimit < 1 || rawLimit > 200) {
+      return c.json({ error: 'limit deve estar entre 1 e 200.' }, 400)
+    }
+    const memories = query
+      ? store.search(query, { scope: 'global', limit: Math.min(rawLimit, 50) })
+      : store.list({ scope: 'global', status: 'active', limit: rawLimit })
+    return c.json({ memories, count: memories.length })
+  } catch {
+    return c.json({ error: 'Não foi possível consultar as memórias.' }, 400)
+  }
+})
+
+app.get('/api/memories/reviews', (c) => {
+  try {
+    const status = c.req.query('status') || 'pending'
+    if (!['pending', 'resolved', 'rejected'].includes(status)) {
+      return c.json({ error: 'Status de revisão inválido.' }, 400)
+    }
+    const limit = Number(c.req.query('limit') || 50)
+    return c.json({
+      reviews: getMemoryStore().listReviews(status as 'pending' | 'resolved' | 'rejected', limit)
+    })
+  } catch {
+    return c.json({ error: 'Não foi possível consultar as revisões.' }, 400)
+  }
+})
+
+app.post('/api/memories/reviews/:id/resolve', async (c) => {
+  let body: { action?: unknown }
+  try { body = await c.req.json() } catch {
+    return c.json({ error: 'JSON inválido.' }, 400)
+  }
+  if (!body || typeof body !== 'object' || Array.isArray(body)) {
+    return c.json({ error: 'O corpo deve ser um objeto JSON.' }, 400)
+  }
+  if (body.action !== 'accept' && body.action !== 'reject') {
+    return c.json({ error: 'Ação deve ser accept ou reject.' }, 400)
+  }
+  try {
+    const memory = getMemoryStore().resolveReview(c.req.param('id'), body.action)
+    return c.json({ resolved: true, memory })
+  } catch (error) {
+    const message = error instanceof Error ? error.message : ''
+    return c.json({ error: message || 'Não foi possível resolver a revisão.' },
+      message.includes('não encontrada') ? 404 : 400)
+  }
+})
+
+app.get('/api/memories/:id', (c) => {
+  const memory = getMemoryStore().get(c.req.param('id'))
+  if (!memory || memory.scope !== 'global') return c.json({ error: 'Memória não encontrada.' }, 404)
+  return c.json({ memory, links: getMemoryStore().getLinks(memory.id) })
+})
+
+app.patch('/api/memories/:id', async (c) => {
+  let body: Record<string, unknown>
+  try { body = await c.req.json() } catch {
+    return c.json({ error: 'JSON inválido.' }, 400)
+  }
+  if (!body || typeof body !== 'object' || Array.isArray(body)) {
+    return c.json({ error: 'O corpo deve ser um objeto JSON.' }, 400)
+  }
+  const allowed = new Set(['title', 'content', 'kind', 'confidence', 'tags'])
+  if (Object.keys(body).some(key => !allowed.has(key))) {
+    return c.json({ error: 'Campo não permitido.' }, 400)
+  }
+  try {
+    const current = getMemoryStore().get(c.req.param('id'))
+    if (!current || current.scope !== 'global') return c.json({ error: 'Memória não encontrada.' }, 404)
+    const memory = getMemoryStore().update(current.id, body as {
+      title?: string; content?: string;
+      kind?: 'episodic' | 'semantic' | 'procedural' | 'relational';
+      confidence?: number; tags?: string[]
+    })
+    return c.json({ memory })
+  } catch (error) {
+    return c.json({ error: error instanceof Error ? error.message : 'Dados inválidos.' }, 400)
+  }
+})
+
+app.post('/api/memories/:id/archive', (c) => {
+  const store = getMemoryStore()
+  const memory = store.get(c.req.param('id'))
+  if (!memory || memory.scope !== 'global') return c.json({ error: 'Memória não encontrada.' }, 404)
+  store.archive(memory.id)
+  return c.json({ archived: true })
+})
+
+app.delete('/api/memories/:id', (c) => {
+  const store = getMemoryStore()
+  const memory = store.get(c.req.param('id'))
+  if (!memory || memory.scope !== 'global') return c.json({ error: 'Memória não encontrada.' }, 404)
+  store.delete(memory.id)
+  return c.json({ deleted: true })
 })
 
 app.get('/api/health', (c) => {
@@ -117,17 +243,20 @@ app.post('/api/chat', async (c) => {
 
     // Persist only explicit, durable statements after a successful response.
     // Memory failures must never turn a completed chat into an API failure.
-    let memorySaved = false
+    let memoryResult: MemoryConsolidationResult = {
+      saved: false,
+      reason: 'not_explicit'
+    }
     try {
-      memorySaved = consolidateConversationMemory(
+      memoryResult = consolidateConversationMemory(
         memoryStore,
         body.message.trim()
-      ).saved
+      )
     } catch {
-      memorySaved = false
+      // A memory failure must not invalidate a successful agent response.
     }
 
-    return c.json({ ...result, memory: { saved: memorySaved } })
+    return c.json({ ...result, memory: memoryResult })
   } catch {
     return c.json({
       error: 'Falha durante a execução dos agentes.'
