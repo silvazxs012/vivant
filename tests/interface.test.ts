@@ -14,6 +14,7 @@ test('GET /app serves the complete VIVANT workspace', async () => {
   }
   assert.ok(html.includes('settings-dialog'))
   assert.ok(html.includes('mobile-scrim'))
+  assert.ok(html.includes('vivant-orca.webp'))
 })
 
 test('VIVANT workspace stylesheet is served with its design tokens', async () => {
@@ -53,4 +54,12 @@ test('workspace reads the real agent catalog and provider status endpoints', asy
   const modelData = await models.json()
   assert.equal(typeof modelData.configured, 'boolean')
   assert.ok(Array.isArray(modelData.providers))
+})
+
+test('approved VIVANT orca logo asset is served as WebP', async () => {
+  const response = await app.request('/public/assets/vivant-orca.webp')
+  assert.equal(response.status, 200)
+  assert.ok((response.headers.get('content-type') || '').includes('image/webp'))
+  const bytes = await response.arrayBuffer()
+  assert.ok(bytes.byteLength > 1000)
 })
