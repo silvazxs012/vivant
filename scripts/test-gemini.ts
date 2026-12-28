@@ -1,12 +1,15 @@
 import 'dotenv/config'
-import { createProviderFromEnv } from '../src/providers/registry.js'
+import { GeminiProvider } from '../src/providers/gemini.js'
 
-const provider = createProviderFromEnv()
+const apiKey = process.env.GEMINI_API_KEY?.trim()
+const model = process.env.GEMINI_MODEL?.trim()
 
-if (!provider) {
-  console.error('ERRO: Gemini não configurado. Verifique o .env.')
+if (!apiKey || !model) {
+  console.error('ERRO: configure GEMINI_API_KEY e GEMINI_MODEL no .env.')
   process.exit(1)
 }
+
+const provider = new GeminiProvider(apiKey, model)
 
 console.log('Testando conexão com:', provider.name)
 console.log('Modelo:', provider.model)
@@ -17,7 +20,7 @@ try {
   })
 
   console.log('\nRESPOSTA:', result.text)
-  console.log('\nCONEXÃO REAL APROVADA')
+  console.log('\nCONEXÃO REAL COM GEMINI APROVADA')
 } catch (error) {
   console.error('\nFALHA:', error instanceof Error ? error.message : error)
   process.exit(1)
