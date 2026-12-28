@@ -22,6 +22,9 @@ test('GET /app serves the complete VIVANT workspace', async () => {
   assert.ok(!html.includes('data-view="media"'))
   assert.ok(!html.includes('data-view="improvement"'))
   assert.ok(html.includes('id="chat-attachment"'))
+  assert.ok(html.includes('id="conversation-list"'))
+  assert.ok(html.includes('id="new-chat"'))
+  assert.ok(!html.includes('history-dialog'))
 })
 
 test('VIVANT workspace stylesheet is served with its design tokens', async () => {
@@ -41,6 +44,10 @@ test('VIVANT workspace stylesheet is served with its design tokens', async () =>
   assert.ok(css.includes('--anthracite:#08090b'))
   assert.ok(css.includes('.markdown-content table'))
   assert.ok(css.includes('.shell{grid-template-columns:224px'))
+  assert.ok(css.includes('.shell{width:100%;height:100dvh'))
+  assert.ok(css.includes('#view-chat.view.active{display:flex'))
+  assert.ok(css.includes('.conversation-list{display:flex'))
+  assert.ok(css.includes('.message.user{width:fit-content'))
 })
 
 test('VIVANT workspace client script is served', async () => {
@@ -76,6 +83,10 @@ test('VIVANT workspace client script is served', async () => {
   assert.ok(script.includes("'/api/media/analyze/audio'"))
   assert.ok(script.includes("$('#chat-upload').addEventListener('click'"))
   assert.ok(script.includes('/artifacts/upload'))
+  assert.ok(script.includes("api('/api/workspaces',{method:'POST'"))
+  assert.ok(script.includes("api('/api/workspaces?limit=100')"))
+  assert.ok(script.includes("api('/api/workspaces/'+encodeURIComponent(id)"))
+  assert.ok(script.includes("typeof data.details==='string'"))
 })
 
 test('workspace reads the real agent catalog and provider status endpoints', async () => {
