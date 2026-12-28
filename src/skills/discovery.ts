@@ -1,3 +1,5 @@
+import { inspectSkillDocuments } from './security.js'
+
 export interface PublicSkillCandidate {
   repository: string
   repositoryUrl: string
@@ -59,27 +61,6 @@ function parseManifest(content: string): {
   if (!/^\d+\.\d+\.\d+$/.test(version)) return null
   return { name, description, version }
 }
-
-function inspectInstructions(content: string): string[] {
-  const warnings: string[] = []
-  const checks: Array<[RegExp, string]> = [
-    [/\b(curl|wget)\b.{0,100}\|\s*(sh|bash)|\b(sh|bash)\s+-c\b/i,
-      'Contém instruções para executar comandos remotos ou shell.'],
-    [/\b(sudo|chmod\s+777|rm\s+-rf)\b/i,
-      'Contém comandos potencialmente destrutivos ou privilegiados.'],
-    [/\b(api[_ -]?key|access[_ -]?token|password|secret|private[_ -]?key)\b/i,
-      'Menciona credenciais; verifique se solicita exposição de segredos.'],
-    [/\b(disable|bypass)\b.{0,60}\b(security|safety|permission|authentication)\b/i,
-      'Pode instruir a contornar controles de segurança.'],
-    [/\b(eval\s*\(|new Function\s*\()/i,
-      'Contém padrões de execução dinâmica de código.']
-  ]
-  for (const [pattern, warning] of checks) {
-    if (pattern.test(content)) warnings.push(warning)
-  }
-  return warnings
-}
-
 
 export function validateSkillSearchQuery(query: unknown): query is string {
   return typeof query === 'string' &&
@@ -161,7 +142,7 @@ export async function discoverPublicSkills(
         ...metadata,
         stars: Math.max(0, Number(repository.stargazers_count) || 0),
         manifestUrl: rawUrl,
-        riskWarnings: inspectInstructions(text),
+        riskWarnings: inspectSkillDocuments({ 'SKILL.md': text }).findings.map(item => item.message),
         reviewRequired: true
       })
       if (results.length >= MAX_RESULTS) return results
