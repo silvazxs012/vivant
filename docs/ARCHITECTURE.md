@@ -43,3 +43,12 @@ e instrução textual, valida tipo e tamanho, e encaminha a edição para
 `/v1/images/edits` do provedor configurado em `OPENAI_API_KEY`.
 O resultado é retornado como imagem PNG em base64 para a interface. A operação
 depende de cota e disponibilidade do provedor; não altera o arquivo original.
+
+
+## Transcrição e análise de áudio
+
+A rota autenticada `POST /api/media/analyze/audio` recebe MP3, WAV, M4A,
+AAC, OGG, WebM ou FLAC (até 20 MB). O arquivo é enviado pela Files API do
+Gemini, aguardado até ficar ativo, analisado com a instrução do usuário e
+removido do provedor após a resposta. A capacidade depende de
+`GEMINI_API_KEY`; geração de voz e edição de áudio permanecem planejadas.
