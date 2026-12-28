@@ -44,13 +44,13 @@ test('atualiza automaticamente somente quando a mudança é explícita e inequí
     assert.equal(first.saved, true)
     const changed = consolidateConversationMemory(
       store,
-      'Na verdade, prefiro respostas detalhadas e completas.'
+      'Na verdade, prefiro respostas longas e diretas.'
     )
     assert.equal('updated' in changed, true)
     if (!('memoryId' in changed)) return
     assert.equal(store.list({ scope: 'global', status: 'active' }).length, 1)
     assert.equal(store.get(changed.memoryId)?.content,
-      'Na verdade, prefiro respostas detalhadas e completas.')
+      'Na verdade, prefiro respostas longas e diretas.')
   } finally {
     store.close()
   }
