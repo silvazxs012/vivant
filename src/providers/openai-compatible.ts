@@ -37,7 +37,8 @@ export class OpenAICompatibleProvider implements AIProvider {
         ...(options.maxTokens
           ? { max_tokens: options.maxTokens }
           : {})
-      })
+      }),
+      signal: AbortSignal.timeout(60000)
     })
 
     const data = await response.json() as {
