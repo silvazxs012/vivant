@@ -26,6 +26,7 @@
         <button class="nav-item" data-view="memory"><span class="nav-icon" aria-hidden="true">⌘</span> Memória</button>
         <button class="nav-item" data-view="reviews"><span class="nav-icon" aria-hidden="true">◇</span> Revisões <span class="nav-count" id="review-count"></span></button>
         <button class="nav-item" data-view="media"><span class="nav-icon" aria-hidden="true">▧</span> Mídia</button>
+        <button class="nav-item" data-view="github"><span class="nav-icon" aria-hidden="true">⌘</span> GitHub</button>
       </nav>
       <div class="sidebar-bottom">
         <div class="provider-mini"><span class="provider-indicator" id="provider-indicator"></span><div><strong id="provider-label">Verificando provedores</strong><small id="provider-detail">Conectando à API</small></div></div>
@@ -115,6 +116,14 @@
           </section>
         </div>
         <p class="section-footnote">Arquivos são enviados ao provedor externo e não ficam salvos pela VIVANT. A análise pode consumir cota ou gerar cobrança. Não envie mídia privada sem autorização.</p>
+      </section>
+      <section class="view" id="view-github" aria-labelledby="github-title">
+        <div class="page-heading"><div class="eyebrow">REPOSITÓRIOS CONECTADOS</div><h1 id="github-title">GitHub</h1><p>Selecione quais repositórios instalados pela GitHub App a VIVANT poderá consultar.</p></div>
+        <div class="review-banner"><span>◇</span><div><strong>Acesso somente de leitura.</strong><small>A VIVANT não pode escrever arquivos, criar commits ou mesclar PRs nesta integração.</small></div></div>
+        <div class="toolbar"><span class="list-meta" id="github-status">Verificando configuração…</span><button class="outline-button" id="github-refresh" type="button">Atualizar ↻</button></div>
+        <div class="github-repositories" id="github-repositories"><div class="loading-card">Carregando repositórios…</div></div>
+        <div class="dialog-actions"><button class="primary-button" id="github-save" type="button">Salvar seleção</button></div>
+        <p class="section-footnote">Para conectar, crie e instale uma GitHub App com Contents: Read-only e Metadata: Read-only. Configure GITHUB_APP_ID, GITHUB_APP_INSTALLATION_ID e GITHUB_APP_PRIVATE_KEY no ambiente local.</p>
       </section>
     </main>
   </div>
