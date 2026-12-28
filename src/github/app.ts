@@ -216,7 +216,7 @@ export async function discoverSelectedGitHubSkills(): Promise<GitHubSkillCandida
       throw new Error('Limite de descoberta de skills excedido; refine os repositórios selecionados.')
     }
 
-    for (const manifest of manifests)
+    for (const manifest of manifests) {
       const path = manifest.path!
       const encodedPath = path.split('/').map(encodeURIComponent).join('/')
       const file = await requestJson<{ content?: string; encoding?: string }>(
