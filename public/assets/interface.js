@@ -93,7 +93,7 @@ function renderMarkdown(container,source){
 }
 
 function switchView(name){
-  const labels={chat:'Conversar',agents:'Agentes',memory:'Memória',reviews:'Revisões',media:'Mídia',github:'GitHub'};
+  const labels={chat:'Conversar',agents:'Agentes',memory:'Memória',reviews:'Revisões',media:'Mídia',github:'GitHub',improvement:'Aperfeiçoamento'};
   if(!labels[name])return;
   $$('.view').forEach(view=>view.classList.toggle('active',view.id==='view-'+name));
   $$('.nav-item').forEach(button=>{
@@ -101,7 +101,7 @@ function switchView(name){
     if(active)button.setAttribute('aria-current','page');else button.removeAttribute('aria-current');
   });
   $('#crumb-current').textContent=labels[name];closeMobileMenu();
-  if(name==='agents')loadAgents();if(name==='memory')loadMemories($('#memory-search').value.trim());if(name==='reviews')loadReviews();if(name==='github')loadGitHubRepositories();
+  if(name==='agents')loadAgents();if(name==='memory')loadMemories($('#memory-search').value.trim());if(name==='reviews')loadReviews();if(name==='github')loadGitHubRepositories();if(name==='improvement')loadImprovementBenchmarks();
 }
 function closeMobileMenu(){
   $('#sidebar').classList.remove('open');$('#mobile-scrim').classList.remove('show');
@@ -211,6 +211,51 @@ $('#chat-form').addEventListener('submit',async event=>{
     addMessage('assistant',error.message,'AVISO');
     $('#chat-state').textContent='Não foi possível concluir';
   }finally{$('#send-button').disabled=false;input.focus();}
+});
+async function loadImprovementBenchmarks(){
+  const list=$('#benchmark-list'),status=$('#benchmark-status'),select=$('#benchmark-provider');
+  list.replaceChildren();const loading=document.createElement('div');loading.className='loading-card';loading.textContent='Carregando avaliações…';list.append(loading);
+  try{
+    const [models,history]=await Promise.all([
+      api('/api/models'),
+      api('/api/improvements/benchmarks?limit=20')
+    ]);
+    const providers=Array.isArray(models.providers)?models.providers:[];
+    select.replaceChildren();
+    providers.forEach(provider=>{
+      const option=document.createElement('option');option.value=provider.name;option.textContent=provider.name+' · '+provider.model;select.append(option);
+    });
+    if(!providers.length){const option=document.createElement('option');option.value='';option.textContent='Nenhum provedor configurado';select.append(option);}
+    list.replaceChildren();
+    const runs=Array.isArray(history.runs)?history.runs:[];
+    status.textContent=runs.length+' benchmark(s) registrado(s)';
+    if(!runs.length){setEmpty(list,'Nenhum benchmark executado','Execute um teste controlado para registrar a primeira avaliação.');return;}
+    runs.forEach(run=>{
+      const card=document.createElement('article');card.className='benchmark-card';
+      const title=document.createElement('h3');title.textContent=run.model||'Modelo';
+      const summary=document.createElement('p');summary.textContent='Pontuação '+run.score+'/100 · '+run.passed+' aprovado(s) · '+run.failed+' reprovado(s)';
+      const date=document.createElement('small');date.textContent=safeDate(run.completedAt);
+      const cases=document.createElement('ul');cases.className='benchmark-cases';
+      (run.results||[]).forEach(result=>{
+        const item=document.createElement('li');item.textContent=result.category+': '+result.score+'/100'+(result.passed?' · aprovado':' · revisar');cases.append(item);
+      });
+      card.append(title,summary,date,cases);list.append(card);
+    });
+  }catch(error){status.textContent=error.message;setEmpty(list,'Não foi possível carregar benchmarks','Confira a chave de gestão e os provedores.');}
+}
+$('#run-benchmark').addEventListener('click',async()=>{
+  const provider=$('#benchmark-provider').value;
+  if(!provider){notify('Configure um provedor antes de executar.');return;}
+  if(!confirm('Executar três casos de teste usando a cota do provedor '+provider+'?'))return;
+  const button=$('#run-benchmark');button.disabled=true;button.textContent='Executando…';
+  $('#benchmark-status').textContent='Executando casos de teste…';
+  try{
+    await api('/api/improvements/benchmarks/run',{
+      method:'POST',body:JSON.stringify({confirm:true,provider})
+    });
+    notify('Benchmark concluído e salvo.');await loadImprovementBenchmarks();
+  }catch(error){$('#benchmark-status').textContent=error.message;notify(error.message);}
+  finally{button.disabled=false;button.textContent='Executar benchmark';}
 });
 async function loadGitHubRepositories(){
   const list=$('#github-repositories'),status=$('#github-status');
