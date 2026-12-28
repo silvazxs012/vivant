@@ -216,6 +216,10 @@ export async function runOrthogonalApi(
 
   const details = await getOrthogonalEndpointDetails(input.api, input.path, signal, fetchImpl)
   const endpoint = details.endpoint!
+  const verified = details.api?.verified === true || (endpoint as { verified?: boolean }).verified === true
+  if (!verified && process.env.ORTHOGONAL_ALLOW_UNVERIFIED_APIS !== 'true') {
+    throw new Error('Endpoint Orthogonal não verificado; execução bloqueada por segurança.')
+  }
   const payable = endpoint.isPayable !== false
   const maxPrice = parseUsd(endpoint.maxPrice) ??
     parseUsd(endpoint.price) ??
