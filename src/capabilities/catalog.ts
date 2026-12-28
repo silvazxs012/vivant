@@ -27,6 +27,7 @@ export function getCapabilityCatalog(
   const videoGenerationReady = Boolean(env.REPLICATE_API_TOKEN?.trim() && env.REPLICATE_VIDEO_MODEL?.trim())
   const videoEditingReady = Boolean(env.FFMPEG_PATH?.trim())
   const voiceReady = Boolean(env.OPENAI_API_KEY?.trim())
+  const audioEditingReady = Boolean(env.FFMPEG_PATH?.trim())
 
   return [
     {
@@ -151,9 +152,9 @@ export function getCapabilityCatalog(
       name: 'Edição de áudio',
       category: 'audio',
       description: 'Remover ruído, cortar, mixar e normalizar arquivos de áudio.',
-      status: 'planned',
-      execution: 'planned',
-      requirements: ['Implementar pipeline de processamento de áudio.']
+      status: audioEditingReady ? 'available' : 'needs_configuration',
+      execution: 'native',
+      requirements: audioEditingReady ? [] : ['Instale FFmpeg e configure FFMPEG_PATH.']
     }
   ]
 }

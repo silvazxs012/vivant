@@ -15,7 +15,7 @@ test('catalog reports implemented, configured and planned capabilities separatel
   assert.equal(byId.get('documents.create')?.status, 'available')
   assert.equal(byId.get('audio.analyze')?.status, 'needs_configuration')
   assert.equal(byId.get('audio.generate')?.status, 'needs_configuration')
-  assert.equal(byId.get('audio.edit')?.status, 'planned')
+  assert.equal(byId.get('audio.edit')?.status, 'needs_configuration')
 })
 
 test('catalog enables only capabilities whose provider credentials are configured', () => {
@@ -58,4 +58,9 @@ test('voice generation capability requires the OpenAI key', () => {
   const voice = catalog.find(item => item.id === 'audio.generate')
   assert.equal(voice?.status, 'available')
   assert.equal(voice?.execution, 'external_provider')
+})
+
+test('audio editing capability becomes available only with FFmpeg configured', () => {
+  const catalog = getCapabilityCatalog({ FFMPEG_PATH: '/usr/bin/ffmpeg' }, true)
+  assert.equal(catalog.find(item => item.id === 'audio.edit')?.status, 'available')
 })

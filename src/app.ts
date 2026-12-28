@@ -31,6 +31,7 @@ import { analyzeMedia, generateImage, editImage } from './media/service.js'
 import { editVideo, generateVideo } from './media/video.js'
 import { createDocument } from './documents/service.js'
 import { generateVoice } from './media/voice.js'
+import { editAudio } from './media/audio-edit.js'
 import { runBenchmarks } from './improvement/benchmarks.js'
 import { getBenchmarkStore } from './improvement/benchmark-store.js'
 import { getCapabilityCatalog } from './capabilities/catalog.js'
@@ -719,6 +720,31 @@ app.use('/api/media/voice/generate', bodyLimit({
   maxSize: 12 * 1024,
   onError: c => c.json({ error: 'Texto para narração excede o limite de 12 KB.' }, 413)
 }))
+
+app.use('/api/media/audio/edit', bodyLimit({
+  maxSize: 21 * 1024 * 1024,
+  onError: c => c.json({ error: 'Arquivo de áudio excede o limite de 20 MB.' }, 413)
+}))
+
+app.post('/api/media/audio/edit', async (c) => {
+  let body: Record<string, string | File>
+  try { body = await c.req.parseBody() as Record<string, string | File> } catch {
+    return c.json({ error: 'Formulário de edição de áudio inválido.' }, 400)
+  }
+  const file = body.file
+  let edit: unknown
+  try { edit = typeof body.edit === 'string' ? JSON.parse(body.edit) : undefined } catch {
+    return c.json({ error: 'Configuração de edição inválida.' }, 400)
+  }
+  if (!(file instanceof File)) return c.json({ error: 'Envie um arquivo de áudio.' }, 400)
+  try {
+    const audio = await editAudio(file, edit)
+    return c.json({ audio })
+  } catch (error) {
+    const message = error instanceof Error ? error.message : 'Não foi possível editar o áudio.'
+    return c.json({ error: message }, message.startsWith('FFmpeg não está instalado') ? 503 : 400)
+  }
+})
 
 app.post('/api/media/voice/generate', async (c) => {
   let body: unknown
