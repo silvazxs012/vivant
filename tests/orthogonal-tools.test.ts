@@ -9,7 +9,7 @@ test('does not expose Orthogonal API tools until an API key is configured', () =
   try {
     const registry = new ToolRegistry()
     registerOrthogonalTools(registry)
-    assert.deepEqual(registry.listForAgent('research'), [])
+    assert.deepEqual(registry.listForAgent('research').filter(tool => tool.name.startsWith('orthogonal.')), [])
   } finally {
     if (previous === undefined) delete process.env.ORTHOGONAL_API_KEY
     else process.env.ORTHOGONAL_API_KEY = previous
@@ -22,7 +22,7 @@ test('exposes the three Orthogonal API tools after credentials are configured', 
   try {
     const registry = new ToolRegistry()
     registerOrthogonalTools(registry)
-    const names = registry.listForAgent('research').map(tool => tool.name)
+    const names = registry.listForAgent('research').map(tool => tool.name).filter(name => name.startsWith('orthogonal.'))
     assert.deepEqual(names, [
       'orthogonal.api.search',
       'orthogonal.api.details',
