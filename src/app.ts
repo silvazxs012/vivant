@@ -24,6 +24,7 @@ import {
   fetchSelectedGitHubSkillFiles
 } from './github/app.js'
 import { skillManager } from './skills/manager.js'
+import { discoverPublicSkills, validateSkillSearchQuery } from './skills/discovery.js'
 import { analyzeMedia, generateImage } from './media/service.js'
 import { runBenchmarks } from './improvement/benchmarks.js'
 import { getBenchmarkStore } from './improvement/benchmark-store.js'
@@ -405,6 +406,44 @@ app.use('/api/skills/*', bodyLimit({
   maxSize: 8 * 1024,
   onError: c => c.json({ error: 'Corpo da requisição muito grande.' }, 413)
 }))
+
+app.get('/api/skills/discover', async (c) => {
+  const query = c.req.query('q')
+  if (!validateSkillSearchQuery(query)) {
+    return c.json({ error: 'Informe uma busca entre 2 e 120 caracteres.' }, 400)
+  }
+  try {
+    const skills = await discoverPublicSkills(query)
+    return c.json({ skills, count: skills.length, reviewRequired: true })
+  } catch (error) {
+    return c.json({
+      error: error instanceof Error ? error.message : 'Não foi possível pesquisar skills públicas.'
+    }, 502)
+  }
+})
+
+app.post('/api/skills/install-github', async (c) => {
+  let body: Record<string, unknown>
+  try { body = await c.req.json() } catch {
+    return c.json({ error: 'JSON inválido.' }, 400)
+  }
+  if (!body || typeof body !== 'object' || Array.isArray(body) ||
+      typeof body.repository !== 'string' ||
+      typeof body.path !== 'string') {
+    return c.json({ error: 'Informe repository e path.' }, 400)
+  }
+  try {
+    const installed = await skillManager.installFromGitHub(
+      body.repository,
+      body.path
+    )
+    return c.json({ installed, reviewRequired: true }, 201)
+  } catch (error) {
+    return c.json({
+      error: error instanceof Error ? error.message : 'Não foi possível instalar a skill.'
+    }, 400)
+  }
+})
 
 app.get('/api/skills', async (c) => {
   try {
