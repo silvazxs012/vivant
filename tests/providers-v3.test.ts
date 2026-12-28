@@ -96,3 +96,33 @@ test('OpenAI compatível preserva texto e identifica finish_reason length', asyn
   assert.equal(result.incomplete, true)
   assert.equal(result.finishReason, 'length')
 })
+
+
+test('Gemini preserva status HTTP quando a API retorna HTML', async () => {
+  const provider = new GeminiProvider(
+    'test-key',
+    'gemini-test',
+    async () => new Response('<html>Unauthorized</html>', {
+      status: 401,
+      headers: { 'Content-Type': 'text/html' }
+    })
+  )
+
+  await assert.rejects(
+    provider.generate({ message: 'Tarefa' }),
+    /Gemini HTTP 401: resposta não JSON/
+  )
+})
+
+test('Gemini rejeita JSON inválido em resposta HTTP bem-sucedida', async () => {
+  const provider = new GeminiProvider(
+    'test-key',
+    'gemini-test',
+    async () => new Response('{invalid json', { status: 200 })
+  )
+
+  await assert.rejects(
+    provider.generate({ message: 'Tarefa' }),
+    /Gemini retornou uma resposta JSON inválida/
+  )
+})
