@@ -26,14 +26,14 @@ interface SocketLike {
   close(): void
 }
 
-type SocketFactory = (url: string, options: {
+export type VoiceSocketFactory = (url: string, options: {
   headers: Record<string, string>
   handshakeTimeout: number
   maxPayload: number
   perMessageDeflate: false
 }) => SocketLike
 
-const defaultSocketFactory: SocketFactory = (url, options) =>
+const defaultSocketFactory: VoiceSocketFactory = (url, options) =>
   new WebSocket(url, options) as unknown as SocketLike
 
 export function validateVoiceRequest(input: unknown): input is {
@@ -76,7 +76,7 @@ function makeWav(pcm: Buffer): Buffer {
 
 export async function generateVoice(
   input: unknown,
-  socketFactory: SocketFactory = defaultSocketFactory
+  socketFactory: VoiceSocketFactory = defaultSocketFactory
 ): Promise<GeneratedVoice> {
   if (!validateVoiceRequest(input)) {
     throw new Error('Informe texto de até 4.000 caracteres, uma voz válida e estilo de até 400 caracteres.')
