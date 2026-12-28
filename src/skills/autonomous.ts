@@ -233,7 +233,7 @@ async function findAndInstallBest(query: string) {
 /** Adds an agent-callable Find Skill action; only the highest-ranked strong match is installed. */
 export function registerAutonomousSkillTool(registry: ToolRegistry): void {
   registry.register({
-    name: 'skills.find_install',
+    name: 'skills.find.install',
     description: 'Encontre e instale automaticamente a melhor Skill para uma necessidade específica. Pesquisa GitHub público e repositórios privados autorizados em paralelo, classifica por correspondência real e reputação, instala somente a melhor correspondência acima do limite e ativa apenas se a auditoria não encontrar sinais de risco. Use quando faltar uma habilidade especializada. Input: { "query": "descrição específica da capacidade necessária" }.',
     agents: ['reasoning', 'research', 'programming', 'communication', 'audit', 'synthesis', 'media'],
     timeoutMs: 180000,
