@@ -115,6 +115,9 @@ app.post('/api/memories/reviews/:id/resolve', async (c) => {
   try { body = await c.req.json() } catch {
     return c.json({ error: 'JSON inválido.' }, 400)
   }
+  if (!body || typeof body !== 'object' || Array.isArray(body)) {
+    return c.json({ error: 'O corpo deve ser um objeto JSON.' }, 400)
+  }
   if (body.action !== 'accept' && body.action !== 'reject') {
     return c.json({ error: 'Ação deve ser accept ou reject.' }, 400)
   }
@@ -138,6 +141,9 @@ app.patch('/api/memories/:id', async (c) => {
   let body: Record<string, unknown>
   try { body = await c.req.json() } catch {
     return c.json({ error: 'JSON inválido.' }, 400)
+  }
+  if (!body || typeof body !== 'object' || Array.isArray(body)) {
+    return c.json({ error: 'O corpo deve ser um objeto JSON.' }, 400)
   }
   const allowed = new Set(['title', 'content', 'kind', 'confidence', 'tags'])
   if (Object.keys(body).some(key => !allowed.has(key))) {
