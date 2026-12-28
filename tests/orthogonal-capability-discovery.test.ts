@@ -64,6 +64,16 @@ test('keeps the official weather Skill eligible when it documents that no API ke
         '| [weather-forecast](skills/orthogonal-weather-forecast) | Temperature, precipitation, wind, conditions |'
       ].join('\\n'), { status: 200 })
     }
+    if (url.includes('/orthogonal-weather-forecast/')) {
+      return new Response([
+        '---',
+        'name: weather-forecast',
+        'description: Temperature, precipitation, wind, conditions.',
+        '---',
+        '',
+        '# Weather forecast'
+      ].join('\\n'), { status: 200 })
+    }
     assert.match(url, /orthogonal-weather\\/SKILL\\.md$/)
     return new Response([
       '---',
