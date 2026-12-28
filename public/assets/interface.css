@@ -324,4 +324,4 @@ html,body{background:#08090b}body{background:#08090b;color:var(--sand)}
 @media(max-width:650px){.evaluation-columns{grid-template-columns:1fr}.evaluation-form{padding:12px}}
 
 /* Capacidades multimodais e aperfeiçoamento são acionados pelo chat, sem páginas separadas. */
-#view-capabilities,#view-reviews,#view-media,#view-improvement{display:none!important;}
+#view-capabilities,#view-media,#view-improvement{display:none!important;}
