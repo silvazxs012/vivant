@@ -492,6 +492,7 @@ export class MemoryStore {
     if (action !== 'accept' && action !== 'reject') {
       throw new Error('Ação de revisão inválida.')
     }
+    let resultingMemoryId: string | null = null
     this.db.exec('BEGIN IMMEDIATE')
     try {
       const review = this.db.prepare(`
@@ -501,39 +502,53 @@ export class MemoryStore {
         tags_json: string; conflicting_memory_id: string | null
       } | undefined
       if (!review) throw new Error('Revisão pendente não encontrada.')
-      let result: MemoryRecord | null = null
+
       if (action === 'accept') {
-        if (review.conflicting_memory_id &&
-            this.get(review.conflicting_memory_id)?.status === 'active') {
-          result = this.update(review.conflicting_memory_id, {
-            title: review.title,
-            content: review.content,
-            kind: review.kind,
-            tags: JSON.parse(review.tags_json) as string[]
-          })
+        const tagsJson = JSON.stringify(
+          [...new Set((JSON.parse(review.tags_json) as string[]).map(tag => tag.trim()))]
+        )
+        const existing = review.conflicting_memory_id
+          ? this.get(review.conflicting_memory_id)
+          : null
+
+        if (existing?.status === 'active') {
+          resultingMemoryId = existing.id
+          const now = new Date().toISOString()
+          this.db.prepare(`
+            UPDATE memories SET title = ?, content = ?, kind = ?,
+              confidence = 0.9, tags_json = ?, updated_at = ?
+            WHERE id = ?
+          `).run(review.title, review.content, review.kind, tagsJson, now, existing.id)
+          this.db.prepare('DELETE FROM memory_fts WHERE memory_id = ?').run(existing.id)
+          this.db.prepare('INSERT INTO memory_fts(memory_id, title, content) VALUES (?, ?, ?)')
+            .run(existing.id, review.title, review.content)
         } else {
-          result = this.create({
-            title: review.title,
-            content: review.content,
-            kind: review.kind,
-            scope: 'global',
-            sourceType: 'memory_review',
-            confidence: 0.9,
-            tags: JSON.parse(review.tags_json) as string[]
-          })
+          resultingMemoryId = randomUUID()
+          const now = new Date().toISOString()
+          this.db.prepare(`
+            INSERT INTO memories (
+              id, title, content, kind, scope, scope_id, source_type,
+              source_ref, confidence, tags_json, status, created_at, updated_at
+            ) VALUES (?, ?, ?, ?, 'global', NULL, 'memory_review',
+              NULL, 0.9, ?, 'active', ?, ?)
+          `).run(resultingMemoryId, review.title, review.content,
+            review.kind, tagsJson, now, now)
+          this.db.prepare('INSERT INTO memory_fts(memory_id, title, content) VALUES (?, ?, ?)')
+            .run(resultingMemoryId, review.title, review.content)
         }
       }
+
       this.db.prepare(`
         UPDATE memory_reviews SET status = ?, resolved_at = ?
-        WHERE id = ?
+        WHERE id = ? AND status = 'pending'
       `).run(action === 'accept' ? 'resolved' : 'rejected',
         new Date().toISOString(), id)
       this.db.exec('COMMIT')
-      return result
     } catch (error) {
       this.db.exec('ROLLBACK')
       throw error
     }
+    return resultingMemoryId ? this.get(resultingMemoryId) : null
   }
 
   archive(id: string): void {
