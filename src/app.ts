@@ -70,10 +70,19 @@ app.use('/api/chat', bodyLimit({
   onError: c => c.json({ error: 'Corpo da requisição muito grande.' }, 413)
 }))
 
-// Quando configurada, a chave protege a rota que consome provedores e ferramentas.
+// Instalações limitadas ao loopback são locais e não exigem chave no navegador.
+// Instâncias expostas na rede continuam protegidas por VIVANT_API_KEY.
+const LOOPBACK_HOSTS = new Set(['127.0.0.1', '::1', 'localhost'])
+function isTrustedLocalRequest(c: Context): boolean {
+  const bindHost = (process.env.HOST?.trim() || '127.0.0.1').toLowerCase()
+  let requestHost = ''
+  try { requestHost = new URL(c.req.url).hostname.toLowerCase() } catch { return false }
+  return LOOPBACK_HOSTS.has(bindHost) && LOOPBACK_HOSTS.has(requestHost)
+}
+
 app.use('/api/chat', async (c, next) => {
   const expected = process.env.VIVANT_API_KEY?.trim()
-  if (!expected) return next()
+  if (!expected || isTrustedLocalRequest(c)) return next()
 
   const authorization = c.req.header('Authorization') || ''
   const provided = authorization.startsWith('Bearer ')
@@ -105,6 +114,7 @@ app.get('/', (c) => {
 
 // Memory administration is always protected, even when chat auth is optional.
 const memoryManagementAuth = async (c: Context, next: Next) => {
+  if (isTrustedLocalRequest(c)) return next()
   const expected = process.env.VIVANT_API_KEY?.trim() || ''
   if (expected.length < 32) {
     return c.json({ error: 'Gestão de memória desativada: configure VIVANT_API_KEY com pelo menos 32 caracteres.' }, 503)
