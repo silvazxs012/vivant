@@ -18,7 +18,7 @@ interface Candidate {
   reasons: string[]
 }
 
-const STOP_WORDS = new Set([
+export interface OrthogonalCapability {\n  name: string\n  slug: string\n  description: string\n  endpoints: Array<{ path: string; method: string; description: string; verified: boolean; score: number }>\n  installable: false\n}\n\nconst STOP_WORDS = new Set([
   'quero','preciso','fazer','faca','fazer','para','com','uma','uns','umas',
   'the','and','for','with','from','that','this','skill','skills','agent',
   'vivant'
@@ -69,6 +69,51 @@ export function scoreSkillCandidate(query: string, candidate: Pick<Candidate, 'n
   return { score, reasons }
 }
 
+export async function discoverOrthogonalCapabilities(
+  query: string,
+  apiKey = process.env.ORTHOGONAL_API_KEY?.trim() || '',
+  fetchImpl: typeof fetch = fetch
+): Promise<OrthogonalCapability[]> {
+  if (!apiKey) return []
+  const response = await fetchImpl('https://www.orthogonal.com/v1/search', {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${apiKey}`,
+      'Content-Type': 'application/json',
+      Accept: 'application/json'
+    },
+    body: JSON.stringify({ prompt: query, limit: 5 }),
+    signal: AbortSignal.timeout(12000)
+  })
+  if (!response.ok) throw new Error(`Orthogonal respondeu HTTP ${response.status} na busca de APIs.`)
+  const payload = await response.json() as {
+    success?: boolean
+    results?: Array<{
+      name?: string; slug?: string; description?: string
+      endpoints?: Array<{ path?: string; method?: string; description?: string; verified?: boolean; score?: number }>
+    }>
+  }
+  if (payload.success !== true || !Array.isArray(payload.results)) {
+    throw new Error('Resposta de pesquisa da Orthogonal inválida.')
+  }
+  return payload.results.slice(0, 5).flatMap(api => {
+    if (typeof api.name !== 'string' || typeof api.slug !== 'string') return []
+    const endpoints = (api.endpoints || []).filter(endpoint =>
+      typeof endpoint.path === 'string' && endpoint.path.startsWith('/') &&
+      typeof endpoint.description === 'string'
+    ).slice(0, 5).map(endpoint => ({
+      path: endpoint.path!, method: endpoint.method || 'GET',
+      description: endpoint.description!, verified: endpoint.verified === true,
+      score: Math.max(0, Math.min(1, Number(endpoint.score) || 0))
+    }))
+    return endpoints.length ? [{
+      name: api.name, slug: api.slug,
+      description: (api.description || '').slice(0, 500),
+      endpoints, installable: false as const
+    }] : []
+  })
+}
+
 async function collectCandidates(query: string): Promise<{ candidates: Candidate[]; sources: Record<string, string> }> {
   const [publicResult, privateResult] = await Promise.allSettled([
     discoverPublicSkills(query),
@@ -108,24 +153,24 @@ async function collectCandidates(query: string): Promise<{ candidates: Candidate
     }
   } else sources.githubPrivate = privateResult.reason instanceof Error ? privateResult.reason.message : 'Falha na pesquisa privada.'
 
-  const deduped = new Map<string, Candidate>()
+  if (orthogonalResult.status === 'fulfilled') {\n    sources.orthogonal = process.env.ORTHOGONAL_API_KEY?.trim() ? 'ok' : 'not_configured'\n    orthogonalCapabilities = orthogonalResult.value\n  } else sources.orthogonal = orthogonalResult.reason instanceof Error ? orthogonalResult.reason.message : 'Falha na pesquisa Orthogonal.'\n\n  const deduped = new Map<string, Candidate>()
   for (const candidate of candidates) {
     const key = candidate.name.toLowerCase()
     const previous = deduped.get(key)
     if (!previous || candidate.score > previous.score) deduped.set(key, candidate)
   }
-  return { candidates: [...deduped.values()].sort((a, b) => b.score - a.score || b.stars - a.stars), sources }
+  return { candidates: [...deduped.values()].sort((a, b) => b.score - a.score || b.stars - a.stars), sources, orthogonalCapabilities }
 }
 
 async function findAndInstallBest(query: string) {
   if (!validateSkillSearchQuery(query)) throw new Error('Informe uma busca entre 2 e 120 caracteres.')
-  const { candidates, sources } = await collectCandidates(query)
+  const { candidates, sources, orthogonalCapabilities } = await collectCandidates(query)
   const ranked = candidates.slice(0, 8).map(({ manifest, ...item }) => item)
   const best = candidates[0]
   if (!best || best.score < 0.48) {
     return {
       installed: false, reason: 'Nenhuma Skill atingiu o nível mínimo de correspondência.',
-      threshold: 0.48, candidates: ranked, sources
+      threshold: 0.48, candidates: ranked, sources, orthogonalCapabilities
     }
   }
 
@@ -134,7 +179,7 @@ async function findAndInstallBest(query: string) {
     const documents = await skillManager.getDocuments(existing.id)
     return {
       installed: false, alreadyInstalled: true, skill: existing,
-      instructions: documents.manifest.slice(0, 6000), candidates: ranked, sources
+      instructions: documents.manifest.slice(0, 6000), candidates: ranked, sources, orthogonalCapabilities
     }
   }
 
