@@ -15,7 +15,7 @@ interface Candidate {
 }
 
 const MAX_MEMORY_LENGTH = 500
-const BLOCKED_CONTENT = /\\b(?:senha|password|passphrase|api key|token|secret|segredo|cpf|cnpj|rg|documento|cartao|numero do cartao|chave pix|endereco residencial|telefone|email|diagnostico|doenca|medicamento|remedio|tratamento|peso|altura|idade|religiao|orientacao sexual|vida sexual|partido politico)\\b/i
+const BLOCKED_CONTENT = /\\b(?:senha|password|passphrase|api key|token|secret|segredo|cpf|cnpj|rg|documento|passaporte|identidade|nome completo|data de nascimento|nascimento|cartao|numero do cartao|conta bancaria|chave pix|endereco|localizacao|telefone|celular|e mail|email|diagnostico|doenca|medicamento|remedio|tratamento|peso|altura|idade|religiao|orientacao sexual|vida sexual|partido politico)\\b/i
 const UPDATE_PREFIX = /^(?:(?:na verdade|corrigindo|atualize|atualizar memoria|mudei de ideia|isso mudou|agora),?\\s*)/i
 
 const EXPLICIT_PATTERNS: Array<{
