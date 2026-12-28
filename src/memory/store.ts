@@ -439,13 +439,14 @@ export class MemoryStore {
       typeof tag !== 'string' || !tag.trim() || tag.length > 60
     )) throw new Error('Lista de tags inválida.')
     const tagsJson = JSON.stringify([...new Set(tags.map(tag => tag.trim()))])
+    const updatedAt = new Date(Math.max(Date.now(), Date.parse(current.updated_at) + 1)).toISOString()
     this.db.exec('BEGIN IMMEDIATE')
     try {
       this.db.prepare(`
         UPDATE memories SET title = ?, content = ?, kind = ?,
           confidence = ?, tags_json = ?, updated_at = ?
         WHERE id = ?
-      `).run(title, content, kind, confidence, tagsJson, new Date().toISOString(), id)
+      `).run(title, content, kind, confidence, tagsJson, updatedAt, id)
       this.db.prepare('DELETE FROM memory_fts WHERE memory_id = ?').run(id)
       this.db.prepare('INSERT INTO memory_fts(memory_id, title, content) VALUES (?, ?, ?)')
         .run(id, title, content)
