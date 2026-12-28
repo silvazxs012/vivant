@@ -13,7 +13,9 @@ test('catalog reports implemented, configured and planned capabilities separatel
   assert.equal(byId.get('image.edit')?.status, 'needs_configuration')
   assert.equal(byId.get('video.generate')?.status, 'planned')
   assert.equal(byId.get('documents.create')?.status, 'planned')
-  assert.equal(byId.get('audio.process')?.status, 'planned')
+  assert.equal(byId.get('audio.analyze')?.status, 'needs_configuration')
+  assert.equal(byId.get('audio.generate')?.status, 'planned')
+  assert.equal(byId.get('audio.edit')?.status, 'planned')
 })
 
 test('catalog enables only capabilities whose provider credentials are configured', () => {
@@ -28,6 +30,7 @@ test('catalog enables only capabilities whose provider credentials are configure
   assert.equal(byId.get('image.edit')?.status, 'available')
   assert.equal(byId.get('image.analyze')?.status, 'available')
   assert.equal(byId.get('video.analyze')?.status, 'available')
+  assert.equal(byId.get('audio.analyze')?.status, 'available')
   assert.equal(byId.get('video.edit')?.status, 'planned')
 })
 
