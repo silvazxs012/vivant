@@ -199,7 +199,7 @@ export async function executeAgent(
         '{"tool_call":{"name":"nome.exato","input":{}}}',
         'Use exatamente o nome e os argumentos definidos pela ferramenta.',
         'Você pode solicitar ferramentas sequencialmente.',
-        'Se uma tarefa exigir uma habilidade especializada que não esteja disponível, use skills.find_install antes de declarar incapacidade. Peça a instalação somente para a necessidade específica; a ferramenta escolhe e instala no máximo a melhor correspondência segura.',
+        'Se uma tarefa exigir uma habilidade especializada que não esteja disponível, use skills.find.install antes de declarar incapacidade. Peça a instalação somente para a necessidade específica; a ferramenta escolhe e instala no máximo a melhor correspondência segura.',
         `O limite é de ${MAX_TOOL_CALLS} execuções por agente.`,
         'Depois de receber cada resultado, decida se precisa de outra ferramenta.',
         'Não repita chamadas com os mesmos argumentos.',
