@@ -27,6 +27,7 @@
         <button class="nav-item" data-view="reviews"><span class="nav-icon" aria-hidden="true">◇</span> Revisões <span class="nav-count" id="review-count"></span></button>
         <button class="nav-item" data-view="media"><span class="nav-icon" aria-hidden="true">▧</span> Mídia</button>
         <button class="nav-item" data-view="github"><span class="nav-icon" aria-hidden="true">⌘</span> GitHub</button>
+        <button class="nav-item" data-view="improvement"><span class="nav-icon" aria-hidden="true">↗</span> Aperfeiçoamento</button>
       </nav>
       <div class="sidebar-bottom">
         <div class="provider-mini"><span class="provider-indicator" id="provider-indicator"></span><div><strong id="provider-label">Verificando provedores</strong><small id="provider-detail">Conectando à API</small></div></div>
@@ -124,6 +125,18 @@
         <div class="github-repositories" id="github-repositories"><div class="loading-card">Carregando repositórios…</div></div>
         <div class="dialog-actions"><button class="primary-button" id="github-save" type="button">Salvar seleção</button></div>
         <p class="section-footnote">Para conectar, crie e instale uma GitHub App com Contents: Read-only e Metadata: Read-only. Configure GITHUB_APP_ID, GITHUB_APP_INSTALLATION_ID e GITHUB_APP_PRIVATE_KEY no ambiente local.</p>
+      </section>
+      <section class="view" id="view-improvement" aria-labelledby="improvement-title">
+        <div class="page-heading"><div class="eyebrow">AVALIAÇÃO CONTÍNUA</div><h1 id="improvement-title">Aperfeiçoamento</h1><p>Execute testes controlados nos provedores configurados e acompanhe os resultados.</p></div>
+        <div class="review-banner"><span>◇</span><div><strong>Execuções consomem cota do provedor.</strong><small>Nenhum modelo ou prompt é alterado automaticamente; os resultados servem como evidência para revisão.</small></div></div>
+        <div class="benchmark-toolbar">
+          <label for="benchmark-provider">Provedor</label><select id="benchmark-provider"><option value="">Carregando…</option></select>
+          <button class="primary-button" id="run-benchmark" type="button">Executar benchmark</button>
+        </div>
+        <div class="list-meta" id="benchmark-status" aria-live="polite">Carregando histórico…</div>
+        <div class="benchmark-list" id="benchmark-list"><div class="loading-card">Carregando resultados…</div></div>
+        <div class="page-heading"><div class="eyebrow">REVISÃO HUMANA</div><h2 class="subsection-title">Candidatos a melhoria</h2><p>Aprovar registra sua decisão; não ativa nenhuma alteração.</p></div>
+        <div class="improvement-candidates" id="improvement-candidates"><div class="loading-card">Carregando candidatos…</div></div>
       </section>
     </main>
   </div>
