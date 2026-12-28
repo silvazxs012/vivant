@@ -170,6 +170,16 @@ async function getVivantVersion(): Promise<string> {
   return packageJson.version
 }
 
+export function isAllowedSkillDocument(path: string): boolean {
+  const normalized = path.replaceAll('\\\\', '/')
+  if (normalized === 'SKILL.md') return true
+  if (!normalized.startsWith('references/')) return false
+  if (!normalized.endsWith('.md')) return false
+  return !normalized.split('/').some(part =>
+    !part || part === '.' || part === '..'
+  )
+}
+
 async function copySkillDirectory(source: string, destination: string) {
   let fileCount = 0
   let totalBytes = 0
@@ -195,6 +205,9 @@ async function copySkillDirectory(source: string, destination: string) {
       }
 
       if (!info.isFile()) continue
+
+      const documentPath = relative(source, src).replaceAll('\\\\', '/')
+      if (!isAllowedSkillDocument(documentPath)) continue
 
       fileCount++
       totalBytes += info.size
