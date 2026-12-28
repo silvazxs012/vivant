@@ -270,3 +270,17 @@ test('API compatível rejeita resposta vazia e sinaliza truncamento', async () =
   const result = await truncated.generate({ message: 'Olá' })
   assert.equal(result.incomplete, true)
 })
+
+
+test('status informa o provedor efetivamente selecionado quando o preferido não está disponível', () => {
+  const status = getProviderStatus({
+    VIVANT_PROVIDER: 'groq',
+    OPENROUTER_API_KEY: 'router-test',
+    OPENROUTER_MODEL: 'openrouter/free',
+    OPENROUTER_FREE_TIER_CONFIRMED: 'true'
+  })
+
+  assert.equal(status.requested, 'groq')
+  assert.equal(status.selected, 'openrouter')
+  assert.equal(status.configured, true)
+})
