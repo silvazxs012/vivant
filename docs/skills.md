@@ -110,3 +110,13 @@ A descoberta usa a API pública do GitHub sem autenticação e está sujeita aos
 limites de taxa do GitHub. Resultados podem não aparecer se a API limitar
 requisições ou se o repositório tiver árvore truncada. Nenhum script ou
 dependência da skill é executado/instalado pela descoberta ou instalação.
+
+
+## Criação local
+
+O endpoint autenticado `POST /api/skills` recebe `{ "content": "..." }`
+com o manifesto e as instruções completas de `SKILL.md`. O conteúdo é
+validado com os mesmos limites de nome, versão, agentes, permissões e
+compatibilidade das skills importadas. A instalação é atômica por staging,
+não sobrescreve uma skill existente e começa desativada. O editor da interface
+usa esse endpoint; não executa código nem instala dependências.
