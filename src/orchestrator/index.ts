@@ -365,7 +365,8 @@ export async function runOrchestration(
       const decision = parseContextualSkillDecision(assessment.text)
       if (decision?.needSkill) {
         const installed = await toolRegistry.execute('reasoning', 'skills.find.install', {
-          query: decision.searchQuery
+          query: decision.searchQuery,
+          context: message.slice(0, 12000)
         })
         const result = installed.output as Record<string, unknown>
         const skill = result.skill && typeof result.skill === 'object'
