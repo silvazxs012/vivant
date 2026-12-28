@@ -51,6 +51,7 @@ on:
       - feature/private-skill-installation-review
       - feature/chat-workspace-history
       - feature/chatgpt-provider-activation
+      - feature/multi-turn-chat-workspaces
 
 permissions:
   contents: read
