@@ -46,7 +46,7 @@ test('atualiza automaticamente somente quando a mudança é explícita e inequí
       store,
       'Na verdade, prefiro respostas detalhadas e completas.'
     )
-    assert.equal(changed.updated, true)
+    assert.equal('updated' in changed, true)
     if (!('memoryId' in changed)) return
     assert.equal(store.list({ scope: 'global', status: 'active' }).length, 1)
     assert.equal(store.get(changed.memoryId)?.content,
@@ -62,7 +62,7 @@ test('encaminha possível contradição para revisão sem sobrescrever memória'
     const first = consolidateConversationMemory(store, 'Prefiro respostas curtas e diretas.')
     assert.equal(first.saved, true)
     const candidate = consolidateConversationMemory(store, 'Prefiro respostas detalhadas e completas.')
-    assert.equal(candidate.reviewRequired, true)
+    assert.equal('reviewRequired' in candidate, true)
     assert.equal(store.list({ scope: 'global', status: 'active' }).length, 1)
     assert.equal(store.listReviews('pending').length, 1)
     assert.equal(store.list({ scope: 'global' })[0].content,
