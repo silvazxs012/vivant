@@ -11,6 +11,7 @@ on:
       - feature/interface
       - feature/apple-inspired-interface
       - feature/compact-black-interface
+      - feature/continuous-improvement-foundation
   pull_request:
     branches:
       - master
@@ -19,6 +20,8 @@ on:
       - feature/memory-management
       - feature/interface
       - feature/apple-inspired-interface
+      - feature/compact-black-interface
+      - feature/continuous-improvement-foundation
 
 permissions:
   contents: read
