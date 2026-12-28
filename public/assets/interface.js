@@ -94,7 +94,7 @@ function renderMarkdown(container,source){
 }
 
 function switchView(name){
-  const labels={chat:'Conversar',agents:'Agentes',memory:'Memória',github:'GitHub'};
+  const labels={chat:'Conversar',agents:'Agentes',memory:'Memória',reviews:'Revisões',github:'GitHub'};
   if(!labels[name])return;
   $$('.view').forEach(view=>view.classList.toggle('active',view.id==='view-'+name));
   $$('.nav-item').forEach(button=>{
@@ -102,7 +102,7 @@ function switchView(name){
     if(active)button.setAttribute('aria-current','page');else button.removeAttribute('aria-current');
   });
   $('#crumb-current').textContent=labels[name];closeMobileMenu();
-  if(name==='agents')loadAgents();if(name==='memory')loadMemories($('#memory-search').value.trim());if(name==='github'){loadGitHubRepositories();loadInstalledSkills();}
+  if(name==='agents')loadAgents();if(name==='memory')loadMemories($('#memory-search').value.trim());if(name==='reviews')loadReviews();if(name==='github'){loadGitHubRepositories();loadInstalledSkills();}
 }
 function closeMobileMenu(){
   $('#sidebar').classList.remove('open');$('#mobile-scrim').classList.remove('show');
