@@ -181,10 +181,11 @@ async function findAndInstallBest(query: string) {
   if (!validateSkillSearchQuery(query)) throw new Error('Informe uma busca entre 2 e 120 caracteres.')
   const { candidates, sources, orthogonalCapabilities } = await collectCandidates(query)
   const ranked = candidates.slice(0, 8).map(({ manifest, ...item }) => item)
-  const best = candidates[0]
+  const safeCandidates = candidates.filter(candidate => candidate.riskWarnings.length === 0)
+  const best = safeCandidates[0]
   if (!best || best.score < 0.48) {
     return {
-      installed: false, reason: 'Nenhuma Skill atingiu o nível mínimo de correspondência.',
+      installed: false, reason: best ? 'A melhor correspondência não atingiu o limite mínimo de qualidade.' : 'Nenhuma Skill sem alertas preliminares de segurança foi encontrada.',
       threshold: 0.48, candidates: ranked, sources, orthogonalCapabilities
     }
   }
@@ -192,9 +193,11 @@ async function findAndInstallBest(query: string) {
   const existing = (await skillManager.list()).find(item => item.id === best.name)
   if (existing) {
     const documents = await skillManager.getDocuments(existing.id)
+    const security = inspectSkillDocuments({ 'SKILL.md': documents.manifest, 'linked-references.md': documents.references })
     return {
-      installed: false, alreadyInstalled: true, skill: existing,
-      instructions: documents.manifest.slice(0, 6000), candidates: ranked, sources, orthogonalCapabilities
+      installed: false, alreadyInstalled: true, skill: existing, security,
+      instructions: existing.enabled && security.riskLevel === 'no_known_signals' ? documents.manifest.slice(0, 6000) : '',
+      candidates: ranked, sources, orthogonalCapabilities
     }
   }
 
