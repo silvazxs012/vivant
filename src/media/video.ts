@@ -1,5 +1,5 @@
 import { spawn } from 'node:child_process'
-import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
+import { mkdtemp, readFile, rm, stat, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { randomUUID } from 'node:crypto'
@@ -82,7 +82,8 @@ async function runFfmpeg(args: string[], timeoutMs = 120000): Promise<void> {
 
 export async function editVideo(
   file: VideoFile,
-  edit: unknown
+  edit: unknown,
+  runFfmpegImpl: (args: string[], timeoutMs?: number) => Promise<void> = runFfmpeg
 ): Promise<EditedVideo> {
   if (!validateVideoUpload(file)) {
     throw new Error('Envie MP4, MPEG, MOV ou WebM com até 18 MB.')
@@ -110,7 +111,11 @@ export async function editVideo(
     args.push('-map', '0:v:0', '-map', '0:a?', '-c:v', 'libx264',
       '-preset', 'veryfast', '-crf', '23', '-c:a', 'aac',
       '-movflags', '+faststart', '-f', 'mp4', outputPath)
-    await runFfmpeg(args)
+    await runFfmpegImpl(args)
+    const outputStat = await stat(outputPath)
+    if (!outputStat.size || outputStat.size > MAX_OUTPUT_BYTES) {
+      throw new Error('O vídeo exportado está vazio ou excede 30 MB.')
+    }
     const output = await readFile(outputPath)
     if (!output.length || output.length > MAX_OUTPUT_BYTES) {
       throw new Error('O vídeo exportado está vazio ou excede 30 MB.')
@@ -191,15 +196,43 @@ export async function generateVideo(
       ? current.error.slice(0, 500) : 'O provedor não conseguiu gerar o vídeo.')
   }
   const output = Array.isArray(current.output) ? current.output[0] : current.output
-  if (typeof output !== 'string' || !output.startsWith('https://')) {
-    throw new Error('O provedor não retornou um vídeo em URL HTTPS.')
+  if (typeof output !== 'string') {
+    throw new Error('O provedor não retornou um vídeo em URL válida.')
   }
-  const video = await fetchImpl(output, { signal: AbortSignal.timeout(120000) })
+  let outputUrl: URL
+  try { outputUrl = new URL(output) } catch {
+    throw new Error('O provedor retornou uma URL de vídeo inválida.')
+  }
+  if (outputUrl.protocol !== 'https:' ||
+      !(outputUrl.hostname === 'replicate.delivery' || outputUrl.hostname.endsWith('.replicate.delivery'))) {
+    throw new Error('O provedor retornou um domínio de vídeo não permitido.')
+  }
+  const video = await fetchImpl(outputUrl.toString(), { signal: AbortSignal.timeout(120000) })
   if (!video.ok) throw new Error('Não foi possível baixar o vídeo gerado.')
-  const bytes = Buffer.from(await video.arrayBuffer())
-  if (!bytes.length || bytes.length > MAX_OUTPUT_BYTES) {
-    throw new Error('O vídeo gerado está vazio ou excede 30 MB.')
+  const contentType = video.headers.get('content-type')?.split(';')[0].trim().toLowerCase()
+  if (contentType && contentType !== 'video/mp4' && contentType !== 'application/octet-stream') {
+    throw new Error('O provedor retornou um arquivo que não é vídeo MP4.')
   }
+  const declaredLength = Number(video.headers.get('content-length') || 0)
+  if (declaredLength > MAX_OUTPUT_BYTES) {
+    throw new Error('O vídeo gerado excede 30 MB.')
+  }
+  if (!video.body) throw new Error('O provedor retornou um arquivo vazio.')
+  const reader = video.body.getReader()
+  const chunks: Uint8Array[] = []
+  let total = 0
+  while (true) {
+    const { done, value } = await reader.read()
+    if (done) break
+    total += value.byteLength
+    if (total > MAX_OUTPUT_BYTES) {
+      await reader.cancel()
+      throw new Error('O vídeo gerado excede 30 MB.')
+    }
+    chunks.push(value)
+  }
+  const bytes = Buffer.concat(chunks.map(chunk => Buffer.from(chunk)))
+  if (!bytes.length) throw new Error('O vídeo gerado está vazio.')
   return {
     mimeType: 'video/mp4',
     base64: bytes.toString('base64'),
