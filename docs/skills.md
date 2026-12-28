@@ -120,3 +120,11 @@ validado com os mesmos limites de nome, versão, agentes, permissões e
 compatibilidade das skills importadas. A instalação é atômica por staging,
 não sobrescreve uma skill existente e começa desativada. O editor da interface
 usa esse endpoint; não executa código nem instala dependências.
+
+
+## Atualização pela interface
+
+Skills com origem GitHub registrada podem ser atualizadas pelo endpoint
+autenticado `POST /api/skills/:id/update-github`. A API exige que repositório
+e caminho correspondam exatamente à origem registrada, preserva o estado
+ativado/desativado e utiliza staging com restauração em caso de falha.
