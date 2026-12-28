@@ -15,7 +15,7 @@ async function api(path,options={}){
   try{response=await fetch(path,{...options,headers});}
   catch{return Promise.reject(new Error('Não foi possível alcançar a API. Verifique se o servidor está ativo.'));}
   let data={};try{data=await response.json();}catch{}
-  if(!response.ok){const detail=typeof data.details==='string'&&data.details? '\n'+data.details:'';const request=typeof data.requestId==='string'?'\\nID: '+data.requestId:'';throw new Error((data.error||'Falha na comunicação com a VIVANT ('+response.status+').')+detail+request);}
+  if(!response.ok){const detail=typeof data.details==='string'&&data.details? '\n'+data.details:'';const request=typeof data.requestId==='string'?'\nID: '+data.requestId:'';throw new Error((data.error||'Falha na comunicação com a VIVANT ('+response.status+').')+detail+request);}
   return data;
 }
 function setEmpty(container,title,description){
