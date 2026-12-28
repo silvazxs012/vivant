@@ -146,6 +146,24 @@ export class TaskOutcomeStore {
     return rows.map(row => this.fromRow(row))
   }
 
+  recommendProviders(taskType: string, minimumSamples = 5): string[] {
+    if (!taskType.trim() || taskType.length > 80 ||
+        !Number.isInteger(minimumSamples) || minimumSamples < 1 || minimumSamples > 100) {
+      return []
+    }
+    const rows = this.db.prepare(`
+      SELECT provider, COUNT(*) AS samples,
+        AVG(rating) AS average_rating,
+        AVG(duration_ms) AS average_duration
+      FROM improvement_task_runs
+      WHERE task_type = ? AND rating IS NOT NULL
+      GROUP BY provider
+      HAVING COUNT(*) >= ? AND AVG(rating) >= 3.0
+      ORDER BY average_rating DESC, average_duration ASC, provider ASC
+    `).all(taskType, minimumSamples) as Array<{ provider: string }>
+    return rows.map(row => String(row.provider))
+  }
+
   summary() {
     const row = this.db.prepare(`
       SELECT
