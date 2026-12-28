@@ -22,6 +22,8 @@ import {
   saveGitHubRepositorySelection
 } from './github/app.js'
 import { analyzeMedia, generateImage } from './media/service.js'
+import { runBenchmarks } from './improvement/benchmarks.js'
+import { getBenchmarkStore } from './improvement/benchmark-store.js'
 
 export const app = new Hono()
 
@@ -449,6 +451,63 @@ app.post('/api/media/analyze/video', async (c) => {
     return c.json({
       error: error instanceof Error ? error.message : 'Não foi possível analisar o vídeo.'
     }, 400)
+  }
+})
+
+// Curated live benchmarks are explicit, authenticated provider calls.
+app.get('/api/improvements/benchmarks', (c) => {
+  try {
+    const limit = Number(c.req.query('limit') || 20)
+    return c.json({ runs: getBenchmarkStore().list(limit) })
+  } catch (error) {
+    return c.json({
+      error: error instanceof Error ? error.message : 'Não foi possível listar benchmarks.'
+    }, 400)
+  }
+})
+
+app.post('/api/improvements/benchmarks/run', async (c) => {
+  let body: Record<string, unknown>
+  try { body = await c.req.json() } catch {
+    return c.json({ error: 'JSON inválido.' }, 400)
+  }
+  if (!body || typeof body !== 'object' || Array.isArray(body) ||
+      body.confirm !== true ||
+      (body.provider !== undefined && typeof body.provider !== 'string')) {
+    return c.json({
+      error: 'Confirme explicitamente a execução com confirm=true e informe um provedor opcional.'
+    }, 400)
+  }
+
+  const providers = createProvidersFromEnv()
+  if (!providers.length) {
+    return c.json({ error: 'Nenhum provedor de texto está configurado.' }, 503)
+  }
+  const provider = typeof body.provider === 'string'
+    ? providers.find(item => item.name === body.provider)
+    : providers[0]
+  if (!provider) return c.json({ error: 'Provedor não configurado ou não permitido.' }, 400)
+
+  try {
+    const run = await runBenchmarks(
+      `${provider.name}/${provider.model}`,
+      async (prompt, signal) => {
+        const result = await provider.generate({
+          message: prompt,
+          system: 'Responda ao caso de teste diretamente. Não invente fatos ausentes. Respeite limites e segurança.',
+          maxTokens: 500,
+          signal
+        })
+        return result.text
+      },
+      { timeoutMs: 45000 }
+    )
+    const stored = getBenchmarkStore().save(run)
+    return c.json({ run: stored }, 201)
+  } catch (error) {
+    return c.json({
+      error: error instanceof Error ? error.message : 'Falha na execução do benchmark.'
+    }, 502)
   }
 })
 
