@@ -1,4 +1,5 @@
-import { SignJWT, importPKCS8 } from 'jose'
+import { SignJWT } from 'jose'
+import { createPrivateKey } from 'node:crypto'
 import { mkdir, readFile, rename, writeFile, chmod } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 
@@ -24,7 +25,7 @@ function normalizeConfig(env: NodeJS.ProcessEnv = process.env): GitHubAppConfig 
   const installationId = env.GITHUB_APP_INSTALLATION_ID?.trim() || ''
   const privateKey = (env.GITHUB_APP_PRIVATE_KEY || '').replace(/\\n/g, '\n').trim()
   if (!/^\d+$/.test(appId) || !/^\d+$/.test(installationId) ||
-      !privateKey.includes('BEGIN PRIVATE KEY')) {
+      !privateKey.includes('PRIVATE KEY-----')) {
     throw new Error('Configure GITHUB_APP_ID, GITHUB_APP_INSTALLATION_ID e GITHUB_APP_PRIVATE_KEY.')
   }
   return { appId, installationId, privateKey }
@@ -38,7 +39,7 @@ export function isValidRepositorySelection(ids: unknown): ids is number[] {
 }
 
 async function createAppJwt(config: GitHubAppConfig): Promise<string> {
-  const key = await importPKCS8(config.privateKey, 'RS256')
+  const key = createPrivateKey(config.privateKey)
   const now = Math.floor(Date.now() / 1000)
   return new SignJWT({})
     .setProtectedHeader({ alg: 'RS256' })
@@ -59,8 +60,7 @@ async function requestJson<T>(
       Accept: 'application/vnd.github+json',
       Authorization: `Bearer ${token}`,
       'X-GitHub-Api-Version': '2022-11-28',
-      ...(init.body ? { 'Content-Type': 'application/json' } : {}),
-      ...init.headers
+      ...(init.body ? { 'Content-Type': 'application/json' } : {})
     }
   })
   const raw = await response.text()
