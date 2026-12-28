@@ -1,6 +1,7 @@
 import { DatabaseSync } from 'node:sqlite'
 import { mkdirSync } from 'node:fs'
 import { dirname, join } from 'node:path'
+import { randomUUID } from 'node:crypto'
 
 export interface CompletedRunInput {
   workspaceId: string
@@ -12,6 +13,7 @@ export interface CompletedRunInput {
 }
 
 export interface TaskOutcome {
+  id: string
   workspaceId: string
   taskType: string
   provider: string
@@ -44,6 +46,28 @@ export class TaskOutcomeStore {
       CREATE INDEX IF NOT EXISTS idx_task_outcomes_created
         ON improvement_task_outcomes(created_at);
     `)
+    this.db.exec(`
+      CREATE TABLE IF NOT EXISTS improvement_task_runs (
+        id TEXT PRIMARY KEY,
+        workspace_id TEXT NOT NULL,
+        task_type TEXT NOT NULL,
+        provider TEXT NOT NULL,
+        model TEXT NOT NULL,
+        executions INTEGER NOT NULL CHECK (executions >= 0),
+        duration_ms INTEGER NOT NULL CHECK (duration_ms >= 0),
+        rating INTEGER CHECK (rating IS NULL OR rating IN (1, 5)),
+        created_at TEXT NOT NULL,
+        rated_at TEXT
+      );
+      CREATE INDEX IF NOT EXISTS idx_task_runs_created
+        ON improvement_task_runs(created_at);
+      INSERT OR IGNORE INTO improvement_task_runs
+        (id, workspace_id, task_type, provider, model, executions,
+         duration_ms, rating, created_at, rated_at)
+      SELECT 'legacy-' || workspace_id, workspace_id, task_type, provider,
+        model, executions, duration_ms, rating, created_at, rated_at
+      FROM improvement_task_outcomes;
+    `)
   }
 
   recordCompletedRun(input: CompletedRunInput): TaskOutcome {
@@ -62,50 +86,52 @@ export class TaskOutcomeStore {
       throw new Error('Métricas de execução inválidas.')
     }
 
+    const id = randomUUID()
     const createdAt = new Date().toISOString()
     this.db.prepare(`
-      INSERT INTO improvement_task_outcomes
-        (workspace_id, task_type, provider, model, executions,
+      INSERT INTO improvement_task_runs
+        (id, workspace_id, task_type, provider, model, executions,
          duration_ms, rating, created_at, rated_at)
-      VALUES (?, ?, ?, ?, ?, ?, NULL, ?, NULL)
-      ON CONFLICT(workspace_id) DO NOTHING
+      VALUES (?, ?, ?, ?, ?, ?, ?, NULL, ?, NULL)
     `).run(
-      input.workspaceId, input.taskType, input.provider, input.model,
+      id, input.workspaceId, input.taskType, input.provider, input.model,
       input.executions, Math.floor(input.durationMs), createdAt
     )
 
-    const outcome = this.get(input.workspaceId)
+    const outcome = this.get(id)
     if (!outcome) throw new Error('Não foi possível registrar a execução.')
     return outcome
   }
 
-  rate(workspaceId: string, rating: 1 | 5): TaskOutcome {
-    if (!workspaceId.trim() || workspaceId.length > 128) {
+  rate(identifier: string, rating: 1 | 5): TaskOutcome {
+    if (!identifier.trim() || identifier.length > 128) {
       throw new Error('Identificador de execução inválido.')
     }
     if (rating !== 1 && rating !== 5) {
       throw new Error('A avaliação deve ser 1 ou 5.')
     }
 
+    const existing = this.get(identifier)
+    if (!existing) throw new Error('Execução não encontrada.')
     const result = this.db.prepare(`
-      UPDATE improvement_task_outcomes
+      UPDATE improvement_task_runs
       SET rating = ?, rated_at = ?
-      WHERE workspace_id = ? AND rating IS NULL
-    `).run(rating, new Date().toISOString(), workspaceId)
+      WHERE id = ? AND rating IS NULL
+    `).run(rating, new Date().toISOString(), existing.id)
 
     if (Number(result.changes) !== 1) {
-      const existing = this.get(workspaceId)
-      if (!existing) throw new Error('Execução não encontrada.')
       throw new Error('Esta execução já recebeu uma avaliação.')
     }
-
-    return this.get(workspaceId)!
+    return this.get(existing.id)!
   }
 
-  get(workspaceId: string): TaskOutcome | null {
+  get(identifier: string): TaskOutcome | null {
     const row = this.db.prepare(`
-      SELECT * FROM improvement_task_outcomes WHERE workspace_id = ?
-    `).get(workspaceId) as Record<string, unknown> | undefined
+      SELECT * FROM improvement_task_runs
+      WHERE id = ? OR workspace_id = ?
+      ORDER BY created_at DESC
+      LIMIT 1
+    `).get(identifier, identifier) as Record<string, unknown> | undefined
     return row ? this.fromRow(row) : null
   }
 
@@ -114,7 +140,7 @@ export class TaskOutcomeStore {
       throw new Error('O limite deve estar entre 1 e 100.')
     }
     const rows = this.db.prepare(`
-      SELECT * FROM improvement_task_outcomes
+      SELECT * FROM improvement_task_runs
       ORDER BY created_at DESC LIMIT ?
     `).all(limit) as Record<string, unknown>[]
     return rows.map(row => this.fromRow(row))
@@ -127,7 +153,7 @@ export class TaskOutcomeStore {
         COUNT(rating) AS rated_runs,
         AVG(CASE WHEN rating IS NOT NULL THEN rating * 20 END) AS average_quality,
         AVG(duration_ms) AS average_latency_ms
-      FROM improvement_task_outcomes
+      FROM improvement_task_runs
     `).get() as Record<string, unknown>
     return {
       totalRuns: Number(row.total_runs || 0),
@@ -143,6 +169,7 @@ export class TaskOutcomeStore {
 
   private fromRow(row: Record<string, unknown>): TaskOutcome {
     return {
+      id: String(row.id),
       workspaceId: String(row.workspace_id),
       taskType: String(row.task_type),
       provider: String(row.provider),
