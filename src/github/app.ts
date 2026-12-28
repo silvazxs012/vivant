@@ -3,7 +3,10 @@ import { createPrivateKey } from 'node:crypto'
 import { mkdir, readFile, rename, writeFile, chmod } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 
-const SELECTION_FILE = join(process.cwd(), 'data', 'github-app-selection.json')
+function selectionFile(): string {
+  return process.env.VIVANT_GITHUB_SELECTION_FILE?.trim() ||
+    join(process.cwd(), 'data', 'github-app-selection.json')
+}
 const API = 'https://api.github.com'
 
 export interface GitHubAppConfig {
@@ -124,7 +127,7 @@ export async function listGitHubAppRepositories(): Promise<GitHubRepository[]> {
 
 export async function getSelectedGitHubRepositoryIds(): Promise<number[]> {
   try {
-    const parsed = JSON.parse(await readFile(SELECTION_FILE, 'utf8')) as unknown
+    const parsed = JSON.parse(await readFile(selectionFile(), 'utf8')) as unknown
     if (!isValidRepositorySelection(parsed)) return []
     return parsed
   } catch {
@@ -143,11 +146,11 @@ export async function saveGitHubRepositorySelection(ids: number[]): Promise<void
     throw new Error('A seleção contém repositórios não disponíveis nesta instalação.')
   }
 
-  await mkdir(dirname(SELECTION_FILE), { recursive: true, mode: 0o700 })
-  const temporary = `${SELECTION_FILE}.${process.pid}.tmp`
+  await mkdir(dirname(selectionFile()), { recursive: true, mode: 0o700 })
+  const temporary = `${selectionFile()}.${process.pid}.tmp`
   await writeFile(temporary, JSON.stringify(ids), { flag: 'wx', mode: 0o600 })
   await chmod(temporary, 0o600)
-  await rename(temporary, SELECTION_FILE)
+  await rename(temporary, selectionFile())
 }
 
 export async function createSelectedRepositoriesToken(): Promise<string> {
@@ -179,11 +182,13 @@ export interface GitHubSkillCandidate {
 export async function discoverSelectedGitHubSkills(): Promise<GitHubSkillCandidate[]> {
   const config = normalizeConfig()
   const selectedIds = await getSelectedGitHubRepositoryIds()
-  if (!selectedIds.length) throw new Error('Selecione ao menos um repositório antes de procurar skills.')
-
   const repositories = await listGitHubAppRepositories()
-  const selected = repositories.filter(repository => selectedIds.includes(repository.id))
-  const token = await createInstallationToken(config, selectedIds)
+  // Sem seleção explícita, a descoberta consulta todos os repositórios já concedidos à instalação.
+  const selected = selectedIds.length
+    ? repositories.filter(repository => selectedIds.includes(repository.id))
+    : repositories
+  if (!selected.length) throw new Error('A GitHub App não tem repositórios acessíveis. Confira a instalação e os repositórios concedidos.')
+  const token = await createInstallationToken(config, selectedIds.length ? selectedIds : undefined)
   const candidates: GitHubSkillCandidate[] = []
 
   for (const repository of selected) {
@@ -260,7 +265,7 @@ export async function fetchSelectedGitHubSkillFiles(
   const selectedIds = await getSelectedGitHubRepositoryIds()
   const repositories = await listGitHubAppRepositories()
   const repository = repositories.find(item =>
-    item.fullName === repositoryName && selectedIds.includes(item.id)
+    item.fullName === repositoryName && (!selectedIds.length || selectedIds.includes(item.id))
   )
   if (!repository) throw new Error('O repositório não está na seleção autorizada.')
 

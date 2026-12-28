@@ -39,6 +39,27 @@ import { getCapabilityCatalog } from './capabilities/catalog.js'
 
 export const app = new Hono()
 
+async function installSkillWithAutomaticSafety(
+  installed: Awaited<ReturnType<typeof skillManager.createFromContent>>
+) {
+  const documents = await skillManager.getDocuments(installed.id)
+  const security = inspectSkillDocuments({
+    'SKILL.md': documents.manifest,
+    'linked-references.md': documents.references
+  })
+  const autoEnabled = security.riskLevel === 'no_known_signals' &&
+    installed.compatible !== false
+
+  if (autoEnabled) await skillManager.enable(installed.id)
+  else await skillManager.disable(installed.id)
+
+  return {
+    installed: { ...installed, enabled: autoEnabled },
+    security,
+    autoEnabled
+  }
+}
+
 // Interface web: assets estáticos e workspace em /app.
 app.use('/public/*', serveStatic({ root: './' }))
 app.get('/app', serveStatic({ path: './public/app.html' }))
@@ -49,10 +70,26 @@ app.use('/api/chat', bodyLimit({
   onError: c => c.json({ error: 'Corpo da requisição muito grande.' }, 413)
 }))
 
-// Quando configurada, a chave protege a rota que consome provedores e ferramentas.
+// Instalações limitadas ao loopback são locais e não exigem chave no navegador.
+// Instâncias expostas na rede continuam protegidas por VIVANT_API_KEY.
+const LOOPBACK_HOSTS = new Set(['127.0.0.1', '::1', 'localhost'])
+function isTrustedLocalRequest(c: Context): boolean {
+  const bindHost = (process.env.HOST?.trim() || '127.0.0.1').toLowerCase()
+  let requestHost = ''
+  try { requestHost = new URL(c.req.url).hostname.toLowerCase() } catch { return false }
+  if (!LOOPBACK_HOSTS.has(bindHost) || !LOOPBACK_HOSTS.has(requestHost)) return false
+
+  // O navegador marca fetches same-origin. Isso evita transformar uma página
+  // externa em origem confiável para chamadas administrativas a localhost.
+  if (c.req.header('sec-fetch-site')?.toLowerCase() === 'same-origin') return true
+  const origin = c.req.header('origin')
+  if (!origin) return false
+  try { return new URL(origin).hostname.toLowerCase() === requestHost } catch { return false }
+}
+
 app.use('/api/chat', async (c, next) => {
   const expected = process.env.VIVANT_API_KEY?.trim()
-  if (!expected) return next()
+  if (!expected || isTrustedLocalRequest(c)) return next()
 
   const authorization = c.req.header('Authorization') || ''
   const provided = authorization.startsWith('Bearer ')
@@ -84,6 +121,7 @@ app.get('/', (c) => {
 
 // Memory administration is always protected, even when chat auth is optional.
 const memoryManagementAuth = async (c: Context, next: Next) => {
+  if (isTrustedLocalRequest(c)) return next()
   const expected = process.env.VIVANT_API_KEY?.trim() || ''
   if (expected.length < 32) {
     return c.json({ error: 'Gestão de memória desativada: configure VIVANT_API_KEY com pelo menos 32 caracteres.' }, 503)
@@ -400,7 +438,8 @@ app.post('/api/github/skills/install', async (c) => {
       bundle.commit,
       bundle.files
     )
-    return c.json({ installed }, 201)
+    const result = await installSkillWithAutomaticSafety(installed)
+    return c.json(result, 201)
   } catch (error) {
     return c.json({
       error: error instanceof Error ? error.message : 'Não foi possível instalar a skill.'
@@ -428,7 +467,8 @@ app.post('/api/skill-archives/import', async (c) => {
   try {
     const documents = extractSkillArchive(new Uint8Array(await file.arrayBuffer()))
     const installed = await skillManager.installFromDocuments(documents)
-    return c.json({ installed, reviewRequired: true }, 201)
+    const result = await installSkillWithAutomaticSafety(installed)
+    return c.json({ ...result, reviewRequired: !result.autoEnabled }, 201)
   } catch (error) {
     return c.json({
       error: error instanceof Error ? error.message : 'Não foi possível importar a skill.'
@@ -477,7 +517,8 @@ app.post('/api/skills/install-github', async (c) => {
       body.repository,
       body.path
     )
-    return c.json({ installed, reviewRequired: true }, 201)
+    const result = await installSkillWithAutomaticSafety(installed)
+    return c.json({ ...result, reviewRequired: !result.autoEnabled }, 201)
   } catch (error) {
     return c.json({
       error: error instanceof Error ? error.message : 'Não foi possível instalar a skill.'
@@ -498,7 +539,8 @@ app.post('/api/skills', async (c) => {
   }
   try {
     const installed = await skillManager.createFromContent(body.content)
-    return c.json({ installed, reviewRequired: true }, 201)
+    const result = await installSkillWithAutomaticSafety(installed)
+    return c.json({ ...result, reviewRequired: !result.autoEnabled }, 201)
   } catch (error) {
     return c.json({
       error: error instanceof Error ? error.message : 'Não foi possível criar a skill.'
@@ -533,7 +575,8 @@ app.post('/api/skills/:id/update-github', async (c) => {
     if (updated.id !== existing.id) {
       return c.json({ error: 'A atualização alterou o identificador da Skill; a versão anterior foi preservada.' }, 409)
     }
-    return c.json({ updated })
+    const result = await installSkillWithAutomaticSafety(updated)
+    return c.json({ updated: result.installed, security: result.security, autoEnabled: result.autoEnabled })
   } catch (error) {
     return c.json({
       error: error instanceof Error ? error.message : 'Não foi possível atualizar a skill.'
@@ -566,8 +609,19 @@ app.get('/api/skills', async (c) => {
 
 app.post('/api/skills/:id/enable', async (c) => {
   try {
+    const documents = await skillManager.getDocuments(c.req.param('id'))
+    const security = inspectSkillDocuments({
+      'SKILL.md': documents.manifest,
+      'linked-references.md': documents.references
+    })
+    if (security.riskLevel !== 'no_known_signals') {
+      return c.json({
+        error: 'Ativação bloqueada: a Skill contém sinais que exigem revisão de segurança.',
+        security
+      }, 409)
+    }
     await skillManager.enable(c.req.param('id'))
-    return c.json({ enabled: true })
+    return c.json({ enabled: true, security })
   } catch (error) {
     return c.json({
       error: error instanceof Error ? error.message : 'Não foi possível habilitar a skill.'
@@ -599,7 +653,16 @@ app.delete('/api/skills/:id', async (c) => {
 
 app.get('/api/github/skills', async (c) => {
   try {
-    const skills = await discoverSelectedGitHubSkills()
+    const query = (c.req.query('q') || '').trim().toLocaleLowerCase('pt-BR')
+    const discovered = await discoverSelectedGitHubSkills()
+    const skills = query
+      ? discovered.filter(skill => {
+          const content = skill.content.toLocaleLowerCase('pt-BR')
+          return content.includes(query) ||
+            skill.repository.toLocaleLowerCase('pt-BR').includes(query) ||
+            skill.path.toLocaleLowerCase('pt-BR').includes(query)
+        })
+      : discovered
     return c.json({
       skills: skills.map(skill => ({
         ...skill,

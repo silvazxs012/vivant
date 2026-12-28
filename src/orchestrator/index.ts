@@ -6,6 +6,7 @@ import { ToolRegistry, createWorkspaceToolRegistry } from '../tools/registry.js'
 import { TeamMessageBus, registerTeamTools } from '../tools/team.js'
 import { registerProjectTools } from '../tools/project.js'
 import { registerMediaTools } from '../tools/media.js'
+import { getTaskOutcomeStore } from '../improvement/outcomes.js'
 import type { WorkspaceStore } from '../workspace/store.js'
 import {
   buildExecutionPlan,
@@ -93,9 +94,15 @@ const PROVIDER_PRIORITIES: Record<string, string[]> = {
 
 export function orderProvidersForAgent(
   providers: AIProvider[],
-  agentId: string
+  agentId: string,
+  learnedProviderOrder: string[] = getTaskOutcomeStore().recommendProviders(agentId)
 ): AIProvider[] {
-  const priorities = PROVIDER_PRIORITIES[agentId] || []
+  // Feedback explícito só influencia o roteamento após amostra mínima e sem
+  // violações automáticas: provedores continuam limitados à allowlist existente.
+  const priorities = [...new Set([
+    ...learnedProviderOrder,
+    ...(PROVIDER_PRIORITIES[agentId] || [])
+  ])]
   const allowed = providers.filter(provider =>
     ALLOWED_PROVIDERS.has(provider.name)
   )

@@ -94,7 +94,7 @@ function renderMarkdown(container,source){
 }
 
 function switchView(name){
-  const labels={chat:'Conversar',agents:'Agentes',capabilities:'Capacidades',memory:'Memória',reviews:'Revisões',media:'Mídia',github:'GitHub',improvement:'Aperfeiçoamento'};
+  const labels={chat:'Conversar',agents:'Agentes',memory:'Memória',reviews:'Revisões',github:'GitHub'};
   if(!labels[name])return;
   $$('.view').forEach(view=>view.classList.toggle('active',view.id==='view-'+name));
   $$('.nav-item').forEach(button=>{
@@ -102,7 +102,7 @@ function switchView(name){
     if(active)button.setAttribute('aria-current','page');else button.removeAttribute('aria-current');
   });
   $('#crumb-current').textContent=labels[name];closeMobileMenu();
-  if(name==='agents')loadAgents();if(name==='capabilities')loadCapabilities();if(name==='memory')loadMemories($('#memory-search').value.trim());if(name==='reviews')loadReviews();if(name==='github'){loadGitHubRepositories();loadInstalledSkills();}if(name==='improvement')loadImprovementBenchmarks();
+  if(name==='agents')loadAgents();if(name==='memory')loadMemories($('#memory-search').value.trim());if(name==='reviews')loadReviews();if(name==='github'){loadGitHubRepositories();loadInstalledSkills();}
 }
 function closeMobileMenu(){
   $('#sidebar').classList.remove('open');$('#mobile-scrim').classList.remove('show');
@@ -118,7 +118,7 @@ $('#mobile-scrim').addEventListener('click',closeMobileMenu);
 document.addEventListener('keydown',event=>{if(event.key==='Escape')closeMobileMenu();});
 $('#open-settings').addEventListener('click',openSettings);
 $('#avatar').addEventListener('click',openSettings);
-function openSettings(){$('#api-key').value=apiKey();$('#connection-check').textContent='A chave é necessária para consultar e administrar memórias.';$('#settings-dialog').showModal();}
+function openSettings(){$('#api-key').value=apiKey();$('#connection-check').textContent='Acesso local automático. A chave só é necessária quando a VIVANT é exposta fora do dispositivo.';$('#settings-dialog').showModal();}
 $('#save-key').addEventListener('click',async()=>{
   const value=$('#api-key').value.trim();
   if(value){localStorage.setItem('vivant_api_key',value);sessionStorage.removeItem('vivant_api_key');}else{localStorage.removeItem('vivant_api_key');sessionStorage.removeItem('vivant_api_key');}
@@ -189,7 +189,7 @@ function resetChat(){
   $('#messages').replaceChildren();const empty=document.createElement('div');empty.className='empty-chat';
   const icon=document.createElement('div');icon.className='empty-symbol';icon.textContent='✳';
   const title=document.createElement('strong');title.textContent='Comece uma conversa';
-  const description=document.createElement('span');description.textContent='Descreva uma tarefa, problema ou ideia. A VIVANT organiza o trabalho entre os agentes.';
+  const description=document.createElement('span');description.textContent='Peça qualquer tarefa em linguagem natural. A VIVANT escolhe agentes, ferramentas e recursos multimodais automaticamente.';
   empty.append(icon,title,description);$('#messages').append(empty);$('#view-chat').classList.remove('has-messages');$('#chat-state').textContent='Pronto para começar';
 }
 async function loadWorkspaceHistory(){
@@ -206,7 +206,7 @@ async function loadWorkspaceHistory(){
       const meta=document.createElement('small');meta.textContent=(workspace.status||'')+' · '+safeDate(workspace.updated_at);
       button.append(title,meta);button.addEventListener('click',()=>openWorkspaceHistory(workspace.id));list.append(button);
     });
-  }catch(error){setEmpty(list,'Não foi possível carregar o histórico',error.message+' Confira a chave em Conexão e acesso.');}
+  }catch(error){setEmpty(list,'Não foi possível carregar o histórico',error.message+' Confira se a VIVANT está ativa e se o acesso remoto está autenticado.');}
 }
 async function openWorkspaceHistory(id){
   try{
@@ -242,9 +242,7 @@ $('#chat-attachment').addEventListener('change',async event=>{
     const form=new FormData();form.append('file',file);
     const result=await api('/api/workspaces/'+encodeURIComponent(currentWorkspaceId)+'/artifacts/upload',{method:'POST',body:form});
     const artifact=result.artifact;
-    const link=artifact.downloadUrl
-      ?'Arquivo anexado: ['+artifact.filename+']('+artifact.downloadUrl+')'
-      :'Arquivo anexado: '+artifact.filename+'. Configure VIVANT_API_KEY ou VIVANT_ARTIFACT_SIGNING_KEY para habilitar links.';
+    const link='Arquivo anexado à conversa: '+artifact.filename+' ('+artifact.mimeType+'). Agora descreva o que deseja fazer com ele.';
     addMessage('assistant',link,'VIVANT');
     notify('Arquivo anexado à conversa. Agora descreva o que deseja fazer com ele.');
   }catch(error){notify(error.message);}
@@ -406,7 +404,7 @@ async function loadGitHubRepositories(){
     githubRepositories=Array.isArray(data.repositories)?data.repositories:[];
     const selected=new Set(Array.isArray(data.selectedRepositoryIds)?data.selectedRepositoryIds:[]);
     list.replaceChildren();
-    status.textContent=githubRepositories.length+' repositório(s) disponíveis · '+selected.size+' selecionado(s)';
+    status.textContent=githubRepositories.length+' repositório(s) disponíveis · '+(selected.size?selected.size+' selecionado(s)':'busca em todos os repositórios concedidos');
     if(!githubRepositories.length){setEmpty(list,'Nenhum repositório disponível','Confira a instalação e as permissões da GitHub App.');return;}
     githubRepositories.forEach(repository=>{
       const label=document.createElement('label');label.className='github-repository';
@@ -419,7 +417,6 @@ async function loadGitHubRepositories(){
   }catch(error){status.textContent=error.message;setEmpty(list,'Não foi possível carregar repositórios','Verifique a configuração local e a chave da VIVANT.');}
 }
 $('#github-refresh').addEventListener('click',loadGitHubRepositories);
-$('#github-discover-skills').addEventListener('click',discoverGitHubSkills);
 async function loadInstalledSkills(){
   const target=$('#installed-skills');target.replaceChildren();
   try{
@@ -481,71 +478,45 @@ async function loadInstalledSkills(){
     });
   }catch(error){setEmpty(target,'Não foi possível carregar skills',error.message);}
 }
-async function discoverGitHubSkills(){
-  const target=$('#github-skills'),button=$('#github-discover-skills');
-  button.disabled=true;button.textContent='Procurando…';
-  target.replaceChildren();const loading=document.createElement('div');loading.className='loading-card';loading.textContent='Inspecionando manifests nos repositórios selecionados…';target.append(loading);
-  try{
-    const data=await api('/api/github/skills');
-    target.replaceChildren();
-    const skills=Array.isArray(data.skills)?data.skills:[];
-    if(!skills.length){setEmpty(target,'Nenhuma skill encontrada','Não foram encontrados arquivos SKILL.md nos repositórios selecionados.');return;}
-    skills.forEach(skill=>{
-      const card=document.createElement('article');card.className='benchmark-card github-skill-card';
-      const title=document.createElement('h3');title.textContent=skill.repository+' · '+skill.path;
-      const pin=document.createElement('small');pin.textContent='Commit fixado: '+skill.commit+' · Blob: '+skill.blobSha;
-      const warning=document.createElement('p');warning.textContent='Conteúdo externo não confiável · revisão obrigatória · não instalado';
-      const details=document.createElement('details'),summary=document.createElement('summary');summary.textContent='Inspecionar SKILL.md';
-      const pre=document.createElement('pre');pre.textContent=skill.content||'Sem conteúdo textual';
-      details.append(summary,pre);
-      const install=document.createElement('button');install.type='button';install.className='tiny-button';install.textContent='Instalar desativada';
-      install.addEventListener('click',async()=>{
-        if(!confirm('Instalar esta skill neste commit? Ela ficará desativada até você habilitá-la manualmente.'))return;
-        install.disabled=true;
-        try{
-          await api('/api/github/skills/install',{method:'POST',body:JSON.stringify({repository:skill.repository,path:skill.path,commit:skill.commit})});
-          notify('Skill instalada desativada. Revise e habilite somente se confiar no conteúdo.');
-          await loadInstalledSkills();
-        }catch(error){notify(error.message);install.disabled=false;}
-      });
-      card.append(title,pin,warning,details,install);target.append(card);
-    });
-  }catch(error){setEmpty(target,'Falha na descoberta',error.message);}
-  finally{button.disabled=false;button.textContent='Descobrir skills';}
+function skillManifestField(content,key){
+  const match=String(content||'').match(new RegExp('^'+key+':\\s*(.+)$','m'));
+  return match?match[1].trim().replace(/^['"]|['"]$/g,''):'';
 }
-
-$('#skill-zip-form').addEventListener('submit',async(event)=>{
-  event.preventDefault();
-  const input=$('#skill-zip-file'),file=input.files?.[0],button=$('#skill-zip-submit');
-  if(!file){notify('Selecione um arquivo ZIP.');return;}
-  if(file.size>5*1024*1024){notify('O arquivo ZIP deve ter até 5 MB.');return;}
-  const form=new FormData();form.append('file',file);
-  button.disabled=true;button.textContent='Verificando ZIP…';
-  try{
-    const result=await api('/api/skill-archives/import',{method:'POST',body:form});
-    notify('Skill '+result.installed.name+' importada e mantida desativada.');
-    input.value='';
-    await loadInstalledSkills();
-  }catch(error){notify(error.message);}
-  finally{button.disabled=false;button.textContent='Validar e importar ZIP';}
-});
-
-$('#skill-create-form').addEventListener('submit',async(event)=>{
-  event.preventDefault();
-  const content=$('#skill-editor-content').value;
-  const button=$('#skill-create-submit');
-  if(!content.trim()){notify('Escreva o conteúdo do SKILL.md.');return;}
-  if(!confirm('Validar e instalar esta Skill? Ela ficará desativada até sua revisão e habilitação manual.'))return;
-  button.disabled=true;button.textContent='Validando…';
-  try{
-    const result=await api('/api/skills',{method:'POST',body:JSON.stringify({content})});
-    notify('Skill '+result.installed.name+' criada e mantida desativada.');
-    $('#skill-editor-content').value='';
-    await loadInstalledSkills();
-  }catch(error){notify(error.message);}
-  finally{button.disabled=false;button.textContent='Validar e criar Skill';}
-});
-
+function renderSkillSearchCard(skill,source,target){
+  const isPrivate=source==='private';
+  const name=skill.name||skillManifestField(skill.content,'name')||'Skill sem nome';
+  const description=skill.description||skillManifestField(skill.content,'description')||'Sem descrição no manifesto.';
+  const repository=skill.repository||'repositório desconhecido';
+  const card=document.createElement('article');card.className='benchmark-card github-skill-card';
+  const title=document.createElement('h3');title.textContent=name+' · '+repository;
+  const summary=document.createElement('p');summary.textContent=description;
+  const meta=document.createElement('small');
+  meta.textContent=(isPrivate?'Repositório da sua GitHub App':'Repositório público')+' · '+(skill.path||'raiz do repositório')+(isPrivate?' · commit '+String(skill.commit||'').slice(0,10):' · '+(skill.stars||0)+' estrelas');
+  const sourceLink=document.createElement('a');sourceLink.href=isPrivate?'https://github.com/'+repository:(skill.repositoryUrl||'https://github.com/'+repository);
+  sourceLink.textContent='Abrir repositório no GitHub';sourceLink.target='_blank';sourceLink.rel='noopener noreferrer';
+  const warning=document.createElement('p');
+  warning.textContent=isPrivate?'Origem privada autorizada pela sua GitHub App. O conteúdo será analisado antes da ativação.':'Origem pública. O conteúdo será analisado antes da ativação.';
+  const risk=document.createElement('details'),riskSummary=document.createElement('summary');riskSummary.textContent='Sinais preliminares de segurança';
+  const riskText=document.createElement('p');riskText.textContent=Array.isArray(skill.riskWarnings)&&skill.riskWarnings.length?skill.riskWarnings.join(' '):'Nenhum alerta preliminar conhecido. A análise completa ocorre durante a instalação.';
+  risk.append(riskSummary,riskText);
+  const install=document.createElement('button');install.type='button';install.className='tiny-button';install.textContent='Instalar automaticamente se segura';
+  install.addEventListener('click',async()=>{
+    install.disabled=true;install.textContent='Validando e instalando…';
+    try{
+      const endpoint=isPrivate?'/api/github/skills/install':'/api/skills/install-github';
+      const body=isPrivate
+        ?{repository:skill.repository,path:skill.path,commit:skill.commit}
+        :{repository:skill.repositoryUrl||('https://github.com/'+repository),path:skill.path||''};
+      const result=await api(endpoint,{method:'POST',body:JSON.stringify(body)});
+      const installed=result.installed||result.updated||{};
+      if(result.autoEnabled)notify('Skill '+(installed.name||name)+' instalada e ativada automaticamente.');
+      else notify('Skill instalada, mas mantida desativada por sinais de risco. Confira a análise.');
+      await loadInstalledSkills();
+      install.textContent=result.autoEnabled?'Instalada e ativada':'Instalada para revisão';
+    }catch(error){notify(error.message);install.disabled=false;install.textContent='Tentar instalar novamente';}
+  });
+  card.append(title,summary,meta,sourceLink,warning,risk,install);target.append(card);
+}
 const publicSkillForm=$('#public-skill-search-form');
 publicSkillForm.addEventListener('submit',async(event)=>{
   event.preventDefault();
@@ -553,34 +524,31 @@ publicSkillForm.addEventListener('submit',async(event)=>{
   const button=$('#public-skill-search'),target=$('#public-skill-results');
   button.disabled=true;button.textContent='Pesquisando…';
   target.replaceChildren();
-  const loading=document.createElement('div');loading.className='loading-card';loading.textContent='Pesquisando repositórios públicos e verificando manifests…';target.append(loading);
+  const loading=document.createElement('div');loading.className='loading-card';loading.textContent='Pesquisando no GitHub público e nos repositórios concedidos à sua GitHub App…';target.append(loading);
   try{
-    const data=await api('/api/skills/discover?q='+encodeURIComponent(query));
+    const results=await Promise.allSettled([
+      api('/api/skills/discover?q='+encodeURIComponent(query)),
+      api('/api/github/skills?q='+encodeURIComponent(query))
+    ]);
     target.replaceChildren();
-    const skills=Array.isArray(data.skills)?data.skills:[];
-    if(!skills.length){setEmpty(target,'Nenhuma Skill encontrada','Tente termos diferentes ou mais específicos.');return;}
-    skills.forEach(skill=>{
-      const card=document.createElement('article');card.className='benchmark-card github-skill-card';
-      const title=document.createElement('h3');title.textContent=skill.name+' · '+skill.repository;
-      const description=document.createElement('p');description.textContent=skill.description;
-      const meta=document.createElement('small');meta.textContent='Versão '+skill.version+' · '+skill.stars+' estrelas · '+(skill.path||'raiz do repositório');
-      const source=document.createElement('a');source.href=skill.repositoryUrl;source.textContent='Abrir repositório no GitHub';source.target='_blank';source.rel='noopener noreferrer';
-      const warning=document.createElement('p');warning.textContent='Fonte pública não verificada. A instalação fica desativada e exige revisão manual.';
-      const risk=document.createElement('details'),summary=document.createElement('summary');summary.textContent='Verificação preliminar de segurança';
-      const riskText=document.createElement('p');riskText.textContent=skill.riskWarnings?.length?skill.riskWarnings.join(' '):'Nenhum padrão de risco conhecido foi detectado no SKILL.md. Isso não garante segurança.';
-      risk.append(summary,riskText);
-      const install=document.createElement('button');install.type='button';install.className='tiny-button';install.textContent='Instalar desativada';
-      install.addEventListener('click',async()=>{
-        if(!confirm('Instalar '+skill.name+' de '+skill.repository+'? O conteúdo é externo, não é executado durante a instalação e a Skill ficará desativada. Revise tudo antes de habilitar.'))return;
-        install.disabled=true;
-        try{
-          await api('/api/skills/install-github',{method:'POST',body:JSON.stringify({repository:skill.repositoryUrl,path:skill.path})});
-          notify('Skill instalada desativada. Revise o conteúdo antes de habilitar.');
-          await loadInstalledSkills();
-        }catch(error){notify(error.message);install.disabled=false;}
-      });
-      card.append(title,description,meta,source,warning,risk,install);target.append(card);
-    });
+    let total=0,errors=0;
+    const publicResult=results[0],privateResult=results[1];
+    if(publicResult.status==='fulfilled'){
+      const skills=Array.isArray(publicResult.value.skills)?publicResult.value.skills:[];
+      if(skills.length){
+        const heading=document.createElement('h3');heading.textContent='GitHub público';target.append(heading);
+        skills.forEach(skill=>{renderSkillSearchCard(skill,'public',target);total++;});
+      }
+    }else{errors++;const error=document.createElement('p');error.textContent='Pesquisa pública indisponível: '+publicResult.reason.message;target.append(error);}
+    if(privateResult.status==='fulfilled'){
+      const skills=Array.isArray(privateResult.value.skills)?privateResult.value.skills:[];
+      if(skills.length){
+        const heading=document.createElement('h3');heading.textContent='Seus repositórios GitHub';target.append(heading);
+        skills.forEach(skill=>{renderSkillSearchCard(skill,'private',target);total++;});
+      }
+    }else{errors++;const error=document.createElement('p');error.textContent='Pesquisa nos seus repositórios indisponível: '+privateResult.reason.message;target.append(error);}
+    if(!total&&errors===2)setEmpty(target,'Não foi possível pesquisar Skills','Confira a conexão da GitHub App e tente novamente.');
+    else if(!total)setEmpty(target,'Nenhuma Skill encontrada','Tente outros termos ou adicione à GitHub App o repositório que contém a Skill.');
   }catch(error){setEmpty(target,'Falha na pesquisa',error.message);}
   finally{button.disabled=false;button.textContent='Pesquisar Skills';}
 });
@@ -590,7 +558,7 @@ $('#github-save').addEventListener('click',async()=>{
   const button=$('#github-save');button.disabled=true;
   try{
     const result=await api('/api/github/repositories/selection',{method:'POST',body:JSON.stringify({repositoryIds:ids})});
-    notify('Seleção de repositórios salva.');$('#github-status').textContent=result.selectedRepositoryIds.length+' repositório(s) selecionado(s).';
+    notify('Seleção de repositórios salva.');$('#github-status').textContent=result.selectedRepositoryIds.length?result.selectedRepositoryIds.length+' repositório(s) selecionado(s).':'Seleção limpa: busca em todos os repositórios concedidos.';
   }catch(error){notify(error.message);}finally{button.disabled=false;}
 });
 function showMediaText(target,text){

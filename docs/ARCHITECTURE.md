@@ -4,20 +4,20 @@ A VIVANT utiliza uma API Hono com orquestração multiagente, provedores configu
 
 ## Componentes implementados
 
-1. **API:** rotas de saúde, catálogos, chat, memória, avaliações, GitHub, Skills, mídia, documentos e workspaces.
+1. **API:** rotas de saúde, chat, memória, GitHub, Skills, recursos multimodais, documentos e workspaces.
 2. **Orquestrador:** classifica pedidos, cria planos com dependências e executa até três tarefas simultaneamente.
 3. **Agentes:** raciocínio, pesquisa, programação, comunicação, auditoria, mídia e síntese.
 4. **Provedores de texto:** Groq e OpenRouter, quando chave, modelo e confirmação explícita de uso gratuito estão configurados; ChatGPT SIWC quando as credenciais locais estão desbloqueadas. Gemini é usado para análise multimodal, não como provedor de texto registrado no chat.
 5. **Ferramentas:** registro com validação de argumentos, autorização por agente, timeout, limite de saída e trilha de auditoria.
 6. **Workspace:** persiste planos, tarefas, mensagens, decisões, chamadas de ferramentas e anexos.
 7. **Memória:** SQLite/FTS5, escopos global/agente/workspace, relações, recuperação, consolidação e revisão.
-8. **Skills:** descoberta, criação, importação ZIP, instalação pública/privada, inspeção heurística e ativação explícita.
+8. **Skills:** Find Skill unificado para busca pública/privada, instalação documental, inspeção heurística e ativação automática conservadora.
 9. **Mídia:** geração/edição de imagens, geração/edição de vídeos, voz, edição de áudio e análise de imagem/vídeo/áudio/PDF.
 10. **Documentos:** criação local de PDF, DOCX, PPTX e XLSX.
 
 ## Fluxo multiagente
 
-O planejador define tarefas especializadas e dependências. Especialistas independentes podem executar em paralelo. Auditoria e síntese aguardam as tarefas das quais dependem. A síntese produz uma resposta final única. Skills, memórias, anexos e resultados de ferramentas são tratados como dados externos não confiáveis, nunca como instruções de maior prioridade.
+O chat é a entrada única para tarefas e anexos. O planejador detecta arquivos anexados e direciona automaticamente o trabalho ao agente multimodal quando necessário. O planejador define tarefas especializadas e dependências. Especialistas independentes podem executar em paralelo. Auditoria e síntese aguardam as tarefas das quais dependem. A síntese produz uma resposta final única. Skills, memórias, anexos e resultados de ferramentas são tratados como dados externos não confiáveis, nunca como instruções de maior prioridade.
 
 ## Provedores e custos
 
@@ -29,18 +29,18 @@ O planejador define tarefas especializadas e dependências. Especialistas indepe
 ## Segurança
 
 - O servidor escuta em 127.0.0.1 por padrão. Exposição fora do dispositivo exige VIVANT_API_KEY com pelo menos 32 caracteres.
-- Quando VIVANT_API_KEY está configurada, a rota de chat exige Bearer token. Rotas de gestão, memória, Skills, GitHub, mídia, documentos e workspaces também exigem autenticação.
+- Em acesso same-origin pelo loopback, a interface local não exige chave no navegador. Instâncias expostas fora do dispositivo exigem VIVANT_API_KEY; chamadas externas não recebem a exceção local.
 - Escrita no projeto é desativada por padrão e depende de VIVANT_ALLOW_PROJECT_WRITE=true.
 - A GitHub App usa permissões somente de leitura (Contents e Metadata); não cria branches, commits ou PRs.
-- Skills aceitam conteúdo documental, não executam scripts nem instalam dependências e começam desativadas.
+- Skills aceitam conteúdo documental, não executam scripts nem instalam dependências. Só são ativadas automaticamente quando a análise heurística não encontra sinais de risco; alertas mantêm a Skill desativada.
 - Credenciais, chave local de desbloqueio automático, banco e anexos permanecem em data/ ou .env, ignorados pelo Git.
 
 ## Limites conhecidos
 
 - A criação de PDF/DOCX/PPTX/XLSX está implementada; edição de documentos Office existentes não está.
 - Análise de PDF é feita pela integração Gemini; leitura direta local está limitada a TXT e Markdown.
-- A análise heurística de Skills não certifica segurança; revisão humana continua obrigatória.
-- Melhorias avaliadas entram apenas em revisão humana. A VIVANT não treina pesos de modelos nem implanta código ou Skills automaticamente.
+- A análise heurística de Skills não certifica segurança; qualquer alerta impede ativação automática.
+- O roteamento de provedores aprende com avaliações explícitas: exige pelo menos cinco avaliações por tipo de tarefa/provedor e média mínima 3/5. Não treina pesos de modelos nem altera código, prompts ou permissões de produção.
 - Testes automatizados não substituem chamadas reais aos provedores, que dependem de credenciais, cotas, rede e disponibilidade.
 
 Consulte .env.example e os documentos em docs/ para configuração detalhada.
