@@ -129,6 +129,26 @@ export class MemoryStore {
       CREATE INDEX IF NOT EXISTS idx_memory_links_target
         ON memory_links(target_id);
 
+      CREATE TABLE IF NOT EXISTS memory_reviews (
+        id TEXT PRIMARY KEY,
+        title TEXT NOT NULL,
+        content TEXT NOT NULL,
+        kind TEXT NOT NULL,
+        tags_json TEXT NOT NULL,
+        conflicting_memory_id TEXT,
+        reason TEXT NOT NULL,
+        status TEXT NOT NULL DEFAULT 'pending',
+        created_at TEXT NOT NULL,
+        resolved_at TEXT,
+        FOREIGN KEY(conflicting_memory_id) REFERENCES memories(id)
+          ON DELETE SET NULL,
+        CHECK(kind IN ('episodic','semantic','procedural','relational')),
+        CHECK(status IN ('pending','resolved','rejected'))
+      );
+
+      CREATE INDEX IF NOT EXISTS idx_memory_reviews_status
+        ON memory_reviews(status, created_at);
+
       CREATE VIRTUAL TABLE IF NOT EXISTS memory_fts
         USING fts5(
           memory_id UNINDEXED,
@@ -350,6 +370,170 @@ export class MemoryStore {
       WHERE l.source_id = ? OR l.target_id = ?
       ORDER BY l.created_at
     `).all(memoryId, memoryId)
+  }
+
+  list(options: {
+    scope?: MemoryScope
+    scopeId?: string
+    kind?: MemoryKind
+    status?: MemoryStatus
+    limit?: number
+  } = {}): MemoryRecord[] {
+    const limit = options.limit ?? 50
+    if (!Number.isInteger(limit) || limit < 1 || limit > 200) {
+      throw new Error('Limite de listagem deve estar entre 1 e 200.')
+    }
+    if (options.scope && !SCOPES.has(options.scope)) {
+      throw new Error('Escopo de listagem inválido.')
+    }
+    if (options.kind && !KINDS.has(options.kind)) {
+      throw new Error('Categoria de listagem inválida.')
+    }
+    if (options.status && !['active', 'archived'].includes(options.status)) {
+      throw new Error('Status de listagem inválido.')
+    }
+    const filters: string[] = []
+    const params: (string | number)[] = []
+    if (options.scope) { filters.push('scope = ?'); params.push(options.scope) }
+    if (options.scopeId) { filters.push('scope_id = ?'); params.push(options.scopeId) }
+    if (options.kind) { filters.push('kind = ?'); params.push(options.kind) }
+    if (options.status) { filters.push('status = ?'); params.push(options.status) }
+    params.push(limit)
+    return this.db.prepare(`
+      SELECT * FROM memories
+      ${filters.length ? 'WHERE ' + filters.join(' AND ') : ''}
+      ORDER BY updated_at DESC
+      LIMIT ?
+    `).all(...params) as unknown as MemoryRecord[]
+  }
+
+  update(id: string, patch: {
+    title?: string
+    content?: string
+    kind?: MemoryKind
+    confidence?: number
+    tags?: string[]
+  }): MemoryRecord {
+    const current = this.get(id)
+    if (!current) throw new Error('Memória não encontrada.')
+    const title = patch.title === undefined ? current.title : patch.title.trim()
+    const content = patch.content === undefined ? current.content : patch.content.trim()
+    const kind = patch.kind ?? current.kind
+    const confidence = patch.confidence ?? current.confidence
+    const tags = patch.tags ?? JSON.parse(current.tags_json) as string[]
+    if (!title || title.length > MAX_TITLE) throw new Error('Título inválido ou muito longo.')
+    if (!content || content.length > MAX_CONTENT) throw new Error('Conteúdo inválido ou muito longo.')
+    if (!KINDS.has(kind)) throw new Error('Categoria de memória inválida.')
+    if (!Number.isFinite(confidence) || confidence < 0 || confidence > 1) {
+      throw new Error('Confiança deve estar entre 0 e 1.')
+    }
+    if (!Array.isArray(tags) || tags.length > MAX_TAGS || tags.some(tag =>
+      typeof tag !== 'string' || !tag.trim() || tag.length > 60
+    )) throw new Error('Lista de tags inválida.')
+    const tagsJson = JSON.stringify([...new Set(tags.map(tag => tag.trim()))])
+    this.db.exec('BEGIN IMMEDIATE')
+    try {
+      this.db.prepare(`
+        UPDATE memories SET title = ?, content = ?, kind = ?,
+          confidence = ?, tags_json = ?, updated_at = ?
+        WHERE id = ?
+      `).run(title, content, kind, confidence, tagsJson, new Date().toISOString(), id)
+      this.db.prepare('DELETE FROM memory_fts WHERE memory_id = ?').run(id)
+      this.db.prepare('INSERT INTO memory_fts(memory_id, title, content) VALUES (?, ?, ?)')
+        .run(id, title, content)
+      this.db.exec('COMMIT')
+    } catch (error) {
+      this.db.exec('ROLLBACK')
+      throw error
+    }
+    return this.get(id)!
+  }
+
+  createReview(input: {
+    title: string
+    content: string
+    kind: MemoryKind
+    tags: string[]
+    conflictingMemoryId: string | null
+    reason: string
+  }): string {
+    const id = randomUUID()
+    this.db.prepare(`
+      INSERT INTO memory_reviews
+        (id, title, content, kind, tags_json, conflicting_memory_id,
+         reason, status, created_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, 'pending', ?)
+    `).run(
+      id, input.title, input.content, input.kind,
+      JSON.stringify(input.tags), input.conflictingMemoryId,
+      input.reason.slice(0, 200), new Date().toISOString()
+    )
+    return id
+  }
+
+  listReviews(status: 'pending' | 'resolved' | 'rejected' = 'pending', limit = 50) {
+    if (!['pending', 'resolved', 'rejected'].includes(status)) {
+      throw new Error('Status de revisão inválido.')
+    }
+    if (!Number.isInteger(limit) || limit < 1 || limit > 200) {
+      throw new Error('Limite de revisões inválido.')
+    }
+    return this.db.prepare(`
+      SELECT r.*, m.title AS conflicting_memory_title,
+        m.content AS conflicting_memory_content
+      FROM memory_reviews r
+      LEFT JOIN memories m ON m.id = r.conflicting_memory_id
+      WHERE r.status = ?
+      ORDER BY r.created_at DESC LIMIT ?
+    `).all(status, limit)
+  }
+
+  resolveReview(id: string, action: 'accept' | 'reject'): MemoryRecord | null {
+    if (action !== 'accept' && action !== 'reject') {
+      throw new Error('Ação de revisão inválida.')
+    }
+    this.db.exec('BEGIN IMMEDIATE')
+    try {
+      const review = this.db.prepare(`
+        SELECT * FROM memory_reviews WHERE id = ? AND status = 'pending'
+      `).get(id) as {
+        id: string; title: string; content: string; kind: MemoryKind;
+        tags_json: string; conflicting_memory_id: string | null
+      } | undefined
+      if (!review) throw new Error('Revisão pendente não encontrada.')
+      let result: MemoryRecord | null = null
+      if (action === 'accept') {
+        if (review.conflicting_memory_id &&
+            this.get(review.conflicting_memory_id)?.status === 'active') {
+          result = this.update(review.conflicting_memory_id, {
+            title: review.title,
+            content: review.content,
+            kind: review.kind,
+            tags: JSON.parse(review.tags_json) as string[]
+          })
+        } else {
+          result = this.create({
+            title: review.title,
+            content: review.content,
+            kind: review.kind,
+            scope: 'global',
+            sourceType: 'memory_review',
+            confidence: 0.9,
+            tags: JSON.parse(review.tags_json) as string[]
+          })
+        }
+      }
+      this.db.prepare(`
+        UPDATE memory_reviews SET status = ?, resolved_at = ?
+        WHERE id = ?
+      `).run(action === 'accept' ? 'resolved' : 'rejected',
+        new Date().toISOString(), id)
+      this.db.exec('COMMIT')
+      return result
+    } catch (error) {
+      this.db.exec('ROLLBACK')
+      throw error
+    }
   }
 
   archive(id: string): void {
