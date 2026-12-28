@@ -265,3 +265,13 @@ html,body{background:#08090b}body{background:#08090b;color:var(--sand)}
 .generated-image{display:block;width:100%;height:auto;border-radius:9px;border:1px solid var(--line);margin-bottom:10px}
 .media-result a{display:inline-block;color:var(--coral-light);font-size:11px;text-decoration:none;padding:6px 0}
 @media(max-width:760px){.media-grid{grid-template-columns:1fr}.media-card{padding:16px}}
+
+
+/* GitHub App repository selector */
+.github-repositories{display:grid;gap:8px}
+.github-repository{display:flex;align-items:center;gap:12px;padding:13px 15px;border:1px solid var(--line);border-radius:9px;background:#ffffff04;cursor:pointer}
+.github-repository:hover{border-color:#548d87;background:#287c7809}
+.github-repository input{accent-color:var(--coral-light);width:16px;height:16px;flex:0 0 auto}
+.github-repository-details{display:grid;gap:4px;min-width:0}
+.github-repository-details strong{font-size:12px;font-weight:600;overflow-wrap:anywhere}
+.github-repository-details small{font-size:10px;color:var(--muted)}
