@@ -330,7 +330,7 @@ app.post('/api/improvements/outcomes/:outcomeId/feedback', async (c) => {
     return c.json({ error: 'A avaliação deve ser 1 (não ajudou) ou 5 (ajudou).' }, 400)
   }
   try {
-    const outcome = getTaskOutcomeStore().rate(c.req.param('workspaceId'), body.rating)
+    const outcome = getTaskOutcomeStore().rate(c.req.param('outcomeId'), body.rating)
     return c.json({ outcome })
   } catch (error) {
     const message = error instanceof Error ? error.message : ''
