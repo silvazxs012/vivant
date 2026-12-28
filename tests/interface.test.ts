@@ -61,6 +61,8 @@ test('VIVANT workspace client script is served', async () => {
   assert.ok(script.includes('/api/skills/install-github'))
   assert.ok(script.includes("'/documents'"))
   assert.ok(script.includes('Revisar SKILL.md e referências vinculadas'))
+  assert.ok(script.includes('Risco alto'))
+  assert.ok(script.includes('security.findings'))
   assert.ok(script.includes('/update-github'))
   assert.ok(script.includes("$('#skill-create-form').addEventListener('submit'"))
   assert.ok(script.includes("api('/api/skill-archives/import'"))
