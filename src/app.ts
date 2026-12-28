@@ -27,11 +27,12 @@ import { skillManager } from './skills/manager.js'
 import { inspectSkillDocuments } from './skills/security.js'
 import { extractSkillArchive } from './skills/archive.js'
 import { discoverPublicSkills, validateSkillSearchQuery } from './skills/discovery.js'
-import { analyzeMedia, generateImage, editImage } from './media/service.js'
+import { analyzeMedia, generateImage, editImage, validateMediaFile } from './media/service.js'
 import { editVideo, generateVideo } from './media/video.js'
 import { createDocument } from './documents/service.js'
 import { generateVoice } from './media/voice.js'
 import { editAudio } from './media/audio-edit.js'
+import { createArtifactDownloadUrl, verifyArtifactDownloadToken } from './artifacts/links.js'
 import { runBenchmarks } from './improvement/benchmarks.js'
 import { getBenchmarkStore } from './improvement/benchmark-store.js'
 import { getCapabilityCatalog } from './capabilities/catalog.js'
@@ -915,6 +916,85 @@ app.post('/api/improvements/benchmarks/run', async (c) => {
 // Conversation history contains private user content and is always protected.
 app.use('/api/workspaces', memoryManagementAuth)
 app.use('/api/workspaces/*', memoryManagementAuth)
+
+app.post('/api/workspaces', async (c) => {
+  let body: Record<string, unknown>
+  try { body = await c.req.json() } catch {
+    return c.json({ error: 'JSON inválido.' }, 400)
+  }
+  const message = body.message === undefined ? 'Arquivos anexados pelo usuário' : body.message
+  if (typeof message !== 'string' || !message.trim() || message.length > 20000 ||
+      Object.keys(body).some(key => key !== 'message')) {
+    return c.json({ error: 'Mensagem inicial inválida.' }, 400)
+  }
+  const workspaceId = getWorkspaceStore().createWorkspace(message.trim())
+  return c.json({ workspaceId }, 201)
+})
+
+app.use('/api/workspaces/:id/artifacts/upload', bodyLimit({
+  maxSize: 21 * 1024 * 1024,
+  onError: c => c.json({ error: 'O arquivo excede o limite de 20 MB.' }, 413)
+}))
+
+app.post('/api/workspaces/:id/artifacts/upload', async (c) => {
+  const workspaceId = c.req.param('id')
+  const store = getWorkspaceStore()
+  if (!store.getWorkspace(workspaceId)) return c.json({ error: 'Conversa não encontrada.' }, 404)
+  let body: Record<string, string | File>
+  try { body = await c.req.parseBody() as Record<string, string | File> } catch {
+    return c.json({ error: 'Formulário de upload inválido.' }, 400)
+  }
+  const file = body.file
+  if (!(file instanceof File)) return c.json({ error: 'Selecione um arquivo.' }, 400)
+  const allowedDocuments = [
+    'application/pdf',
+    'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+    'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+    'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    'text/plain',
+    'text/markdown'
+  ]
+  const validMedia = validateMediaFile(file, 'image') ||
+    validateMediaFile(file, 'video') || validateMediaFile(file, 'audio')
+  if ((!validMedia && !allowedDocuments.includes(file.type)) ||
+      file.size <= 0 || file.size > 20 * 1024 * 1024) {
+    return c.json({ error: 'Formato não suportado ou arquivo maior que 20 MB.' }, 400)
+  }
+  try {
+    const bytes = Buffer.from(await file.arrayBuffer())
+    const filename = file.name.replace(/[\\/\r\n\u0000]/g, '_').slice(0, 160) || 'anexo'
+    const artifact = store.createArtifact(workspaceId, filename, file.type, bytes)
+    return c.json({
+      artifact: {
+        ...artifact,
+        downloadUrl: createArtifactDownloadUrl(workspaceId, artifact.id)
+      }
+    }, 201)
+  } catch (error) {
+    return c.json({
+      error: error instanceof Error ? error.message : 'Não foi possível armazenar o arquivo.'
+    }, 400)
+  }
+})
+
+app.get('/api/artifacts/:workspaceId/:artifactId', (c) => {
+  const workspaceId = c.req.param('workspaceId')
+  const artifactId = c.req.param('artifactId')
+  if (!verifyArtifactDownloadToken(
+    workspaceId, artifactId, c.req.query('expires'), c.req.query('token')
+  )) {
+    return c.json({ error: 'Link de download inválido ou expirado.' }, 403)
+  }
+  const artifact = getWorkspaceStore().getArtifact(workspaceId, artifactId)
+  if (!artifact) return c.json({ error: 'Arquivo não encontrado.' }, 404)
+  const filename = artifact.filename.replace(/["\\\r\n]/g, '_')
+  return c.body(artifact.content, 200, {
+    'Content-Type': artifact.mimeType,
+    'Content-Disposition': `attachment; filename="${filename}"`,
+    'Cache-Control': 'private, no-store',
+    'X-Content-Type-Options': 'nosniff'
+  })
+})
 
 app.get('/api/workspaces', (c) => {
   try {

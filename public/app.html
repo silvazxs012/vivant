@@ -57,14 +57,14 @@
           <form class="composer" id="chat-form">
             <label class="sr-only" for="chat-input">Sua mensagem</label>
             <textarea id="chat-input" rows="1" maxlength="20000" placeholder="Escreva sua mensagem..." required></textarea>
-            <div class="composer-bottom"><span>Enter para enviar <b>·</b> Shift + Enter para quebrar linha</span><button class="send-button" id="send-button" type="submit" aria-label="Enviar mensagem">↑</button></div>
+            <div class="composer-bottom"><span>Enter para enviar <b>·</b> Shift + Enter para quebrar linha</span><input id="chat-attachment" type="file" hidden accept="image/jpeg,image/png,image/webp,video/mp4,video/mpeg,video/quicktime,video/webm,audio/mpeg,audio/wav,audio/mp4,audio/aac,audio/ogg,audio/webm,audio/flac,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.openxmlformats-officedocument.presentationml.presentation,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/plain,text/markdown"><button class="text-button" id="chat-upload" type="button">Anexar arquivo</button><button class="send-button" id="send-button" type="submit" aria-label="Enviar mensagem">↑</button></div>
           </form>
           <div class="privacy-note">As respostas dependem dos provedores configurados no servidor. A chave de acesso permanece nesta sessão do navegador.</div>
         </div>
       </section>
       <section class="view" id="view-agents" aria-labelledby="agents-title">
         <div class="page-heading"><div class="eyebrow">SUA EQUIPE</div><h1 id="agents-title">Agentes</h1><p>Especialistas que colaboram para executar cada tarefa.</p></div>
-        <div class="page-summary"><span class="summary-mark">◈</span><span><strong id="agent-total">6 especialistas</strong><small>Orquestração colaborativa · até 3 tarefas em paralelo</small></span></div>
+        <div class="page-summary"><span class="summary-mark">◈</span><span><strong id="agent-total">7 especialistas</strong><small>Orquestração colaborativa · até 3 tarefas em paralelo</small></span></div>
         <div class="agent-grid" id="agent-grid"><div class="loading-card">Carregando agentes...</div></div>
       </section>
       <section class="view" id="view-capabilities" aria-labelledby="capabilities-title">

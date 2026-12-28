@@ -61,6 +61,9 @@ export function buildExecutionPlan(message: string): ExecutionPlan {
   const needsResearch =
     /\b(pesquise|pesquisa|fontes|referências|referencias|atual|atualmente|mercado|dados|evidências|evidencias|compare)\b/.test(text)
 
+  const needsMedia = /\b(vídeo|video|imagem|foto|documento|pdf|docx|word|apresentação|apresentacao|pptx|powerpoint|planilha|xlsx|voz|narração|narracao|áudio|audio|mp3|wav|mídia|midia|anexo|anexado|anexada)\b/.test(text)
+  if (needsMedia) specialists.add('media')
+
   const needsProgramming =
     /\b(código|codigo|programar|programação|programacao|software|bug|typescript|javascript|python|api|backend|frontend|desenvolver|aplicativo|app|site|sistema|inspecione|inspecionar|inspecao|listar|liste|ler|leia|leitura|arquivo|arquivos|projeto|projetos|implementar|implemente|testar|teste|corrigir|corrija|revisar|revise)\b/.test(text)
 
@@ -85,6 +88,7 @@ export function buildExecutionPlan(message: string): ExecutionPlan {
         research: 'Pesquisar evidências e fontes relevantes; separar fatos confirmados de lacunas.',
         programming: 'Inspecionar ou projetar a implementação técnica, arquivos, código e testes necessários.',
         communication: 'Preparar a comunicação ou conteúdo solicitado, preservando objetivo, público e tom.',
+        media: 'Criar, editar ou analisar arquivos multimodais solicitados usando ferramentas reais e registrar os artefatos gerados.',
       } as Record<string, string>)[agentId] || `Executar análise especializada: ${agentId}.`,
       dependsOn: []
     })

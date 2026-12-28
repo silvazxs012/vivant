@@ -88,6 +88,22 @@ export class WorkspaceStore {
     `)
 
     this.db.exec(`
+      CREATE TABLE IF NOT EXISTS workspace_artifacts (
+        id TEXT PRIMARY KEY,
+        workspace_id TEXT NOT NULL,
+        filename TEXT NOT NULL,
+        mime_type TEXT NOT NULL,
+        byte_size INTEGER NOT NULL,
+        content BLOB NOT NULL,
+        created_at TEXT NOT NULL,
+        FOREIGN KEY(workspace_id) REFERENCES workspaces(id)
+          ON DELETE CASCADE
+      );
+      CREATE INDEX IF NOT EXISTS idx_artifacts_workspace
+        ON workspace_artifacts(workspace_id, created_at);
+    `)
+
+    this.db.exec(`
       CREATE TABLE IF NOT EXISTS workspace_tool_calls (
         id TEXT PRIMARY KEY,
         workspace_id TEXT NOT NULL,
@@ -213,6 +229,66 @@ export class WorkspaceStore {
     this.touch(workspaceId)
   }
 
+  createArtifact(
+    workspaceId: string,
+    filename: string,
+    mimeType: string,
+    content: Uint8Array
+  ) {
+    const workspace = this.db.prepare(
+      'SELECT id FROM workspaces WHERE id = ?'
+    ).get(workspaceId)
+    if (!workspace) throw new Error('Conversa não encontrada para armazenar o arquivo.')
+    if (!filename || filename.length > 160 ||
+        /[\\/\r\n\u0000]/.test(filename) ||
+        !/^[a-z0-9.+-]+\/[a-z0-9.+-]+$/i.test(mimeType) ||
+        !content.length || content.length > 30 * 1024 * 1024) {
+      throw new Error('Metadados ou tamanho do arquivo inválidos.')
+    }
+    const id = randomUUID()
+    const createdAt = new Date().toISOString()
+    this.db.prepare(`
+      INSERT INTO workspace_artifacts
+        (id, workspace_id, filename, mime_type, byte_size, content, created_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?)
+    `).run(id, workspaceId, filename, mimeType, content.length, Buffer.from(content), createdAt)
+    this.touch(workspaceId)
+    return { id, workspaceId, filename, mimeType, bytes: content.length, createdAt }
+  }
+
+  getArtifact(workspaceId: string, artifactId: string) {
+    const row = this.db.prepare(`
+      SELECT id, workspace_id, filename, mime_type, byte_size, content, created_at
+      FROM workspace_artifacts WHERE workspace_id = ? AND id = ?
+    `).get(workspaceId, artifactId) as {
+      id: string
+      workspace_id: string
+      filename: string
+      mime_type: string
+      byte_size: number
+      content: Uint8Array
+      created_at: string
+    } | undefined
+    if (!row) return null
+    return {
+      id: row.id,
+      workspaceId: row.workspace_id,
+      filename: row.filename,
+      mimeType: row.mime_type,
+      bytes: row.byte_size,
+      content: Buffer.from(row.content),
+      createdAt: row.created_at
+    }
+  }
+
+  listArtifacts(workspaceId: string) {
+    return this.db.prepare(`
+      SELECT id, filename, mime_type AS mimeType, byte_size AS bytes, created_at AS createdAt
+      FROM workspace_artifacts WHERE workspace_id = ?
+      ORDER BY created_at DESC
+    `).all(workspaceId)
+  }
+
   addDecision(
     workspaceId: string,
     decision: string,
@@ -284,7 +360,8 @@ export class WorkspaceStore {
       toolCalls: this.db.prepare(`
         SELECT * FROM workspace_tool_calls
         WHERE workspace_id = ? ORDER BY created_at
-      `).all(id)
+      `).all(id),
+      artifacts: this.listArtifacts(id)
     }
   }
 

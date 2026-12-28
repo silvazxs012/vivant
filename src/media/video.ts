@@ -255,3 +255,56 @@ export async function generateVideo(
     model
   }
 }
+
+
+export async function addAudioToVideo(
+  videoFile: VideoFile,
+  audioFile: VideoFile,
+  runFfmpegImpl: (args: string[], timeoutMs?: number) => Promise<void> = runFfmpeg
+): Promise<EditedVideo> {
+  if (!validateVideoUpload(videoFile)) {
+    throw new Error('Envie MP4, MPEG, MOV ou WebM com até 18 MB.')
+  }
+  if (!['audio/mpeg', 'audio/wav', 'audio/x-wav', 'audio/mp4', 'audio/aac', 'audio/ogg', 'audio/webm', 'audio/flac'].includes(audioFile.type) ||
+      !Number.isInteger(audioFile.size) || audioFile.size <= 0 || audioFile.size > 20 * 1024 * 1024) {
+    throw new Error('Envie MP3, WAV, M4A, AAC, OGG, WebM ou FLAC com até 20 MB.')
+  }
+  const directory = await mkdtemp(join(tmpdir(), 'vivant-video-audio-'))
+  const videoPath = join(directory, `video-${randomUUID()}.bin`)
+  const audioPath = join(directory, `audio-${randomUUID()}.bin`)
+  const outputPath = join(directory, 'video-with-audio.mp4')
+  try {
+    const [videoBytes, audioBytes] = await Promise.all([
+      videoFile.arrayBuffer().then(value => Buffer.from(value)),
+      audioFile.arrayBuffer().then(value => Buffer.from(value))
+    ])
+    if (videoBytes.length !== videoFile.size || audioBytes.length !== audioFile.size) {
+      throw new Error('Um dos arquivos não corresponde ao tamanho declarado.')
+    }
+    await Promise.all([
+      writeFile(videoPath, videoBytes, { flag: 'wx', mode: 0o600 }),
+      writeFile(audioPath, audioBytes, { flag: 'wx', mode: 0o600 })
+    ])
+    const args = [
+      '-nostdin', '-hide_banner', '-loglevel', 'error', '-y',
+      '-i', videoPath, '-i', audioPath,
+      '-map', '0:v:0', '-map', '1:a:0',
+      '-c:v', 'copy', '-c:a', 'aac', '-shortest',
+      '-movflags', '+faststart', '-f', 'mp4', outputPath
+    ]
+    await runFfmpegImpl(args)
+    const outputStat = await stat(outputPath)
+    if (!outputStat.size || outputStat.size > MAX_OUTPUT_BYTES) {
+      throw new Error('O vídeo com narração está vazio ou excede 30 MB.')
+    }
+    const output = await readFile(outputPath)
+    return {
+      mimeType: 'video/mp4',
+      base64: output.toString('base64'),
+      filename: 'vivant-video-com-narracao.mp4',
+      operation: 'transcode'
+    }
+  } finally {
+    await rm(directory, { recursive: true, force: true })
+  }
+}

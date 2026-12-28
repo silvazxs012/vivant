@@ -21,10 +21,10 @@ export interface ToolAuditRecord {
 
 const ALLOWED_AGENTS = [
   'reasoning', 'research', 'programming',
-  'communication', 'audit', 'synthesis'
+  'communication', 'audit', 'synthesis', 'media'
 ]
 const MAX_OUTPUT_BYTES = 8192
-const MAX_TIMEOUT_MS = 120000
+const MAX_TIMEOUT_MS = 600000
 
 function isObject(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' &&

@@ -31,7 +31,7 @@ function safeDate(value){
 function appendInline(parent,source){
   source=String(source||'').split(/(`[^`]*`)/g).map((part,index)=>index%2?part:part.replace(/<br1?\s*\/?\s*>/gi,'\n')).join('');
   const tick=String.fromCharCode(96);
-  const pattern=new RegExp('(\\*\\*[^*]+\\*\\*|__[^_]+__|'+tick+'[^'+tick+']+'+tick+'|\\*[^*]+\\*|_[^_]+_|~~[^~]+~~|\\[[^\\]]+\\]\\(https?:\\/\\/[^)\\s]+\\))','g');
+  const pattern=new RegExp('(\\*\\*[^*]+\\*\\*|__[^_]+__|'+tick+'[^'+tick+']+'+tick+'|\\*[^*]+\\*|_[^_]+_|~~[^~]+~~|\\[[^\\]]+\\]\\((?:https?:\\/\\/|\\/(?!\\/))[^)\\s]+\\))','g');
   let cursor=0,match;
   while((match=pattern.exec(source))){
     if(match.index>cursor)parent.append(document.createTextNode(source.slice(cursor,match.index)));
@@ -40,7 +40,7 @@ function appendInline(parent,source){
     else if(token.startsWith('~~')){node=document.createElement('del');node.textContent=token.slice(2,-2);}
     else if(token.startsWith(tick)){node=document.createElement('code');node.textContent=token.slice(1,-1);}
     else if(token.startsWith('*')||token.startsWith('_')){node=document.createElement('em');node.textContent=token.slice(1,-1);}
-    else{const parts=token.match(/^\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)$/);node=document.createElement('a');node.textContent=parts[1];node.href=parts[2];node.target='_blank';node.rel='noopener noreferrer';}
+    else{const parts=token.match(/^\[([^\]]+)\]\(((?:https?:\/\/|\/(?!\/))[^)\s]+)\)$/);node=document.createElement('a');node.textContent=parts[1];node.href=parts[2];node.target='_blank';node.rel='noopener noreferrer';}
     parent.append(node);cursor=pattern.lastIndex;
   }
   if(cursor<source.length)parent.append(document.createTextNode(source.slice(cursor)));
@@ -227,6 +227,28 @@ $('#history-open').addEventListener('click',()=>{
 $('#new-chat').addEventListener('click',()=>{
   if($('#messages').querySelector('.message')&&!confirm('Começar uma nova conversa? As mensagens desta tela serão apagadas.'))return;
   resetChat();$('#chat-input').focus();
+});
+$('#chat-upload').addEventListener('click',()=>$('#chat-attachment').click());
+$('#chat-attachment').addEventListener('change',async event=>{
+  const file=event.currentTarget.files?.[0];
+  if(!file)return;
+  const button=$('#chat-upload');button.disabled=true;button.textContent='Enviando…';
+  try{
+    if(file.size>20*1024*1024)throw new Error('O arquivo deve ter até 20 MB.');
+    if(!currentWorkspaceId){
+      const created=await api('/api/workspaces',{method:'POST',body:JSON.stringify({message:'Arquivos anexados pelo usuário'})});
+      currentWorkspaceId=created.workspaceId;
+    }
+    const form=new FormData();form.append('file',file);
+    const result=await api('/api/workspaces/'+encodeURIComponent(currentWorkspaceId)+'/artifacts/upload',{method:'POST',body:form});
+    const artifact=result.artifact;
+    const link=artifact.downloadUrl
+      ?'Arquivo anexado: ['+artifact.filename+']('+artifact.downloadUrl+')'
+      :'Arquivo anexado: '+artifact.filename+'. Configure VIVANT_API_KEY ou VIVANT_ARTIFACT_SIGNING_KEY para habilitar links.';
+    addMessage('assistant',link,'VIVANT');
+    notify('Arquivo anexado à conversa. Agora descreva o que deseja fazer com ele.');
+  }catch(error){notify(error.message);}
+  finally{button.disabled=false;button.textContent='Anexar arquivo';event.currentTarget.value='';}
 });
 $('#chat-form').addEventListener('submit',async event=>{
   event.preventDefault();const input=$('#chat-input'),message=input.value.trim();if(!message||$('#send-button').disabled)return;
