@@ -27,7 +27,7 @@ export interface OrthogonalCapability {
 }
 
 const STOP_WORDS = new Set([
-  'quero','preciso','fazer','faca','fazer','para','com','uma','uns','umas',
+  'quero','preciso','fazer','faca','para','com','uma','uns','umas',
   'the','and','for','with','from','that','this','skill','skills','agent',
   'vivant'
 ])
@@ -226,7 +226,7 @@ async function findAndInstallBest(query: string) {
     skill: { ...installed, enabled: autoEnabled },
     score: best.score, reasons: best.reasons, security,
     instructions: documents.manifest.slice(0, 6000),
-    candidates: ranked, sources
+    candidates: ranked, sources, orthogonalCapabilities
   }
 }
 
