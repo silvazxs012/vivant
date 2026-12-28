@@ -34,3 +34,17 @@ A API protegida por `VIVANT_API_KEY` mantém o histórico no SQLite:
 - `POST /api/improvements/:id/review`: registra aprovação ou rejeição humana de uma avaliação elegível.
 
 Uma aprovação registra somente a decisão de revisão. Ela **não ativa** modelos, skills, prompts ou código. A ativação e o rollback continuam sendo etapas separadas e exigem controles próprios.
+
+
+## Telemetria de resultados reais
+
+A rota protegida `GET /api/improvements/outcomes` apresenta metadados operacionais das execuções concluídas: tipo de tarefa, provedor, modelo, número de execuções e latência observada. O conteúdo dos prompts e das respostas não é copiado para essa tabela.
+
+No chat, usuários com chave de gestão configurada podem registrar uma avaliação explícita binária (`1 = não ajudou`, `5 = ajudou`) por execução. Cada execução aceita somente uma avaliação. O resumo converte a média dessas avaliações para uma escala de 0 a 100 e informa separadamente quantas execuções receberam nota.
+
+Limitações deliberadas:
+- A latência é medida localmente no servidor; não é uma medição de qualidade.
+- O custo por tarefa ainda não é estimado, pois os provedores atuais não fornecem uma base uniforme e confiável de custo por chamada.
+- Segurança e privacidade não são presumidas como perfeitas por falta de incidentes registrados; precisam de avaliação própria.
+- Avaliações positivas/negativas são sinais humanos simples, não substituem benchmarks controlados nem revisão especializada.
+- Os dados não ativam modelos, prompts, skills ou código automaticamente.
