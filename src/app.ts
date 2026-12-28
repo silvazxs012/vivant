@@ -1,4 +1,4 @@
-import { Hono } from 'hono'
+import { Hono, type Context, type Next } from 'hono'
 import { bodyLimit } from 'hono/body-limit'
 import { timingSafeEqual } from 'node:crypto'
 import { AGENTS } from './agents/catalog.js'
@@ -54,7 +54,7 @@ app.get('/', (c) => {
 })
 
 // Memory administration is always protected, even when chat auth is optional.
-const memoryManagementAuth = async (c: Parameters<Parameters<typeof app.use>[1]>[0], next: () => Promise<void>) => {
+const memoryManagementAuth = async (c: Context, next: Next) => {
   const expected = process.env.VIVANT_API_KEY?.trim() || ''
   if (expected.length < 32) {
     return c.json({ error: 'Gestão de memória desativada: configure VIVANT_API_KEY com pelo menos 32 caracteres.' }, 503)
