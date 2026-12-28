@@ -377,3 +377,30 @@ test('agente interpreta parâmetros XML e decodifica entidades', async () => {
   assert.equal(mock.getCalls(), 2)
   assert.ok(mock.received[1].message.includes('Pesquisa & análise'))
 })
+
+test('registry aborta a operação quando o timeout é atingido', async () => {
+  const registry = new ToolRegistry()
+  let aborted = false
+
+  registry.register({
+    name: 'test.abort',
+    description: 'Verifica cancelamento por timeout.',
+    agents: ['reasoning'],
+    timeoutMs: 20,
+    validate: (value): value is Record<string, unknown> =>
+      typeof value === 'object' && value !== null &&
+      !Array.isArray(value) && Object.keys(value).length === 0,
+    execute: (_input, signal) => new Promise((_, reject) => {
+      signal?.addEventListener('abort', () => {
+        aborted = true
+        reject(signal.reason)
+      }, { once: true })
+    })
+  })
+
+  await assert.rejects(
+    registry.execute('reasoning', 'test.abort', {}),
+    /Tempo limite excedido/
+  )
+  assert.equal(aborted, true)
+})
