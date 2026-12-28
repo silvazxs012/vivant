@@ -278,12 +278,12 @@ export async function runOrchestration(
   }
 
   const previousMessages = Array.isArray(previousWorkspace?.messages)
-    ? previousWorkspace.messages as Array<{ sender: string; content: string }>
+    ? previousWorkspace.messages as Array<{ sender: string; agent_id?: string; content: string }>
     : []
   const conversationContext = previousMessages
-     .filter(item => item.sender !== 'system')
+     .filter(item => item.sender === 'user' || item.sender === 'agent')
     .slice(-10)
-    .map(item => `${item.sender === 'user' ? 'USUÁRIO' : `AGENTE ${item.sender}`}: ${String(item.content || '').slice(0, 1200)}`)
+    .map(item => `${item.sender === 'user' ? 'USUÁRIO' : `AGENTE ${item.agent_id || 'especialista'}`}: ${String(item.content || '').slice(0, 1200)}`)
     .join('\n')
     .slice(-7000)
   const planningMessage = conversationContext
