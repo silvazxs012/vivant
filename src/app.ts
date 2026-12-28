@@ -715,6 +715,11 @@ app.post('/api/documents/create', async (c) => {
   }
 })
 
+app.use('/api/media/voice/generate', bodyLimit({
+  maxSize: 12 * 1024,
+  onError: c => c.json({ error: 'Texto para narração excede o limite de 12 KB.' }, 413)
+}))
+
 app.post('/api/media/voice/generate', async (c) => {
   let body: unknown
   try { body = await c.req.json() } catch {

@@ -640,6 +640,28 @@ function showVideoDownload(target,video,label){
   link.textContent=label;
   target.append(link);
 }
+$('#media-voice-form').addEventListener('submit',async event=>{
+  event.preventDefault();
+  const button=event.currentTarget.querySelector('button[type="submit"]'),target=$('#media-voice-result');
+  button.disabled=true;button.textContent='Gerando voz…';target.textContent='Conectando ao modelo de voz…';
+  try{
+    const result=await api('/api/media/voice/generate',{method:'POST',body:JSON.stringify({
+      text:$('#media-voice-text').value.trim(),
+      voice:$('#media-voice-choice').value,
+      style:$('#media-voice-style').value.trim()
+    })});
+    const generated=result.voice;
+    if(!generated?.base64||generated.mimeType!=='audio/wav')throw new Error('Áudio de voz inválido recebido do provedor.');
+    target.replaceChildren();
+    const audio=window.document.createElement('audio');audio.controls=true;audio.preload='metadata';
+    audio.src='data:audio/wav;base64,'+generated.base64;
+    const link=window.document.createElement('a');link.href=audio.src;
+    link.download=generated.filename||'vivant-narracao.wav';link.textContent='Baixar narração WAV';
+    target.append(audio,link);
+    if(generated.transcript){const transcript=window.document.createElement('p');transcript.textContent='Transcrição retornada: '+generated.transcript;target.append(transcript);}
+  }catch(error){target.textContent=error.message;}
+  finally{button.disabled=false;button.textContent='Gerar narração';}
+});
 $('#document-create-form').addEventListener('submit',async event=>{
   event.preventDefault();
   const button=event.currentTarget.querySelector('button[type="submit"]'),target=$('#document-create-result');

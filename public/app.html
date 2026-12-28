@@ -134,6 +134,32 @@
             <div class="media-result" id="media-audio-result" aria-live="polite"></div>
           </section>
           <section class="media-card">
+            <h2>Gerar voz e narração</h2>
+            <p>OpenAI Realtime · voz gerada por IA · requer OPENAI_API_KEY</p>
+            <form id="media-voice-form">
+              <label for="media-voice-text">Texto para narrar</label>
+              <textarea id="media-voice-text" rows="5" maxlength="4000" required placeholder="Digite o texto que deseja transformar em voz..."></textarea>
+              <label for="media-voice-choice">Voz</label>
+              <select id="media-voice-choice">
+                <option value="marin">Marin · natural</option>
+                <option value="cedar">Cedar · natural</option>
+                <option value="alloy">Alloy</option>
+                <option value="ash">Ash</option>
+                <option value="ballad">Ballad</option>
+                <option value="coral">Coral</option>
+                <option value="echo">Echo</option>
+                <option value="sage">Sage</option>
+                <option value="shimmer">Shimmer</option>
+                <option value="verse">Verse</option>
+              </select>
+              <label for="media-voice-style">Direção de voz (opcional)</label>
+              <input id="media-voice-style" maxlength="400" placeholder="Ex.: tom calmo, acolhedor e profissional">
+              <button class="primary-button" type="submit">Gerar narração</button>
+            </form>
+            <div class="media-result" id="media-voice-result" aria-live="polite"></div>
+            <p class="section-footnote">A narração é sintetizada por inteligência artificial, não é uma gravação humana.</p>
+          </section>
+          <section class="media-card">
             <h2>Criar documentos e apresentações</h2>
             <p>Geração nativa · PDF, Word, PowerPoint e Excel</p>
             <form id="document-create-form">
