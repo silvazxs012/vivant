@@ -106,3 +106,29 @@ test('skill update API rejects malformed and unbound source data', async () => {
     else process.env.VIVANT_API_KEY = previous
   }
 })
+
+test('ZIP skill import requires authentication and rejects corrupt archives', async () => {
+  const previous = process.env.VIVANT_API_KEY
+  process.env.VIVANT_API_KEY = 'skill-zip-api-test-secret-key-32'
+  try {
+    const unauthorized = await app.request('/api/skill-archives/import', {
+      method: 'POST',
+      body: new FormData()
+    })
+    assert.equal(unauthorized.status, 401)
+
+    const form = new FormData()
+    form.append('file', new File([new Uint8Array([1, 2, 3])], 'broken.zip', {
+      type: 'application/zip'
+    }))
+    const response = await app.request('/api/skill-archives/import', {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${process.env.VIVANT_API_KEY}` },
+      body: form
+    })
+    assert.equal(response.status, 400)
+  } finally {
+    if (previous === undefined) delete process.env.VIVANT_API_KEY
+    else process.env.VIVANT_API_KEY = previous
+  }
+})
