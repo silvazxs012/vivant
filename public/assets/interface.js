@@ -1,7 +1,7 @@
 const $=selector=>document.querySelector(selector);
 const $$=selector=>[...document.querySelectorAll(selector)];
 const apiKey=()=>sessionStorage.getItem('vivant_api_key')||'';
-let toastTimer, searchTimer, memoryRequest=0;
+let toastTimer, searchTimer, memoryRequest=0, githubRepositories=[];
 
 function notify(message){
   const el=$('#toast');el.textContent=message;el.classList.add('show');
@@ -93,7 +93,7 @@ function renderMarkdown(container,source){
 }
 
 function switchView(name){
-  const labels={chat:'Conversar',agents:'Agentes',memory:'Memória',reviews:'Revisões',media:'Mídia'};
+  const labels={chat:'Conversar',agents:'Agentes',memory:'Memória',reviews:'Revisões',media:'Mídia',github:'GitHub'};
   if(!labels[name])return;
   $$('.view').forEach(view=>view.classList.toggle('active',view.id==='view-'+name));
   $$('.nav-item').forEach(button=>{
@@ -101,7 +101,7 @@ function switchView(name){
     if(active)button.setAttribute('aria-current','page');else button.removeAttribute('aria-current');
   });
   $('#crumb-current').textContent=labels[name];closeMobileMenu();
-  if(name==='agents')loadAgents();if(name==='memory')loadMemories($('#memory-search').value.trim());if(name==='reviews')loadReviews();
+  if(name==='agents')loadAgents();if(name==='memory')loadMemories($('#memory-search').value.trim());if(name==='reviews')loadReviews();if(name==='github')loadGitHubRepositories();
 }
 function closeMobileMenu(){
   $('#sidebar').classList.remove('open');$('#mobile-scrim').classList.remove('show');
@@ -211,6 +211,37 @@ $('#chat-form').addEventListener('submit',async event=>{
     addMessage('assistant',error.message,'AVISO');
     $('#chat-state').textContent='Não foi possível concluir';
   }finally{$('#send-button').disabled=false;input.focus();}
+});
+async function loadGitHubRepositories(){
+  const list=$('#github-repositories'),status=$('#github-status');
+  list.replaceChildren();const loading=document.createElement('div');loading.className='loading-card';loading.textContent='Consultando GitHub…';list.append(loading);
+  try{
+    const state=await api('/api/github/status');
+    if(!state.configured){status.textContent='GitHub App não configurada no servidor.';setEmpty(list,'Configure a GitHub App','Preencha as três variáveis locais indicadas abaixo.');return;}
+    const data=await api('/api/github/repositories');
+    githubRepositories=Array.isArray(data.repositories)?data.repositories:[];
+    const selected=new Set(Array.isArray(data.selectedRepositoryIds)?data.selectedRepositoryIds:[]);
+    list.replaceChildren();
+    status.textContent=githubRepositories.length+' repositório(s) disponíveis · '+selected.size+' selecionado(s)';
+    if(!githubRepositories.length){setEmpty(list,'Nenhum repositório disponível','Confira a instalação e as permissões da GitHub App.');return;}
+    githubRepositories.forEach(repository=>{
+      const label=document.createElement('label');label.className='github-repository';
+      const checkbox=document.createElement('input');checkbox.type='checkbox';checkbox.value=String(repository.id);checkbox.checked=selected.has(repository.id);
+      const details=document.createElement('span');details.className='github-repository-details';
+      const name=document.createElement('strong');name.textContent=repository.fullName;
+      const meta=document.createElement('small');meta.textContent=(repository.private?'Privado':'Público')+' · branch '+repository.defaultBranch;
+      details.append(name,meta);label.append(checkbox,details);list.append(label);
+    });
+  }catch(error){status.textContent=error.message;setEmpty(list,'Não foi possível carregar repositórios','Verifique a configuração local e a chave da VIVANT.');}
+}
+$('#github-refresh').addEventListener('click',loadGitHubRepositories);
+$('#github-save').addEventListener('click',async()=>{
+  const ids=$('#github-repositories input[type="checkbox"]:checked').map(input=>Number(input.value));
+  const button=$('#github-save');button.disabled=true;
+  try{
+    const result=await api('/api/github/repositories/selection',{method:'POST',body:JSON.stringify({repositoryIds:ids})});
+    notify('Seleção de repositórios salva.');$('#github-status').textContent=result.selectedRepositoryIds.length+' repositório(s) selecionado(s).';
+  }catch(error){notify(error.message);}finally{button.disabled=false;}
 });
 function showMediaText(target,text){
   target.replaceChildren();
