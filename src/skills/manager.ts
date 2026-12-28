@@ -2,7 +2,7 @@ import {
   mkdir, readdir, readFile, writeFile, lstat,
   realpath, mkdtemp, rm, copyFile, rename
 } from 'node:fs/promises'
-import { join, resolve, relative, isAbsolute } from 'node:path'
+import { join, resolve, relative, isAbsolute, dirname } from 'node:path'
 import { tmpdir } from 'node:os'
 import { randomUUID } from 'node:crypto'
 import { execFile } from 'node:child_process'
@@ -569,7 +569,7 @@ export class SkillManager {
     if (
       !skillPath ||
       skillPath.startsWith('/') ||
-      skillPath.includes('\\\\') ||
+      skillPath.includes('\\') ||
       skillPath.split('/').some(part => !part || part === '.' || part === '..')
     ) {
       throw new Error('Caminho da skill inválido.')
