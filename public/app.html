@@ -152,6 +152,12 @@ permissions: []
 Instruções claras e específicas para o agente."></textarea>
           <button class="primary-button" type="submit" id="skill-create-submit">Validar e criar Skill</button>
         </form>
+        <div class="page-heading"><div class="eyebrow">IMPORTAÇÃO LOCAL</div><h2 class="subsection-title">Importar ZIP</h2><p>O arquivo deve conter SKILL.md e, opcionalmente, referências Markdown. Scripts e dependências não são aceitos.</p></div>
+        <form class="evaluation-form" id="skill-zip-form">
+          <label for="skill-zip-file">Arquivo .zip (até 5 MB)</label>
+          <input id="skill-zip-file" type="file" accept=".zip,application/zip" required>
+          <button class="primary-button" type="submit" id="skill-zip-submit">Validar e importar ZIP</button>
+        </form>
         <div class="page-heading"><div class="eyebrow">SKILLS INSTALADAS</div><h2 class="subsection-title">Biblioteca de skills</h2><p>Skills novas entram desativadas. Revise o conteúdo antes de habilitar.</p></div>
         <div class="installed-skills" id="installed-skills"><div class="loading-card">Carregando skills…</div></div>
         <p class="section-footnote">Para conectar, crie e instale uma GitHub App com Contents: Read-only e Metadata: Read-only. Configure GITHUB_APP_ID, GITHUB_APP_INSTALLATION_ID e GITHUB_APP_PRIVATE_KEY no ambiente local.</p>
