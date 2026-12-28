@@ -13,6 +13,7 @@ on:
       - feature/compact-black-interface
       - feature/continuous-improvement-foundation
       - feature/improvement-review-store
+      - feature/task-outcome-telemetry
   pull_request:
     branches:
       - master
