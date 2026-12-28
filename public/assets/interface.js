@@ -152,12 +152,13 @@ async function checkMemoryAccess(){
 }
 function addMessage(role,text,label,meta=''){
   const wrap=$('#messages');const empty=wrap.querySelector('.empty-chat');if(empty)empty.remove();
+  if(role==='user')$('#view-chat').classList.add('has-messages');
   const node=document.createElement('article');node.className='message '+role;
   const tag=document.createElement('div');tag.className='message-label';tag.textContent=label;
   const body=document.createElement('div');body.className='message-body';if(role==='assistant'&&label==='VIVANT'){body.classList.add('markdown-content');renderMarkdown(body,text);}else{body.textContent=text;}
   node.append(tag,body);
   if(meta){const footer=document.createElement('div');footer.className='message-meta';footer.textContent=meta;node.append(footer);}
-  wrap.append(node);wrap.scrollTop=wrap.scrollHeight;return node;
+  wrap.append(node);requestAnimationFrame(()=>{wrap.scrollTop=wrap.scrollHeight;});return node;
 }
 function addOutcomeFeedback(node,workspaceId){
   if(!apiKey()||typeof workspaceId!=='string'||!workspaceId)return;
@@ -187,7 +188,7 @@ function resetChat(){
   const icon=document.createElement('div');icon.className='empty-symbol';icon.textContent='✳';
   const title=document.createElement('strong');title.textContent='Comece uma conversa';
   const description=document.createElement('span');description.textContent='Descreva uma tarefa, problema ou ideia. A VIVANT organiza o trabalho entre os agentes.';
-  empty.append(icon,title,description);$('#messages').append(empty);$('#chat-state').textContent='Pronto para começar';
+  empty.append(icon,title,description);$('#messages').append(empty);$('#view-chat').classList.remove('has-messages');$('#chat-state').textContent='Pronto para começar';
 }
 $('#new-chat').addEventListener('click',()=>{
   if($('#messages').querySelector('.message')&&!confirm('Começar uma nova conversa? As mensagens desta tela serão apagadas.'))return;
