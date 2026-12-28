@@ -216,9 +216,10 @@ async function loadImprovementBenchmarks(){
   const list=$('#benchmark-list'),status=$('#benchmark-status'),select=$('#benchmark-provider');
   list.replaceChildren();const loading=document.createElement('div');loading.className='loading-card';loading.textContent='Carregando avaliações…';list.append(loading);
   try{
-    const [models,history]=await Promise.all([
+    const [models,history,pending]=await Promise.all([
       api('/api/models'),
-      api('/api/improvements/benchmarks?limit=20')
+      api('/api/improvements/benchmarks?limit=20'),
+      api('/api/improvements?status=pending_review&limit=50')
     ]);
     const providers=Array.isArray(models.providers)?models.providers:[];
     select.replaceChildren();
@@ -229,7 +230,7 @@ async function loadImprovementBenchmarks(){
     list.replaceChildren();
     const runs=Array.isArray(history.runs)?history.runs:[];
     status.textContent=runs.length+' benchmark(s) registrado(s)';
-    if(!runs.length){setEmpty(list,'Nenhum benchmark executado','Execute um teste controlado para registrar a primeira avaliação.');return;}
+    if(!runs.length)setEmpty(list,'Nenhum benchmark executado','Execute um teste controlado para registrar a primeira avaliação.');
     runs.forEach(run=>{
       const card=document.createElement('article');card.className='benchmark-card';
       const title=document.createElement('h3');title.textContent=run.model||'Modelo';
@@ -241,7 +242,32 @@ async function loadImprovementBenchmarks(){
       });
       card.append(title,summary,date,cases);list.append(card);
     });
+    renderImprovementCandidates(Array.isArray(pending.evaluations)?pending.evaluations:[]);
   }catch(error){status.textContent=error.message;setEmpty(list,'Não foi possível carregar benchmarks','Confira a chave de gestão e os provedores.');}
+}
+function renderImprovementCandidates(evaluations){
+  const target=$('#improvement-candidates');target.replaceChildren();
+  if(!evaluations.length){setEmpty(target,'Nenhum candidato pendente','Os candidatos elegíveis aparecerão aqui após avaliação.');return;}
+  evaluations.forEach(evaluation=>{
+    const card=document.createElement('article');card.className='benchmark-card candidate-card';
+    const title=document.createElement('h3');title.textContent=evaluation.label;
+    const summary=document.createElement('p');summary.textContent='Qualidade: '+evaluation.baseline.quality+' → '+evaluation.candidate.quality+' · ganho '+evaluation.decision.qualityGain;
+    const reasons=document.createElement('small');reasons.textContent=(evaluation.decision.reasons||[]).join(' ');
+    const actions=document.createElement('div');actions.className='candidate-actions';
+    const approve=document.createElement('button');approve.type='button';approve.className='tiny-button';approve.textContent='Aprovar avaliação';
+    const reject=document.createElement('button');reject.type='button';reject.className='tiny-button danger';reject.textContent='Rejeitar';
+    const review=async action=>{
+      if(!confirm((action==='approve'?'Aprovar':'Rejeitar')+' esta avaliação? Isso não ativa nenhuma alteração.'))return;
+      approve.disabled=true;reject.disabled=true;
+      try{
+        await api('/api/improvements/'+encodeURIComponent(evaluation.id)+'/review',{method:'POST',body:JSON.stringify({action})});
+        notify('Decisão humana registrada.');await loadImprovementBenchmarks();
+      }catch(error){notify(error.message);approve.disabled=false;reject.disabled=false;}
+    };
+    approve.addEventListener('click',()=>review('approve'));
+    reject.addEventListener('click',()=>review('reject'));
+    actions.append(approve,reject);card.append(title,summary,reasons,actions);target.append(card);
+  });
 }
 $('#run-benchmark').addEventListener('click',async()=>{
   const provider=$('#benchmark-provider').value;
