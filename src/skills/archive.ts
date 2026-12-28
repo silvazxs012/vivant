@@ -27,6 +27,14 @@ function decodeName(bytes: Buffer): string {
   }
 }
 
+function decodeText(bytes: Buffer): string {
+  try {
+    return new TextDecoder('utf-8', { fatal: true }).decode(bytes)
+  } catch {
+    throw new Error('Um documento do ZIP não contém texto UTF-8 válido.')
+  }
+}
+
 function normalizeArchiveFiles(files: Map<string, string>): Record<string, string> {
   if (files.has('SKILL.md')) return Object.fromEntries(files)
 
@@ -176,7 +184,7 @@ export function extractSkillArchive(input: Uint8Array): Record<string, string> {
       throw new Error('Tamanho ou checksum inválido em um arquivo do ZIP.')
     }
     totalUncompressed += output.length
-    files.set(normalizedPath, output.toString('utf8'))
+    files.set(normalizedPath, decodeText(output))
   }
 
   if (cursor !== centralOffset + centralSize) {
