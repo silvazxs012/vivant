@@ -54,12 +54,20 @@ async function refreshIfNeeded(current: Awaited<ReturnType<typeof getCredentials
   const data = await response.json() as Record<string, any>
   if (!response.ok) throw new Error(`Falha ao renovar acesso: HTTP ${response.status}`)
 
+  const scopes = String(data.scope || current.credentials.scopes.join(' ')).split(/\s+/).filter(Boolean)
+  if (!scopes.includes('chatgpt.tokens.use.direct')) {
+    throw new Error('A renovação não manteve a permissão de uso do plano ChatGPT.')
+  }
+  if (typeof data.access_token !== 'string' || !data.access_token) {
+    throw new Error('A renovação não retornou um token de acesso válido.')
+  }
+
   current.credentials = {
     ...current.credentials,
     access_token: data.access_token,
     refresh_token: data.refresh_token || current.credentials.refresh_token,
     id_token: data.id_token || current.credentials.id_token,
-    scopes: String(data.scope || current.credentials.scopes.join(' ')).split(/\s+/).filter(Boolean),
+    scopes,
     expires_at: Date.now() + Number(data.expires_in || 3600) * 1000
   }
 
