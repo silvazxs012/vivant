@@ -8,7 +8,7 @@ import { createInterface } from 'node:readline/promises'
 import { stdin, stdout } from 'node:process'
 
 async function unlockChatGPTAtStartup(): Promise<void> {
-  if (process.env.CHATGPT_ENABLED !== 'true') return
+  // A presença de credenciais habilita a conexão automaticamente.
 
   if (!(await credentialsExist())) {
     console.warn('ChatGPT habilitado, mas arquivo de credenciais não encontrado.')
