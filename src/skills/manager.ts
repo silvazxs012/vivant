@@ -567,10 +567,9 @@ export class SkillManager {
       throw new Error('Commit SHA inválido.')
     }
     if (
-      !skillPath ||
       skillPath.startsWith('/') ||
       skillPath.includes('\\') ||
-      skillPath.split('/').some(part => !part || part === '.' || part === '..')
+      (skillPath && skillPath.split('/').some(part => !part || part === '.' || part === '..'))
     ) {
       throw new Error('Caminho da skill inválido.')
     }
