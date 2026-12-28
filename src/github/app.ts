@@ -32,7 +32,6 @@ function normalizeConfig(env: NodeJS.ProcessEnv = process.env): GitHubAppConfig 
 
 export function isValidRepositorySelection(ids: unknown): ids is number[] {
   return Array.isArray(ids) &&
-    ids.length > 0 &&
     ids.length <= 100 &&
     ids.every(id => Number.isSafeInteger(id) && id > 0) &&
     new Set(ids).size === ids.length
@@ -117,6 +116,7 @@ export async function listGitHubAppRepositories(): Promise<GitHubRepository[]> {
       url: item.html_url
     })))
     if (items.length < 100) break
+    if (page === 10) throw new Error('A instalação contém mais de 1000 repositórios; refine o acesso da GitHub App.')
   }
 
   return repositories
