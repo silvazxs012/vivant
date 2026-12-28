@@ -237,3 +237,35 @@ test('resultados dos especialistas chegam à auditoria e à síntese', async () 
   assert.equal(synthesisReceivedAudit, true)
   assert.equal(result.text, 'RESPOSTA_FINAL_COLABORATIVA')
 })
+
+
+test('cada especialista recebe sua tarefa específica e o pedido original', async () => {
+  const messages: string[] = []
+  const provider: AIProvider = {
+    name: 'task-context-test',
+    model: 'task-context-model',
+    async generate(options): Promise<GenerateResult> {
+      messages.push(options.message)
+      return {
+        text: options.system?.includes('sintetizador central')
+          ? 'Síntese concluída.'
+          : 'Análise concluída.',
+        provider: this.name,
+        model: this.model
+      }
+    }
+  }
+
+  const original = 'Compare opções de API e pesquise dados atuais para desenvolver uma solução.'
+  await runOrchestration([provider], original)
+
+  assert.ok(messages.some(message =>
+    message.includes('TAREFA ATRIBUÍDA AO AGENTE (research)') &&
+    message.includes('Pesquisar evidências e fontes relevantes')
+  ))
+  assert.ok(messages.some(message =>
+    message.includes('TAREFA ATRIBUÍDA AO AGENTE (programming)') &&
+    message.includes('Inspecionar ou projetar a implementação técnica')
+  ))
+  assert.ok(messages.every(message => message.includes(original)))
+})
