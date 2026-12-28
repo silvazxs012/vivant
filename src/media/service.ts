@@ -161,7 +161,7 @@ async function analyzeMediaWithFilesApi(
     body: bytes,
     signal: AbortSignal.timeout(120000)
   })
-  if (!upload.ok) throw new Error(`Falha no upload de vídeo (HTTP ${upload.status}).`)
+  if (!upload.ok) throw new Error(`Falha no upload de mídia (HTTP ${upload.status}).`)
   const uploaded = await parseGeminiResponse(upload)
   const uploadedFile = uploaded.file || uploaded
   const fileName = uploadedFile.name
@@ -188,7 +188,7 @@ async function analyzeMediaWithFilesApi(
         }
       )
       if (!statusResponse.ok) {
-        throw new Error(`Falha ao consultar processamento do vídeo (HTTP ${statusResponse.status}).`)
+        throw new Error(`Falha ao consultar processamento do mídia (HTTP ${statusResponse.status}).`)
       }
       const status = await parseGeminiResponse(statusResponse)
       current = status.file || status
