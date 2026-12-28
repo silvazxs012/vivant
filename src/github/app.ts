@@ -199,7 +199,7 @@ export async function discoverSelectedGitHubSkills(): Promise<GitHubSkillCandida
 
     const treeData = await requestJson<{
       truncated?: boolean
-      tree?: Array<{ path?: string; type?: string; sha?: string }>
+      tree?: Array<{ path?: string; type?: string; mode?: string; sha?: string }>
     }>(`${API}/repos/${owner}/${name}/git/trees/${commit}?recursive=1`, token)
 
     if (treeData.truncated) {
@@ -207,7 +207,7 @@ export async function discoverSelectedGitHubSkills(): Promise<GitHubSkillCandida
     }
 
     const manifests = (treeData.tree || []).filter(item =>
-      item.type === 'blob' &&
+      item.type === 'blob' && item.mode !== '120000' &&
       typeof item.path === 'string' &&
       (item.path === 'SKILL.md' || item.path.endsWith('/SKILL.md')) &&
       typeof item.sha === 'string'
@@ -223,9 +223,13 @@ export async function discoverSelectedGitHubSkills(): Promise<GitHubSkillCandida
         `${API}/repos/${owner}/${name}/contents/${encodedPath}?ref=${commit}`,
         token
       )
-      if (file.encoding !== 'base64' || typeof file.content !== 'string') continue
+      if (file.encoding !== 'base64' || typeof file.content !== 'string') {
+        throw new Error('Não foi possível ler um manifesto de skill em formato textual.')
+      }
       const content = Buffer.from(file.content.replace(/\\s/g, ''), 'base64').toString('utf8')
-      if (Buffer.byteLength(content, 'utf8') > 30000) continue
+      if (Buffer.byteLength(content, 'utf8') > 30000) {
+        throw new Error('Manifesto de skill excede 30 KB; revisão recusada.')
+      }
       candidates.push({
         repository: repository.fullName,
         path,
