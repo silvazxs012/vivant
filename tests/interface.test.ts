@@ -101,3 +101,14 @@ test('approved VIVANT orca logo asset is served as WebP', async () => {
   const bytes = await response.arrayBuffer()
   assert.ok(bytes.byteLength > 1000)
 })
+
+
+test('VIVANT chat UI uses larger typography and clean assistant response styling', async () => {
+  const response = await app.request('/public/assets/interface.css')
+  const css = await response.text()
+  assert.ok(css.includes('.message-body{font-size:16px;line-height:1.82'))
+  assert.ok(css.includes('.message.assistant .message-body{display:block;background:transparent'))
+  assert.ok(css.includes('.composer textarea{font-size:16px'))
+  assert.ok(css.includes('.nav-item{font-size:15px'))
+  assert.ok(css.includes('@media(max-width:760px)'))
+})
