@@ -7,7 +7,8 @@ import {
 
 test('validates public skill search queries', () => {
   assert.equal(validateSkillSearchQuery('video editing'), true)
-  assert.equal(validateSkillSearchQuery(' x '), true)
+  assert.equal(validateSkillSearchQuery('xy'), true)
+  assert.equal(validateSkillSearchQuery(' x '), false)
   assert.equal(validateSkillSearchQuery(' '), false)
   assert.equal(validateSkillSearchQuery('x'.repeat(121)), false)
   assert.equal(validateSkillSearchQuery(42), false)
