@@ -59,7 +59,7 @@ test('creates an XLSX worksheet from tab-separated rows', () => {
   assert.ok(sheet.includes('<c r="B2"><v>10</v></c>'))
   assert.ok(sheet.includes('r="B2"'))
   const workbook = zipEntry(bytes, 'xl/workbook.xml')
-  assert.ok(!workbook.includes('/'))
+  assert.ok(workbook.includes('name="Dados relatorio"'))
 })
 
 test('document generation rejects unknown formats and excessive content', () => {
