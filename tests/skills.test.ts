@@ -476,3 +476,61 @@ test('não carrega referências sem permissão read_references', async () => {
     await rm(root, { recursive: true, force: true })
   }
 })
+
+test('creates a skill from editor content and keeps it disabled until explicit approval', async () => {
+  const root = await mkdtemp(join(tmpdir(), 'vivant-skill-editor-'))
+  try {
+    const manager = new SkillManager(root)
+    const created = await manager.createFromContent(`---
+name: editor-created-skill
+description: Skill criada pelo editor local.
+version: 1.0.0
+agents: [communication]
+permissions: []
+---
+
+Organize textos com clareza e preserve os fatos fornecidos.
+`)
+    assert.equal(created.id, 'editor-created-skill')
+    assert.equal(created.enabled, false)
+    assert.equal(created.compatible, true)
+    const listed = await manager.list()
+    assert.equal(listed.length, 1)
+    assert.equal(listed[0].enabled, false)
+    await assert.rejects(
+      manager.createFromContent(`---
+name: editor-created-skill
+description: Duplicada.
+version: 1.0.0
+---
+
+Conteúdo duplicado.
+`),
+      /já está instalada/
+    )
+  } finally {
+    await rm(root, { recursive: true, force: true })
+  }
+})
+
+test('rejects editor skills requesting unsupported permissions', async () => {
+  const root = await mkdtemp(join(tmpdir(), 'vivant-skill-editor-invalid-'))
+  try {
+    const manager = new SkillManager(root)
+    await assert.rejects(
+      manager.createFromContent(`---
+name: unsafe-editor-skill
+description: Skill com permissão não autorizada.
+version: 1.0.0
+permissions: [execute_shell]
+---
+
+Não deve ser instalada.
+`),
+      /permissões não autorizadas/
+    )
+    assert.equal((await manager.list()).length, 0)
+  } finally {
+    await rm(root, { recursive: true, force: true })
+  }
+})
