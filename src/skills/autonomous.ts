@@ -105,19 +105,19 @@ export async function discoverOrthogonalCapabilities(
   if (payload.success !== true || !Array.isArray(payload.results)) {
     throw new Error('Resposta de pesquisa da Orthogonal inválida.')
   }
-  return payload.results.slice(0, 5).flatMap(api => {
+  return payload.results.slice(0, 3).flatMap(api => {
     if (typeof api.name !== 'string' || typeof api.slug !== 'string') return []
     const endpoints = (api.endpoints || []).filter(endpoint =>
       typeof endpoint.path === 'string' && endpoint.path.startsWith('/') &&
       typeof endpoint.description === 'string'
-    ).slice(0, 5).map(endpoint => ({
+    ).slice(0, 2).map(endpoint => ({
       path: endpoint.path!, method: endpoint.method || 'GET',
-      description: endpoint.description!, verified: endpoint.verified === true,
+      description: endpoint.description!.slice(0, 220), verified: endpoint.verified === true,
       score: Math.max(0, Math.min(1, Number(endpoint.score) || 0))
     }))
     return endpoints.length ? [{
       name: api.name, slug: api.slug,
-      description: (api.description || '').slice(0, 500),
+      description: (api.description || '').slice(0, 220),
       endpoints, installable: false as const
     }] : []
   })
@@ -181,7 +181,7 @@ async function collectCandidates(query: string): Promise<{ candidates: Candidate
 async function findAndInstallBest(query: string) {
   if (!validateSkillSearchQuery(query)) throw new Error('Informe uma busca entre 2 e 120 caracteres.')
   const { candidates, sources, orthogonalCapabilities } = await collectCandidates(query)
-  const ranked = candidates.slice(0, 8).map(({ manifest, ...item }) => item)
+  const ranked = candidates.slice(0, 5).map(({ manifest, ...item }) => ({ ...item, description: item.description.slice(0, 280), reasons: item.reasons.slice(0, 3) }))
   const safeCandidates = candidates.filter(candidate => candidate.riskWarnings.length === 0)
   const best = safeCandidates[0]
   if (!best || best.score < 0.48) {
@@ -197,7 +197,7 @@ async function findAndInstallBest(query: string) {
     const security = inspectSkillDocuments({ 'SKILL.md': documents.manifest, 'linked-references.md': documents.references })
     return {
       installed: false, alreadyInstalled: true, skill: existing, security,
-      instructions: existing.enabled && security.riskLevel === 'no_known_signals' ? documents.manifest.slice(0, 6000) : '',
+      instructions: existing.enabled && security.riskLevel === 'no_known_signals' ? documents.manifest.slice(0, 3500) : '',
       candidates: ranked, sources, orthogonalCapabilities
     }
   }
