@@ -398,3 +398,25 @@ test('continues a prior workspace and supplies conversation history to agents', 
     store.close()
   }
 })
+
+test('honors an explicitly selected provider before agent fallback priorities', () => {
+  const previous = process.env.VIVANT_PROVIDER
+  process.env.VIVANT_PROVIDER = 'chatgpt'
+  try {
+    const providers: AIProvider[] = [
+      { name: 'groq', model: 'groq-model', async generate() {
+        return { text: 'x', provider: 'groq', model: 'groq-model' }
+      }},
+      { name: 'chatgpt', model: 'chatgpt-model', async generate() {
+        return { text: 'x', provider: 'chatgpt', model: 'chatgpt-model' }
+      }},
+      { name: 'openrouter', model: 'openrouter-model', async generate() {
+        return { text: 'x', provider: 'openrouter', model: 'openrouter-model' }
+      }}
+    ]
+    assert.equal(orderProvidersForAgent(providers, 'programming')[0].name, 'chatgpt')
+  } finally {
+    if (previous === undefined) delete process.env.VIVANT_PROVIDER
+    else process.env.VIVANT_PROVIDER = previous
+  }
+})
