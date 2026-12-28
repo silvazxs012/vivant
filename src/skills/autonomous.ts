@@ -5,7 +5,7 @@ import { inspectSkillDocuments } from './security.js'
 import type { ToolRegistry } from '../tools/registry.js'
 
 interface Candidate {
-  source: 'github-public' | 'github-private'
+  source: 'github-public' | 'github-private' | 'orthogonal'
   repository: string
   path: string
   name: string
@@ -16,14 +16,6 @@ interface Candidate {
   riskWarnings: string[]
   score: number
   reasons: string[]
-}
-
-export interface OrthogonalCapability {
-  name: string
-  slug: string
-  description: string
-  endpoints: Array<{ path: string; method: string; description: string; verified: boolean; score: number }>
-  installable: false
 }
 
 const STOP_WORDS = new Set([
@@ -78,60 +70,87 @@ export function scoreSkillCandidate(query: string, candidate: Pick<Candidate, 'n
   return { score, reasons }
 }
 
-export async function discoverOrthogonalCapabilities(
+const ORTHOGONAL_SKILLS_README = 'https://raw.githubusercontent.com/orthogonal-sh/skills/main/README.md'
+const ORTHOGONAL_SKILLS_REPOSITORY = 'orthogonal-sh/skills'
+
+export async function discoverOrthogonalSkills(
   query: string,
-  apiKey = process.env.ORTHOGONAL_API_KEY?.trim() || '',
   fetchImpl: typeof fetch = fetch
-): Promise<OrthogonalCapability[]> {
-  if (!apiKey) return []
-  const response = await fetchImpl('https://www.orthogonal.com/v1/search', {
-    method: 'POST',
-    headers: {
-      Authorization: `Bearer ${apiKey}`,
-      'Content-Type': 'application/json',
-      Accept: 'application/json'
-    },
-    body: JSON.stringify({ prompt: query, limit: 5 }),
+): Promise<Candidate[]> {
+  if (!validateSkillSearchQuery(query)) {
+    throw new Error('Informe uma busca entre 2 e 120 caracteres.')
+  }
+  const response = await fetchImpl(ORTHOGONAL_SKILLS_README, {
+    headers: { Accept: 'text/plain', 'User-Agent': 'VIVANT-Orthogonal-Skill-Discovery' },
     signal: AbortSignal.timeout(12000)
   })
-  if (!response.ok) throw new Error(`Orthogonal respondeu HTTP ${response.status} na busca de APIs.`)
-  const payload = await response.json() as {
-    success?: boolean
-    results?: Array<{
-      name?: string; slug?: string; description?: string
-      endpoints?: Array<{ path?: string; method?: string; description?: string; verified?: boolean; score?: number }>
-    }>
+  if (!response.ok) throw new Error(`Catálogo de Skills Orthogonal respondeu HTTP ${response.status}.`)
+  const readme = await response.text()
+  if (Buffer.byteLength(readme, 'utf8') > 200000) {
+    throw new Error('Catálogo de Skills Orthogonal excede 200 KB.')
   }
-  if (payload.success !== true || !Array.isArray(payload.results)) {
-    throw new Error('Resposta de pesquisa da Orthogonal inválida.')
-  }
-  return payload.results.slice(0, 2).flatMap(api => {
-    if (typeof api.name !== 'string' || typeof api.slug !== 'string') return []
-    const endpoints = (api.endpoints || []).filter(endpoint =>
-      typeof endpoint.path === 'string' && endpoint.path.startsWith('/') &&
-      typeof endpoint.description === 'string'
-    ).slice(0, 2).map(endpoint => ({
-      path: endpoint.path!, method: endpoint.method || 'GET',
-      description: endpoint.description!.slice(0, 220), verified: endpoint.verified === true,
-      score: Math.max(0, Math.min(1, Number(endpoint.score) || 0))
+
+  const entries = [...readme.matchAll(/^\\|\\s*\\[([^\\]]+)\\]\\(skills\\/([a-z0-9-]+)\\)\\s*\\|\\s*([^|]+)\\|\\s*$/gm)]
+    .map(match => ({
+      label: match[1].trim(),
+      folder: match[2],
+      description: match[3].trim()
     }))
-    return endpoints.length ? [{
-      name: api.name, slug: api.slug,
-      description: (api.description || '').slice(0, 220),
-      endpoints, installable: false as const
-    }] : []
-  })
+    .filter(item => item.folder !== 'orthogonal-find-skill' && item.folder !== 'orthogonal-skill-creator')
+  const ranked = entries.map(item => ({
+    ...item,
+    preliminary: scoreSkillCandidate(query, {
+      name: item.label,
+      description: item.description,
+      stars: 0,
+      riskWarnings: []
+    }).score
+  })).filter(item => item.preliminary >= 0.20)
+    .sort((a, b) => b.preliminary - a.preliminary)
+    .slice(0, 8)
+
+  const candidates = await Promise.all(ranked.map(async item => {
+    const manifestUrl = `https://raw.githubusercontent.com/${ORTHOGONAL_SKILLS_REPOSITORY}/main/skills/${item.folder}/SKILL.md`
+    const manifestResponse = await fetchImpl(manifestUrl, {
+      headers: { Accept: 'text/plain', 'User-Agent': 'VIVANT-Orthogonal-Skill-Discovery' },
+      signal: AbortSignal.timeout(12000)
+    })
+    if (!manifestResponse.ok) return null
+    const manifest = await manifestResponse.text()
+    const metadata = parseManifest(manifest)
+    if (!metadata) return null
+    const riskWarnings = inspectSkillDocuments({ 'SKILL.md': manifest }).findings.map(finding => finding.message)
+    const scored = scoreSkillCandidate(query, {
+      name: metadata.name,
+      description: metadata.description,
+      stars: 0,
+      riskWarnings
+    })
+    return {
+      source: 'orthogonal' as const,
+      repository: ORTHOGONAL_SKILLS_REPOSITORY,
+      path: `skills/${item.folder}`,
+      name: metadata.name,
+      description: metadata.description,
+      stars: 0,
+      manifest,
+      riskWarnings,
+      score: scored.score,
+      reasons: [...scored.reasons, 'Origem: catálogo oficial Orthogonal.']
+    }
+  }))
+  return candidates.filter((item): item is Candidate => item !== null)
 }
 
-async function collectCandidates(query: string): Promise<{ candidates: Candidate[]; sources: Record<string, string>; orthogonalCapabilities: OrthogonalCapability[] }> {
+async function collectCandidates(query: string): Promise<{ candidates: Candidate[]; sources: Record<string, string> }> {
   const [publicResult, privateResult, orthogonalResult] = await Promise.allSettled([
     discoverPublicSkills(query),
     discoverSelectedGitHubSkills(),
-    discoverOrthogonalCapabilities(query)
+    discoverOrthogonalSkills(query)
   ])
   const candidates: Candidate[] = []
   const sources: Record<string, string> = {}
-  let orthogonalCapabilities: OrthogonalCapability[] = []
+  let orthogonalSkills: Candidate[] = []
 
   if (publicResult.status === 'fulfilled') {
     sources.githubPublic = 'ok'
@@ -162,9 +181,10 @@ async function collectCandidates(query: string): Promise<{ candidates: Candidate
   } else sources.githubPrivate = privateResult.reason instanceof Error ? privateResult.reason.message : 'Falha na pesquisa privada.'
 
   if (orthogonalResult.status === 'fulfilled') {
-    sources.orthogonal = process.env.ORTHOGONAL_API_KEY?.trim() ? 'ok' : 'not_configured'
-    orthogonalCapabilities = orthogonalResult.value
-  } else sources.orthogonal = orthogonalResult.reason instanceof Error ? orthogonalResult.reason.message : 'Falha na pesquisa Orthogonal.'
+    sources.orthogonalSkills = 'ok'
+    orthogonalSkills = orthogonalResult.value
+    candidates.push(...orthogonalSkills)
+  } else sources.orthogonalSkills = orthogonalResult.reason instanceof Error ? orthogonalResult.reason.message : 'Falha na pesquisa de Skills Orthogonal.'
 
   const deduped = new Map<string, Candidate>()
   for (const candidate of candidates) {
@@ -174,20 +194,20 @@ async function collectCandidates(query: string): Promise<{ candidates: Candidate
   }
   return {
     candidates: [...deduped.values()].sort((a, b) => b.score - a.score || b.stars - a.stars),
-    sources, orthogonalCapabilities
+    sources
   }
 }
 
 async function findAndInstallBest(query: string) {
   if (!validateSkillSearchQuery(query)) throw new Error('Informe uma busca entre 2 e 120 caracteres.')
-  const { candidates, sources, orthogonalCapabilities } = await collectCandidates(query)
+  const { candidates, sources } = await collectCandidates(query)
   const ranked = candidates.slice(0, 4).map(({ manifest, ...item }) => ({ ...item, description: item.description.slice(0, 200), riskWarnings: item.riskWarnings.slice(0, 2).map(warning => warning.slice(0, 180)), reasons: item.reasons.slice(0, 3) }))
   const safeCandidates = candidates.filter(candidate => candidate.riskWarnings.length === 0)
   const best = safeCandidates[0]
   if (!best || best.score < 0.48) {
     return {
       installed: false, reason: best ? 'A melhor correspondência não atingiu o limite mínimo de qualidade.' : 'Nenhuma Skill sem alertas preliminares de segurança foi encontrada.',
-      threshold: 0.48, candidates: ranked, sources, orthogonalCapabilities
+      threshold: 0.48, candidates: ranked, sources
     }
   }
 
@@ -198,7 +218,7 @@ async function findAndInstallBest(query: string) {
     return {
       installed: false, alreadyInstalled: true, skill: existing, security,
       instructions: existing.enabled && security.riskLevel === 'no_known_signals' ? documents.manifest.slice(0, 3500) : '',
-      candidates: ranked, sources, orthogonalCapabilities
+      candidates: ranked, sources
     }
   }
 
@@ -227,7 +247,7 @@ async function findAndInstallBest(query: string) {
     skill: { ...installed, enabled: autoEnabled },
     score: best.score, reasons: best.reasons, security,
     instructions: documents.manifest.slice(0, 6000),
-    candidates: ranked, sources, orthogonalCapabilities
+    candidates: ranked, sources
   }
 }
 
