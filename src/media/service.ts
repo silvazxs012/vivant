@@ -63,6 +63,53 @@ export async function generateImage(prompt: string): Promise<GeneratedImage> {
   return { mimeType: 'image/png', base64, model }
 }
 
+export async function editImage(
+  file: { type: string; size: number; arrayBuffer(): Promise<ArrayBuffer> },
+  prompt: string,
+  fetchImpl: typeof fetch = fetch
+): Promise<GeneratedImage> {
+  if (!validateMediaPrompt(prompt)) {
+    throw new Error('Descreva a edição em até 4000 caracteres.')
+  }
+  if (!validateMediaFile(file, 'image')) {
+    throw new Error('Envie PNG, JPEG ou WebP de até 10 MB.')
+  }
+  const apiKey = process.env.OPENAI_API_KEY?.trim()
+  if (!apiKey) throw new Error('Configure OPENAI_API_KEY para edição de imagens.')
+  const model = process.env.OPENAI_IMAGE_MODEL?.trim() || 'gpt-image-2.5-flare'
+  const bytes = Buffer.from(await file.arrayBuffer())
+  const extension = file.type === 'image/jpeg' ? 'jpg' :
+    file.type === 'image/webp' ? 'webp' : 'png'
+  const form = new FormData()
+  form.append('model', model)
+  form.append('prompt', prompt.trim())
+  form.append('size', '1024x1024')
+  form.append('quality', 'medium')
+  form.append('output_format', 'png')
+  form.append('n', '1')
+  form.append('image', new Blob([bytes], { type: file.type }), `input.${extension}`)
+
+  const response = await fetchImpl('https://api.openai.com/v1/images/edits', {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${apiKey}` },
+    body: form,
+    signal: AbortSignal.timeout(120000)
+  })
+  const raw = await response.text()
+  let data: { data?: Array<{ b64_json?: string }> }
+  try { data = JSON.parse(raw) as typeof data } catch {
+    throw new Error('O provedor de edição retornou uma resposta inválida.')
+  }
+  if (!response.ok) {
+    throw new Error(`Falha no provedor de edição de imagens (HTTP ${response.status}).`)
+  }
+  const base64 = data.data?.[0]?.b64_json
+  if (typeof base64 !== 'string' || !base64) {
+    throw new Error('O provedor não retornou a imagem editada.')
+  }
+  return { mimeType: 'image/png', base64, model }
+}
+
 async function parseGeminiResponse(response: Response): Promise<{
   candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>
   file?: { name?: string; uri?: string; mimeType?: string; state?: string }
