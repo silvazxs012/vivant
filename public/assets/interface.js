@@ -190,6 +190,37 @@ function resetChat(){
   const description=document.createElement('span');description.textContent='Descreva uma tarefa, problema ou ideia. A VIVANT organiza o trabalho entre os agentes.';
   empty.append(icon,title,description);$('#messages').append(empty);$('#view-chat').classList.remove('has-messages');$('#chat-state').textContent='Pronto para começar';
 }
+async function loadWorkspaceHistory(){
+  const list=$('#history-list');list.replaceChildren();
+  const loading=document.createElement('div');loading.className='loading-card';loading.textContent='Carregando conversas…';list.append(loading);
+  try{
+    const data=await api('/api/workspaces?limit=50');
+    const workspaces=Array.isArray(data.workspaces)?data.workspaces:[];
+    list.replaceChildren();
+    if(!workspaces.length){setEmpty(list,'Nenhuma conversa salva','As tarefas concluídas aparecerão aqui.');return;}
+    workspaces.forEach(workspace=>{
+      const button=document.createElement('button');button.type='button';button.className='history-item';
+      const title=document.createElement('strong');title.textContent=(workspace.original_message||'Conversa sem título').slice(0,140);
+      const meta=document.createElement('small');meta.textContent=(workspace.status||'')+' · '+safeDate(workspace.updated_at);
+      button.append(title,meta);button.addEventListener('click',()=>openWorkspaceHistory(workspace.id));list.append(button);
+    });
+  }catch(error){setEmpty(list,'Não foi possível carregar o histórico',error.message+' Confira a chave em Conexão e acesso.');}
+}
+async function openWorkspaceHistory(id){
+  try{
+    const data=await api('/api/workspaces/'+encodeURIComponent(id));
+    resetChat();
+    (Array.isArray(data.messages)?data.messages:[]).forEach(message=>{
+      const isUser=message.sender==='user';
+      addMessage(isUser?'user':'assistant',message.content||'',isUser?'VOCÊ':(message.agent_id||'VIVANT'));
+    });
+    $('#chat-state').textContent='Histórico · '+(data.workspace?.status||'conversa salva');
+    $('#history-dialog').close();switchView('chat');
+  }catch(error){notify(error.message);}
+}
+$('#history-open').addEventListener('click',()=>{
+  $('#history-dialog').showModal();loadWorkspaceHistory();
+});
 $('#new-chat').addEventListener('click',()=>{
   if($('#messages').querySelector('.message')&&!confirm('Começar uma nova conversa? As mensagens desta tela serão apagadas.'))return;
   resetChat();$('#chat-input').focus();
