@@ -143,10 +143,29 @@ export function createFallbackProvider(
   agentId: string,
   avoid: Set<string>
 ): AIProvider {
-  if (!Array.isArray(providers)) return providers
+  const candidatesFromInput = Array.isArray(providers)
+    ? providers
+    : [providers]
 
-  const ordered = orderProvidersForAgent(providers, agentId)
-  const primary = resolveProvider(providers, agentId, avoid)
+  if (!candidatesFromInput.length) {
+    throw new Error('Nenhum provedor disponível.')
+  }
+
+  // Mesmo um provedor isolado precisa passar pela validação de resposta.
+  // Arrays continuam sujeitos à política de provedores autorizados.
+  const ordered = Array.isArray(providers)
+    ? orderProvidersForAgent(candidatesFromInput, agentId)
+    : candidatesFromInput
+
+  if (!ordered.length) {
+    throw new Error(
+      'Nenhum provedor gratuito autorizado disponível. Permitidos: Groq e OpenRouter.'
+    )
+  }
+
+  const primary = Array.isArray(providers)
+    ? resolveProvider(providers, agentId, avoid)
+    : providers
 
   // O provedor principal vem primeiro. Os não evitados são tentados
   // antes dos já utilizados por outros especialistas.
