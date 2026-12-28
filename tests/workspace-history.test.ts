@@ -26,3 +26,23 @@ test('rejects invalid workspace history limits', () => {
     store.close()
   }
 })
+
+test('keeps multiple conversations isolated and restores each message history', () => {
+  const store = new WorkspaceStore(':memory:')
+  try {
+    const first = store.createWorkspace('Primeira conversa')
+    const second = store.createWorkspace('Segunda conversa')
+    store.addMessage(first, 'user', 'Contexto da primeira conversa')
+    store.addMessage(first, 'assistant', 'Resposta da primeira conversa')
+    store.addMessage(second, 'user', 'Contexto da segunda conversa')
+    const restoredFirst = store.getWorkspace(first)
+    const restoredSecond = store.getWorkspace(second)
+    assert.equal(restoredFirst?.messages.length, 2)
+    assert.equal(restoredFirst?.messages[0].content, 'Contexto da primeira conversa')
+    assert.equal(restoredSecond?.messages.length, 1)
+    assert.equal(restoredSecond?.messages[0].content, 'Contexto da segunda conversa')
+    assert.notEqual(first, second)
+  } finally {
+    store.close()
+  }
+})
