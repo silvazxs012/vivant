@@ -62,7 +62,7 @@ export function buildExecutionPlan(message: string): ExecutionPlan {
     /\b(pesquise|pesquisa|fontes|referências|referencias|atual|atualmente|mercado|dados|evidências|evidencias|compare)\b/.test(text)
 
   const needsProgramming =
-    /\b(código|codigo|programar|programação|programacao|software|bug|typescript|javascript|python|api|backend|frontend|desenvolver|aplicativo|app|site|sistema)\b/.test(text)
+    /\b(código|codigo|programar|programação|programacao|software|bug|typescript|javascript|python|api|backend|frontend|desenvolver|aplicativo|app|site|sistema|inspecione|inspecionar|inspecao|listar|liste|ler|leia|leitura|arquivo|arquivos|projeto|projetos|implementar|implemente|testar|teste|corrigir|corrija|revisar|revise)\b/.test(text)
 
   if (complexity === 'complex') {
     specialists.add('reasoning')
@@ -87,7 +87,7 @@ export function buildExecutionPlan(message: string): ExecutionPlan {
 
   const tasks: PlannedTask[] = [...specialistTasks]
 
-  const shouldAudit = complexity !== 'simple'
+  const shouldAudit = complexity === 'complex'
 
   if (shouldAudit) {
     tasks.push({
@@ -98,19 +98,28 @@ export function buildExecutionPlan(message: string): ExecutionPlan {
     })
   }
 
-  const synthesisDependencies = tasks.map(task => task.key)
+  const shouldSynthesize =
+    complexity === 'complex' || specialistTasks.length > 1
 
-  tasks.push({
-    key: 'synthesis',
-    agentId: 'synthesis',
-    description: 'Consolidar resultados em uma resposta final.',
-    dependsOn: synthesisDependencies
-  })
+  if (shouldSynthesize) {
+    const synthesisDependencies = tasks.map(task => task.key)
+
+    tasks.push({
+      key: 'synthesis',
+      agentId: 'synthesis',
+      description: 'Consolidar resultados em uma resposta final.',
+      dependsOn: synthesisDependencies
+    })
+  }
 
   return {
     complexity,
     taskType,
-    reasoning: `Plano ${complexity}: ${specialistTasks.length} especialista(s), ${shouldAudit ? 'auditoria' : 'sem auditoria adicional'} e síntese final.`,
+    reasoning: complexity === 'complex'
+      ? `Plano complexo: ${specialistTasks.length} especialista(s), auditoria independente e síntese final.`
+      : shouldSynthesize
+        ? `Plano intermediário: ${specialistTasks.length} especialistas trabalhando em paralelo e síntese dos resultados.`
+        : `Plano ${complexity}: resposta direta de ${taskType}, sem etapas adicionais desnecessárias.`,
     tasks
   }
 }

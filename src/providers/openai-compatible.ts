@@ -34,12 +34,19 @@ export class OpenAICompatibleProvider implements AIProvider {
         model: this.model,
         messages,
         temperature: options.temperature ?? 0.7,
-        max_tokens: options.maxTokens ?? 2048
+        ...(options.maxTokens
+          ? { max_tokens: options.maxTokens }
+          : {})
       })
     })
 
     const data = await response.json() as {
-      choices?: Array<{ message?: { content?: string } }>
+      choices?: Array<{
+        message?: {
+          content?: string | Array<string | { text?: string }>
+        }
+        finish_reason?: string
+      }>
       error?: { message?: string }
     }
 
@@ -49,10 +56,31 @@ export class OpenAICompatibleProvider implements AIProvider {
       )
     }
 
-    const text = data.choices?.[0]?.message?.content
+    const choice = data.choices?.[0]
+    const content = choice?.message?.content
+    const text = typeof content === 'string'
+      ? content.trim()
+      : Array.isArray(content)
+        ? content.map(part => {
+            if (typeof part === 'string') return part
+            return typeof part.text === 'string' ? part.text : ''
+          }).join('').trim()
+        : ''
 
-    if (!text) throw new Error('O provedor retornou uma resposta vazia.')
+    if (!text) {
+      throw new Error(
+        `O provedor retornou resposta sem texto. finish_reason=${String(choice?.finish_reason ?? 'ausente')}`
+      )
+    }
 
-    return { text, provider: this.name, model: this.model }
+    const finishReason = choice?.finish_reason ?? 'UNKNOWN'
+
+    return {
+      text,
+      provider: this.name,
+      model: this.model,
+      finishReason,
+      incomplete: finishReason === 'length'
+    }
   }
 }

@@ -9,6 +9,8 @@ export interface GenerateResult {
   text: string
   provider: string
   model: string
+  finishReason?: string
+  incomplete?: boolean
 }
 
 export interface AIProvider {

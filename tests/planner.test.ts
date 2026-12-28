@@ -29,8 +29,9 @@ test('plano simples não adiciona auditoria desnecessária', () => {
   const plan = buildExecutionPlan('O que é uma API?')
 
   assert.equal(plan.complexity, 'simple')
-  assert.equal(plan.tasks.at(-1)?.agentId, 'synthesis')
+  assert.equal(plan.tasks.length, 1)
   assert.equal(plan.tasks.some(task => task.agentId === 'audit'), false)
+  assert.equal(plan.tasks.some(task => task.agentId === 'synthesis'), false)
 })
 
 test('plano complexo inclui especialistas, auditoria e síntese', () => {
@@ -60,4 +61,24 @@ test('auditoria depende dos especialistas e síntese depende da auditoria', () =
   assert.ok(synthesis)
   assert.ok(audit.dependsOn.length > 0)
   assert.ok(synthesis.dependsOn.includes('audit'))
+})
+
+
+test('plano intermediário combina múltiplos especialistas sem auditoria', () => {
+  const plan = buildExecutionPlan(
+    'Compare as opções de API e pesquise dados atuais para desenvolver uma solução.'
+  )
+
+  const agents = plan.tasks.map(task => task.agentId)
+  const synthesis = plan.tasks.find(task => task.agentId === 'synthesis')
+
+  assert.equal(plan.complexity, 'intermediate')
+  assert.ok(agents.includes('research'))
+  assert.ok(agents.includes('programming'))
+  assert.ok(synthesis)
+  assert.equal(agents.includes('audit'), false)
+  assert.equal(
+    synthesis.dependsOn.length,
+    plan.tasks.filter(task => task.agentId !== 'synthesis').length
+  )
 })

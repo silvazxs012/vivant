@@ -24,7 +24,7 @@ const ALLOWED_AGENTS = [
   'communication', 'audit', 'synthesis'
 ]
 const MAX_OUTPUT_BYTES = 8192
-const MAX_TIMEOUT_MS = 5000
+const MAX_TIMEOUT_MS = 120000
 
 function isObject(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' &&

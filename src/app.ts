@@ -1,6 +1,7 @@
 import { Hono } from 'hono'
+import { ChatGPTProvider } from './providers/chatgpt.js'
 import { AGENTS } from './agents/catalog.js'
-import { runOrchestration } from './orchestrator/index.js'
+import { runOrchestration, createFallbackProvider } from './orchestrator/index.js'
 import {
   createProvidersFromEnv,
   getProviderStatus

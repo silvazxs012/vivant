@@ -49,14 +49,14 @@ test('API compatível envia mensagem e interpreta resposta', async () => {
   assert.equal(result.text, 'Resposta compatível')
 })
 
-test('Registro reconhece Gemini configurado', () => {
+test('Registro bloqueia Gemini mesmo quando configurado', () => {
   const env = {
     VIVANT_PROVIDER: 'gemini',
     GEMINI_API_KEY: 'test-key'
   }
 
-  assert.ok(createProviderFromEnv(env))
-  assert.equal(getProviderStatus(env).configured, true)
+  assert.equal(createProviderFromEnv(env), null)
+  assert.equal(getProviderStatus(env).configured, false)
 })
 
 test('Registro não expõe provedor sem credenciais', () => {
@@ -70,21 +70,49 @@ test('registro carrega múltiplos provedores configurados', async () => {
   const { createProvidersFromEnv } = await import('../src/providers/registry.js')
 
   const providers = createProvidersFromEnv({
-    VIVANT_PROVIDER: 'deepseek',
+    VIVANT_PROVIDER: 'groq',
     GEMINI_API_KEY: 'gemini-test',
     DEEPSEEK_API_KEY: 'deepseek-test',
     DEEPSEEK_MODEL: 'deepseek-test-model',
     QWEN_API_KEY: 'qwen-test',
     QWEN_MODEL: 'qwen-test-model',
     MISTRAL_API_KEY: 'mistral-test',
-    MISTRAL_MODEL: 'mistral-test-model'
+    MISTRAL_MODEL: 'mistral-test-model',
+    DEEPSEEK_FREE_TIER_CONFIRMED: 'true',
+    QWEN_FREE_TIER_CONFIRMED: 'true',
+    MISTRAL_FREE_TIER_CONFIRMED: 'true',
+    GROQ_API_KEY: 'groq-test',
+    GROQ_MODEL: 'groq-test-model',
+    GROQ_FREE_TIER_CONFIRMED: 'true',
+    OPENROUTER_API_KEY: 'router-test',
+    OPENROUTER_MODEL: 'openrouter/free',
+    OPENROUTER_FREE_TIER_CONFIRMED: 'true'
   })
 
   assert.deepEqual(
     providers.map(provider => provider.name),
-    ['deepseek', 'gemini', 'qwen', 'mistral']
+    ['groq', 'openrouter']
   )
-  assert.equal(providers[0].model, 'deepseek-test-model')
+  assert.equal(providers[0].model, 'groq-test-model')
+})
+
+test('bloqueia provedores compatíveis sem confirmação explícita de gratuidade', async () => {
+  const { createProvidersFromEnv } = await import('../src/providers/registry.js')
+
+  const providers = createProvidersFromEnv({
+    GEMINI_API_KEY: 'gemini-test',
+    DEEPSEEK_API_KEY: 'deepseek-test',
+    DEEPSEEK_MODEL: 'deepseek-model',
+    QWEN_API_KEY: 'qwen-test',
+    QWEN_MODEL: 'qwen-model',
+    MISTRAL_API_KEY: 'mistral-test',
+    MISTRAL_MODEL: 'mistral-model',
+    OPENAI_COMPATIBLE_API_KEY: 'generic-test',
+    OPENAI_COMPATIBLE_BASE_URL: 'https://example.com/v1',
+    OPENAI_COMPATIBLE_MODEL: 'generic-model'
+  })
+
+  assert.deepEqual(providers.map(provider => provider.name), [])
 })
 
 test('registro não cria provedor compatível sem modelo', async () => {
@@ -95,4 +123,95 @@ test('registro não cria provedor compatível sem modelo', async () => {
   })
 
   assert.equal(providers.some(provider => provider.name === 'deepseek'), false)
+})
+
+
+test('registro habilita Groq somente com confirmação do plano gratuito', async () => {
+  const { createProvidersFromEnv } = await import('../src/providers/registry.js')
+
+  const withoutConfirmation = createProvidersFromEnv({
+    GROQ_API_KEY: 'test-key',
+    GROQ_MODEL: 'test-model'
+  })
+
+  assert.equal(withoutConfirmation.some(p => p.name === 'groq'), false)
+
+  const withConfirmation = createProvidersFromEnv({
+    GROQ_API_KEY: 'test-key',
+    GROQ_MODEL: 'test-model',
+    GROQ_FREE_TIER_CONFIRMED: 'true'
+  })
+
+  assert.equal(withConfirmation.some(p => p.name === 'groq'), true)
+})
+
+test('registro aceita OpenRouter gratuito', async () => {
+  const { createProvidersFromEnv } = await import('../src/providers/registry.js')
+
+  const providers = createProvidersFromEnv({
+    OPENROUTER_API_KEY: 'test-key',
+    OPENROUTER_MODEL: 'provider/model:free',
+    OPENROUTER_FREE_TIER_CONFIRMED: 'true'
+  })
+
+  assert.equal(providers.some(p => p.name === 'openrouter'), true)
+})
+
+test('registro bloqueia modelos pagos do OpenRouter', async () => {
+  const { createProvidersFromEnv } = await import('../src/providers/registry.js')
+
+  const providers = createProvidersFromEnv({
+    OPENROUTER_API_KEY: 'test-key',
+    OPENROUTER_MODEL: 'provider/model-paid',
+    OPENROUTER_FREE_TIER_CONFIRMED: 'true'
+  })
+
+  assert.equal(providers.some(p => p.name === 'openrouter'), false)
+})
+
+
+test('Groq usa adaptador compatível e interpreta resposta simulada', async () => {
+  const provider = new OpenAICompatibleProvider(
+    'groq-test-key',
+    'https://api.groq.com/openai/v1',
+    'openai/gpt-oss-20b',
+    async (url, init) => {
+      assert.equal(
+        url,
+        'https://api.groq.com/openai/v1/chat/completions'
+      )
+      assert.equal(init?.method, 'POST')
+      assert.equal(
+        new Headers(init?.headers).get('Authorization'),
+        'Bearer groq-test-key'
+      )
+
+      const body = JSON.parse(String(init?.body))
+      assert.equal(body.model, 'openai/gpt-oss-20b')
+      assert.deepEqual(body.messages, [
+        { role: 'system', content: 'Você é a VIVANT.' },
+        { role: 'user', content: 'Olá' }
+      ])
+      assert.equal(body.temperature, 0.2)
+      assert.equal(body.max_tokens, 100)
+
+      return new Response(JSON.stringify({
+        choices: [{
+          message: { content: 'Resposta simulada do Groq' }
+        }]
+      }), { status: 200 })
+    },
+    'groq'
+  )
+
+  const result = await provider.generate({
+    system: 'Você é a VIVANT.',
+    message: 'Olá',
+    temperature: 0.2,
+    maxTokens: 100
+  })
+
+  assert.equal(result.text, 'Resposta simulada do Groq')
+  assert.equal(result.provider, 'groq')
+  assert.equal(result.model, 'openai/gpt-oss-20b')
 })

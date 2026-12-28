@@ -2,8 +2,22 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { AGENTS, getAgent } from '../src/agents/catalog.js'
 import { classifyTask, selectAgents } from '../src/orchestrator/router.js'
-import { runOrchestration } from '../src/orchestrator/index.js'
+import { runOrchestration, orderProvidersForAgent } from '../src/orchestrator/index.js'
+import { buildCollaborativeContext } from '../src/orchestrator/index.js'
 import type { AIProvider, GenerateOptions, GenerateResult } from '../src/providers/types.js'
+
+
+test('contexto colaborativo usa quebras de linha reais', () => {
+  const context = buildCollaborativeContext(
+    'Pedido original',
+    new Map([['research', 'Descoberta importante']])
+  )
+
+  assert.ok(context.includes('\nCONTEXTO COMPARTILHADO DA EQUIPE:\n'))
+  assert.ok(context.includes('\n[Contribuição concluída: research]\n'))
+  assert.ok(context.includes('Descoberta importante'))
+  assert.equal(context.includes('\\n[Contribuição'), false)
+})
 
 test('catálogo possui seis agentes especializados', () => {
   assert.equal(AGENTS.length, 6)
@@ -68,4 +82,158 @@ test('orquestrador executa agentes e consolida resposta', async () => {
   assert.ok(result.agents.includes('synthesis'))
   assert.equal(calls.length, result.executions)
   assert.equal(result.provider, 'mock')
+})
+
+
+test('fallback troca de provedor quando a geração falha', async () => {
+  let primaryAttempts = 0
+  let fallbackAttempts = 0
+
+  const primary: AIProvider = {
+    name: 'groq',
+    model: 'primary-model',
+    async generate(): Promise<GenerateResult> {
+      primaryAttempts++
+      throw new Error('Provedor principal indisponível')
+    }
+  }
+
+  const fallback: AIProvider = {
+    name: 'openrouter',
+    model: 'fallback-model',
+    async generate(options): Promise<GenerateResult> {
+      fallbackAttempts++
+
+      return {
+        text: options.system?.includes('sintetizador central')
+          ? 'Resposta final pelo fallback.'
+          : 'Análise pelo fallback.',
+        provider: 'openrouter',
+        model: 'fallback-model'
+      }
+    }
+  }
+
+  const result = await runOrchestration(
+    [primary, fallback],
+    'Crie um aplicativo completo com arquitetura e implementação detalhada'
+  )
+
+  assert.ok(primaryAttempts > 0)
+  assert.ok(fallbackAttempts > 0)
+  assert.equal(result.text, 'Resposta final pelo fallback.')
+  assert.equal(result.provider, 'openrouter')
+  assert.equal(result.model, 'fallback-model')
+})
+
+
+test('roteamento prioriza especialidade e fallback segue a ordem definida', async () => {
+  const attempts: string[] = []
+
+  function makeProvider(name: string): AIProvider {
+    return {
+      name,
+      model: `${name}-model`,
+      async generate(options): Promise<GenerateResult> {
+        attempts.push(name)
+
+        if (name === 'groq') {
+          throw new Error('Falha simulada do Groq')
+        }
+
+        return {
+          text: options.system?.includes('sintetizador central')
+            ? 'Resposta final pelo provedor disponível.'
+            : 'Análise concluída.',
+          provider: name,
+          model: `${name}-model`
+        }
+      }
+    }
+  }
+
+  const result = await runOrchestration(
+    [
+      makeProvider('gemini'),
+      makeProvider('groq'),
+      makeProvider('openrouter')
+    ],
+    'Crie um sistema completo com arquitetura complexa e integração ponta a ponta em TypeScript'
+  )
+
+  assert.ok(attempts.includes('groq'))
+  assert.ok(attempts.includes('openrouter'))
+  assert.equal(attempts.includes('gemini'), false)
+  assert.equal(result.text, 'Resposta final pelo provedor disponível.')
+  assert.equal(result.provider, 'openrouter')
+})
+
+
+test('ChatGPT participa como último fallback sem alterar prioridades anteriores', () => {
+  const providers: AIProvider[] = [
+    { name: 'chatgpt', model: 'gpt-test', async generate() {
+      return { text: '', provider: 'chatgpt', model: 'gpt-test' }
+    }},
+    { name: 'gemini', model: 'gemini-test', async generate() {
+      return { text: '', provider: 'gemini', model: 'gemini-test' }
+    }},
+    { name: 'groq', model: 'groq-test', async generate() {
+      return { text: '', provider: 'groq', model: 'groq-test' }
+    }}
+  ]
+
+  const ordered = orderProvidersForAgent(providers, 'programming')
+  assert.deepEqual(
+    ordered.map(provider => provider.name),
+    ['groq']
+  )
+})
+
+test('resultados dos especialistas chegam à auditoria e à síntese', async () => {
+  let auditReceivedSpecialist = false
+  let synthesisReceivedAudit = false
+
+  const provider: AIProvider = {
+    name: 'collaboration-test',
+    model: 'collaboration-model',
+    async generate(options): Promise<GenerateResult> {
+      const system = options.system || ''
+
+      if (system.includes('auditor independente')) {
+        auditReceivedSpecialist =
+          options.message.includes('RESULTADO_DO_ESPECIALISTA')
+        return {
+          text: 'RESULTADO_DA_AUDITORIA',
+          provider: this.name,
+          model: this.model
+        }
+      }
+
+      if (system.includes('sintetizador central')) {
+        synthesisReceivedAudit =
+          options.message.includes('RESULTADO_DA_AUDITORIA') &&
+          options.message.includes('RESULTADO_DO_ESPECIALISTA')
+        return {
+          text: 'RESPOSTA_FINAL_COLABORATIVA',
+          provider: this.name,
+          model: this.model
+        }
+      }
+
+      return {
+        text: 'RESULTADO_DO_ESPECIALISTA',
+        provider: this.name,
+        model: this.model
+      }
+    }
+  }
+
+  const result = await runOrchestration(
+    provider,
+    'Crie um aplicativo completo com arquitetura e implementação detalhada'
+  )
+
+  assert.equal(auditReceivedSpecialist, true)
+  assert.equal(synthesisReceivedAudit, true)
+  assert.equal(result.text, 'RESPOSTA_FINAL_COLABORATIVA')
 })

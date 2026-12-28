@@ -11,3 +11,48 @@ data/*.sqlite
 data/*.sqlite-*
 
 data/skills/
+data/chatgpt.credentials.enc
+data/chatgpt.credentials.enc.*
+
+# Dados locais e credenciais
+data/
+.env
+.env.*
+!.env.example
+*.sqlite
+*.sqlite-*
+*.db
+*.db-*
+
+# Backups e arquivos temporários
+backups/
+tmp/
+logs/
+*.log
+*.pid
+*.bak
+*.before-*
+*.syntax-backup
+
+# Diagnósticos locais
+diagnostico-github.txt
+router-planner.txt
+teste-ferramentas.json
+vivant-diagnostico-ferramentas.txt
+ole.error*
+te local*
+
+# Credenciais e configurações locais
+*.credentials
+*.credentials.*
+
+# Backups espalhados pelo projeto
+*.bak*
+*.backup*
+*.before-*
+*.syntax-backup
+.gitignore.backup-*
+
+# Arquivos acidentais
+ole.error*
+te local*

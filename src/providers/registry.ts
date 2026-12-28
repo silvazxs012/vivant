@@ -1,18 +1,26 @@
 import type { AIProvider } from './types.js'
-import { GeminiProvider } from './gemini.js'
 import { OpenAICompatibleProvider } from './openai-compatible.js'
 
 type ProviderConfig = {
-  name: string
+  name: 'groq' | 'openrouter'
   key: string
   baseUrl: string
   model: string
+  freeTierConfirmed: boolean
 }
 
-function createCompatible(
-  config: ProviderConfig
-): AIProvider | null {
-  if (!config.key || !config.model) return null
+function createCompatible(config: ProviderConfig): AIProvider | null {
+  if (!config.key || !config.model || !config.freeTierConfirmed) {
+    return null
+  }
+
+  if (
+    config.name === 'openrouter' &&
+    config.model !== 'openrouter/free' &&
+    !config.model.endsWith(':free')
+  ) {
+    return null
+  }
 
   return new OpenAICompatibleProvider(
     config.key,
@@ -26,47 +34,26 @@ function createCompatible(
 export function createProvidersFromEnv(
   env: NodeJS.ProcessEnv = process.env
 ): AIProvider[] {
-  const providers: AIProvider[] = []
-
-  if (env.GEMINI_API_KEY) {
-    providers.push(new GeminiProvider(
-      env.GEMINI_API_KEY,
-      env.GEMINI_MODEL || 'gemini-3.5-flash-lite'
-    ))
-  }
-
   const configs: ProviderConfig[] = [
     {
-      name: 'deepseek',
-      key: env.DEEPSEEK_API_KEY || '',
-      baseUrl: env.DEEPSEEK_BASE_URL || 'https://api.deepseek.com',
-      model: env.DEEPSEEK_MODEL || ''
+      name: 'groq',
+      key: env.GROQ_API_KEY || '',
+      baseUrl: env.GROQ_BASE_URL || 'https://api.groq.com/openai/v1',
+      model: env.GROQ_MODEL || '',
+      freeTierConfirmed: env.GROQ_FREE_TIER_CONFIRMED === 'true'
     },
     {
-      name: 'qwen',
-      key: env.QWEN_API_KEY || '',
-      baseUrl: env.QWEN_BASE_URL ||
-        'https://dashscope-intl.aliyuncs.com/compatible-mode/v1',
-      model: env.QWEN_MODEL || ''
-    },
-    {
-      name: 'mistral',
-      key: env.MISTRAL_API_KEY || '',
-      baseUrl: env.MISTRAL_BASE_URL || 'https://api.mistral.ai/v1',
-      model: env.MISTRAL_MODEL || ''
-    },
-    {
-      name: 'openai-compatible',
-      key: env.OPENAI_COMPATIBLE_API_KEY || '',
-      baseUrl: env.OPENAI_COMPATIBLE_BASE_URL || '',
-      model: env.OPENAI_COMPATIBLE_MODEL || ''
+      name: 'openrouter',
+      key: env.OPENROUTER_API_KEY || '',
+      baseUrl: env.OPENROUTER_BASE_URL || 'https://openrouter.ai/api/v1',
+      model: env.OPENROUTER_MODEL || '',
+      freeTierConfirmed: env.OPENROUTER_FREE_TIER_CONFIRMED === 'true'
     }
   ]
 
-  for (const config of configs) {
-    const provider = createCompatible(config)
-    if (provider) providers.push(provider)
-  }
+  const providers = configs
+    .map(createCompatible)
+    .filter((provider): provider is AIProvider => provider !== null)
 
   const selected = env.VIVANT_PROVIDER?.toLowerCase()
   if (selected) {
@@ -88,15 +75,13 @@ export function createProviderFromEnv(
     .find(provider => provider.name === selected) || null
 }
 
-export function getProviderStatus(
-  env: NodeJS.ProcessEnv = process.env
-) {
+export function getProviderStatus(env: NodeJS.ProcessEnv = process.env) {
   const providers = createProvidersFromEnv(env)
 
   return {
     selected: env.VIVANT_PROVIDER?.toLowerCase() || null,
     configured: providers.length > 0,
-    supported: ['gemini', 'deepseek', 'qwen', 'mistral', 'openai-compatible'],
+    supported: ['groq', 'openrouter'],
     providers: providers.map(provider => ({
       name: provider.name,
       model: provider.model
