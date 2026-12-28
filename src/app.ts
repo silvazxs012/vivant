@@ -24,6 +24,7 @@ import {
   fetchSelectedGitHubSkillFiles
 } from './github/app.js'
 import { skillManager } from './skills/manager.js'
+import { extractSkillArchive } from './skills/archive.js'
 import { discoverPublicSkills, validateSkillSearchQuery } from './skills/discovery.js'
 import { analyzeMedia, generateImage } from './media/service.js'
 import { runBenchmarks } from './improvement/benchmarks.js'
@@ -397,6 +398,34 @@ app.post('/api/github/skills/install', async (c) => {
   } catch (error) {
     return c.json({
       error: error instanceof Error ? error.message : 'Não foi possível instalar a skill.'
+    }, 400)
+  }
+})
+
+app.use('/api/skill-archives/import', memoryManagementAuth)
+app.use('/api/skill-archives/import', bodyLimit({
+  maxSize: 5 * 1024 * 1024,
+  onError: c => c.json({ error: 'O arquivo ZIP excede 5 MB.' }, 413)
+}))
+
+app.post('/api/skill-archives/import', async (c) => {
+  let body: Record<string, string | File>
+  try { body = await c.req.parseBody() as Record<string, string | File> } catch {
+    return c.json({ error: 'Formulário de importação inválido.' }, 400)
+  }
+  const file = body.file
+  if (!(file instanceof File) ||
+      !file.name.toLowerCase().endsWith('.zip') ||
+      (file.type && !['application/zip', 'application/x-zip-compressed', 'application/octet-stream'].includes(file.type))) {
+    return c.json({ error: 'Envie um arquivo ZIP válido.' }, 400)
+  }
+  try {
+    const documents = extractSkillArchive(new Uint8Array(await file.arrayBuffer()))
+    const installed = await skillManager.installFromDocuments(documents)
+    return c.json({ installed, reviewRequired: true }, 201)
+  } catch (error) {
+    return c.json({
+      error: error instanceof Error ? error.message : 'Não foi possível importar a skill.'
     }, 400)
   }
 })
