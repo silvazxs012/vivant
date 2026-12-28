@@ -24,3 +24,13 @@ A VIVANT pode melhorar continuamente por meio de avaliação de resultados, mem�
 ## Estado desta fundação
 
 `src/improvement/evaluation.ts` implementa a política determinística que avalia se um candidato pode ser encaminhado para revisão. Ela não altera código, pesos de modelos, skills ativas ou configurações. A integração com armazenamento, painel de revisão e execução de experimentos será feita em etapas separadas.
+
+## Registro e revisão de avaliações
+
+A API protegida por `VIVANT_API_KEY` mantém o histórico no SQLite:
+
+- `POST /api/improvements/evaluations`: compara métricas de baseline e candidato e registra a decisão.
+- `GET /api/improvements`: lista o histórico; aceita os filtros `pending_review`, `approved`, `rejected` e `not_reviewable`.
+- `POST /api/improvements/:id/review`: registra aprovação ou rejeição humana de uma avaliação elegível.
+
+Uma aprovação registra somente a decisão de revisão. Ela **não ativa** modelos, skills, prompts ou código. A ativação e o rollback continuam sendo etapas separadas e exigem controles próprios.
