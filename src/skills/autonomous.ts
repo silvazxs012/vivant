@@ -31,6 +31,17 @@ function tokens(value: string): string[] {
     .split(/[^a-z0-9]+/).filter(token => token.length > 2 && !STOP_WORDS.has(token)))]
 }
 
+const WEATHER_QUERY_TERMS = new Set([
+  'previsao', 'tempo', 'clima', 'meteorologia', 'temperatura', 'chuva', 'chuvas', 'vento', 'ventos'
+])
+
+/** Maps common Portuguese weather requests to the English terms used by many Skill catalogs. */
+function expandSkillSearchQuery(query: string): string {
+  const normalized = tokens(query)
+  if (normalized.some(token => WEATHER_QUERY_TERMS.has(token))) return 'weather forecast'
+  return query
+}
+
 function parseManifest(content: string): { name: string; description: string } | null {
   const match = content.match(/^---\r?\n([\s\S]*?)\r?\n---/)
   if (!match || Buffer.byteLength(content, 'utf8') > 30000) return null
@@ -80,6 +91,7 @@ export async function discoverOrthogonalSkills(
   if (!validateSkillSearchQuery(query)) {
     throw new Error('Informe uma busca entre 2 e 120 caracteres.')
   }
+  const searchQuery = expandSkillSearchQuery(query)
   const response = await fetchImpl(ORTHOGONAL_SKILLS_README, {
     headers: { Accept: 'text/plain', 'User-Agent': 'VIVANT-Orthogonal-Skill-Discovery' },
     signal: AbortSignal.timeout(12000)
@@ -99,7 +111,7 @@ export async function discoverOrthogonalSkills(
     .filter(item => item.folder !== 'orthogonal-find-skill' && item.folder !== 'orthogonal-skill-creator')
   const ranked = entries.map(item => ({
     ...item,
-    preliminary: scoreSkillCandidate(query, {
+    preliminary: scoreSkillCandidate(searchQuery, {
       name: item.label,
       description: item.description,
       stars: 0,
@@ -120,7 +132,7 @@ export async function discoverOrthogonalSkills(
     const metadata = parseManifest(manifest)
     if (!metadata) return null
     const riskWarnings = inspectSkillDocuments({ 'SKILL.md': manifest }).findings.map(finding => finding.message)
-    const scored = scoreSkillCandidate(query, {
+    const scored = scoreSkillCandidate(searchQuery, {
       name: metadata.name,
       description: metadata.description,
       stars: 0,
