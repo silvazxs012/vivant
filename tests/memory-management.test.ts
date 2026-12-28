@@ -72,6 +72,29 @@ test('encaminha possível contradição para revisão sem sobrescrever memória'
   }
 })
 
+test('não cria revisões pendentes duplicadas para a mesma declaração', () => {
+  const store = new MemoryStore(':memory:')
+  try {
+    consolidateConversationMemory(store, 'Prefiro respostas curtas e diretas.')
+    const first = consolidateConversationMemory(
+      store,
+      'Prefiro respostas detalhadas e completas.'
+    )
+    const second = consolidateConversationMemory(
+      store,
+      'Prefiro respostas detalhadas e completas.'
+    )
+    assert.equal('reviewRequired' in first, true)
+    assert.equal('reviewRequired' in second, true)
+    assert.equal(store.listReviews('pending').length, 1)
+    if ('reviewId' in first && 'reviewId' in second) {
+      assert.equal(first.reviewId, second.reviewId)
+    }
+  } finally {
+    store.close()
+  }
+})
+
 test('aceitar revisão substitui a memória relacionada atomicamente e rejeitar não altera dados', () => {
   const store = new MemoryStore(':memory:')
   try {
