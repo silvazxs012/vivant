@@ -245,7 +245,7 @@ export async function fetchSelectedGitHubSkillFiles(
   const config = normalizeConfig()
   if (!/^[a-zA-Z0-9_.-]+\/[a-zA-Z0-9_.-]+$/.test(repositoryName) ||
       !/^[a-f0-9]{40,64}$/i.test(commit) ||
-      !manifestPath.endsWith('SKILL.md') ||
+      !(manifestPath === 'SKILL.md' || manifestPath.endsWith('/SKILL.md')) ||
       manifestPath.startsWith('/') ||
       manifestPath.split('/').some(part => !part || part === '.' || part === '..')) {
     throw new Error('Origem, caminho ou commit da skill inválido.')
