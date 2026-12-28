@@ -45,6 +45,9 @@ test('uploads videos through Files API, waits for ACTIVE, analyzes and deletes r
         }
       }), { status: 200 })
     }
+    if (url.endsWith('/v1beta/files/test-video') && init?.method === 'DELETE') {
+      return new Response('{}', { status: 200 })
+    }
     if (url.endsWith('/v1beta/files/test-video')) {
       return new Response(JSON.stringify({
         file: {
@@ -59,9 +62,6 @@ test('uploads videos through Files API, waits for ACTIVE, analyzes and deletes r
       return new Response(JSON.stringify({
         candidates: [{ content: { parts: [{ text: 'Resumo do vídeo.' }] } }]
       }), { status: 200 })
-    }
-    if (url.endsWith('/v1beta/files/test-video') && init?.method === 'DELETE') {
-      return new Response('{}', { status: 200 })
     }
     return new Response('{}', { status: 404 })
   }) as typeof fetch
