@@ -608,3 +608,25 @@ Conteúdo.
     await rm(root, { recursive: true, force: true })
   }
 })
+
+test('returns installed manifest and only explicitly linked references for review', async () => {
+  const { root, manager } = await fixture()
+  try {
+    const folder = join(root, 'test-skill')
+    const references = join(folder, 'references')
+    await mkdir(references)
+    const skillFile = join(folder, 'SKILL.md')
+    const { readFile } = await import('node:fs/promises')
+    const original = await readFile(skillFile, 'utf8')
+    await writeFile(skillFile, original + '\n\nConsulte [o guia](references/guide.md).')
+    await writeFile(join(references, 'guide.md'), 'Conteúdo de referência revisável.')
+    await writeFile(join(references, 'unlinked.md'), 'Conteúdo não vinculado.')
+
+    const documents = await manager.getDocuments('test-skill')
+    assert.match(documents.manifest, /test-skill/)
+    assert.match(documents.references, /Conteúdo de referência revisável/)
+    assert.doesNotMatch(documents.references, /Conteúdo não vinculado/)
+  } finally {
+    await rm(root, { recursive: true, force: true })
+  }
+})
