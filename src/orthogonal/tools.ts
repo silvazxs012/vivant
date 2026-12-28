@@ -40,8 +40,41 @@ export function registerOrthogonalTools(registry: ToolRegistry): void {
     validate: (input): input is Record<string, unknown> =>
       isObject(input) && Object.keys(input).length === 2 &&
       validSlug(input.api) && validOrthogonalPath(input.path),
-    execute: async ({ api, path }, signal) =>
-      getOrthogonalEndpointDetails(api as string, path as string, signal)
+    execute: async ({ api, path }, signal) => {
+      const details = await getOrthogonalEndpointDetails(api as string, path as string, signal)
+      const endpoint = details.endpoint || {}
+      const compactParams = (value: unknown) => Array.isArray(value)
+        ? value.slice(0, 20).map(item => {
+            if (!isObject(item)) return null
+            return {
+              name: typeof item.name === 'string' ? item.name.slice(0, 100) : '',
+              type: typeof item.type === 'string' ? item.type.slice(0, 60) : '',
+              required: item.required === true,
+              description: typeof item.description === 'string' ? item.description.slice(0, 220) : ''
+            }
+          }).filter(Boolean)
+        : []
+      return {
+        success: true,
+        api: details.api ? {
+          name: details.api.name,
+          slug: details.api.slug,
+          verified: details.api.verified === true
+        } : null,
+        endpoint: {
+          path: endpoint.path,
+          method: endpoint.method,
+          description: endpoint.description,
+          price: endpoint.price,
+          pricingType: endpoint.pricingType,
+          isPayable: endpoint.isPayable,
+          maxPrice: endpoint.maxPrice,
+          bodyParams: compactParams(endpoint.bodyParams),
+          queryParams: compactParams(endpoint.queryParams),
+          pathParams: compactParams(endpoint.pathParams)
+        }
+      }
+    }
   })
 
   registry.register({
