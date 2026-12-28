@@ -444,6 +444,22 @@ async function discoverGitHubSkills(){
   finally{button.disabled=false;button.textContent='Descobrir skills';}
 }
 
+$('#skill-create-form').addEventListener('submit',async(event)=>{
+  event.preventDefault();
+  const content=$('#skill-editor-content').value;
+  const button=$('#skill-create-submit');
+  if(!content.trim()){notify('Escreva o conteúdo do SKILL.md.');return;}
+  if(!confirm('Validar e instalar esta Skill? Ela ficará desativada até sua revisão e habilitação manual.'))return;
+  button.disabled=true;button.textContent='Validando…';
+  try{
+    const result=await api('/api/skills',{method:'POST',body:JSON.stringify({content})});
+    notify('Skill '+result.installed.name+' criada e mantida desativada.');
+    $('#skill-editor-content').value='';
+    await loadInstalledSkills();
+  }catch(error){notify(error.message);}
+  finally{button.disabled=false;button.textContent='Validar e criar Skill';}
+});
+
 const publicSkillForm=$('#public-skill-search-form');
 publicSkillForm.addEventListener('submit',async(event)=>{
   event.preventDefault();
