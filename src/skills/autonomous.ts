@@ -139,7 +139,7 @@ export async function discoverOrthogonalSkills(
       reasons: [...scored.reasons, 'Origem: catálogo oficial Orthogonal.']
     }
   }))
-  return candidates.filter((item): item is Candidate => item !== null)
+  return candidates.filter((item): item is Exclude<typeof item, null> => item !== null)
 }
 
 async function collectCandidates(query: string): Promise<{ candidates: Candidate[]; sources: Record<string, string> }> {
