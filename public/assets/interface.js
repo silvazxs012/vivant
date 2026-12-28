@@ -15,7 +15,7 @@ async function api(path,options={}){
   try{response=await fetch(path,{...options,headers});}
   catch{return Promise.reject(new Error('Não foi possível alcançar a API. Verifique se o servidor está ativo.'));}
   let data={};try{data=await response.json();}catch{}
-  if(!response.ok){const detail=typeof data.details==='string'&&data.details? '\\n'+data.details:'';const request=typeof data.requestId==='string'?'\\nID: '+data.requestId:'';throw new Error((data.error||'Falha na comunicação com a VIVANT ('+response.status+').')+detail+request);}
+  if(!response.ok){const detail=typeof data.details==='string'&&data.details? '\n'+data.details:'';const request=typeof data.requestId==='string'?'\\nID: '+data.requestId:'';throw new Error((data.error||'Falha na comunicação com a VIVANT ('+response.status+').')+detail+request);}
   return data;
 }
 function setEmpty(container,title,description){
@@ -204,7 +204,7 @@ async function loadWorkspaceHistory(){
     workspaces.forEach(workspace=>{
       const button=document.createElement('button');button.type='button';button.className='conversation-item'+(workspace.id===currentWorkspaceId?' active':'');
       button.title=workspace.original_message||'Conversa sem título';
-      const title=document.createElement('span');title.className='conversation-title';title.textContent=(workspace.original_message||'Nova conversa').replace(/\\s+/g,' ').slice(0,72);
+      const title=document.createElement('span');title.className='conversation-title';title.textContent=(workspace.original_message||'Nova conversa').replace(/\s+/g,' ').slice(0,72);
       const status=document.createElement('span');status.className='conversation-status';status.textContent=workspace.status==='failed'?'Falhou':workspace.status==='completed'?'Concluída':'Em andamento';
       button.append(title,status);button.addEventListener('click',()=>openWorkspaceHistory(workspace.id));list.append(button);
     });
