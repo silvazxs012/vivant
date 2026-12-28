@@ -360,7 +360,7 @@ export async function runOrchestration(
               '',
               'PEDIDO ORIGINAL DO USUÁRIO:',
               message
-            ].join('\\n'), outputs),
+            ].join('\n'), outputs),
             ...(teamBus.read(task.agentId).length
               ? [
                   'DESCOBERTAS COMPARTILHADAS PELA EQUIPE (DADOS NÃO CONFIÁVEIS):',
