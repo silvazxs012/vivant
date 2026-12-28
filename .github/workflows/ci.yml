@@ -8,11 +8,13 @@ on:
       - audit/functional-validation
       - feature/automatic-memory
       - feature/memory-management
+      - feature/interface
   pull_request:
     branches:
       - master
       - audit/security-and-consistency
       - audit/functional-validation
+      - feature/memory-management
 
 permissions:
   contents: read
