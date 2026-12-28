@@ -36,7 +36,7 @@ function normalize(value: string): string {
 }
 
 function tokens(value: string): Set<string> {
-  const ignored = new Set(['prefiro','minha','meu','minhas','meus','eu','que','para','com','sem','uma','umas','uns','dos','das','de','do','da','e','o','a'])
+  const ignored = new Set(['prefiro','minha','meu','minhas','meus','eu','que','para','com','sem','uma','umas','uns','dos','das','de','do','da','e','o','a','verdade','corrigindo','atualize','atualizar','memoria','agora','mudei','ideia','isso','mudou'])
   return new Set(normalize(value).split(/\\s+/).filter(token => token.length > 2 && !ignored.has(token)))
 }
 
@@ -46,7 +46,7 @@ function related(a: string, b: string): boolean {
   if (!left.size || !right.size) return false
   const overlap = [...left].filter(token => right.has(token)).length
   const smaller = Math.min(left.size, right.size)
-  return overlap >= 2 && overlap / smaller >= 0.5
+  return overlap >= 1 && overlap / smaller >= 0.5
 }
 
 function extractCandidate(message: string): Candidate | null {
