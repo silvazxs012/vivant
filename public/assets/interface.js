@@ -127,7 +127,7 @@ $('#save-key').addEventListener('click',async()=>{
 });
 $('#clear-key').addEventListener('click',async()=>{
   localStorage.removeItem('vivant_api_key');sessionStorage.removeItem('vivant_api_key');$('#api-key').value='';
-  $('#connection-check').textContent='Chave removida desta sessão.';
+  $('#connection-check').textContent='Chave removida deste navegador.';
   notify('Chave removida deste navegador.');await checkMemoryAccess();
 });
 async function loadHealth(){
