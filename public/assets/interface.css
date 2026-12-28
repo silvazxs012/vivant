@@ -196,3 +196,11 @@ html,body{background:#08090b}body{background:#08090b;color:var(--sand)}
 .markdown-content ul,.markdown-content ol{padding-left:1.5em;margin:.35em 0 .9em}.markdown-content li{padding-left:.2em;margin:.25em 0}.markdown-content hr{border:0;border-top:1px solid var(--line);margin:1.1em 0}.markdown-content blockquote{border-left:2px solid var(--coral-light);margin:.8em 0;padding:.15em .9em;color:#b9c0bd}
 .markdown-content pre{max-width:100%;overflow:auto;padding:12px;border-radius:9px;background:#080a0d;border:1px solid var(--line)}.markdown-content pre code{white-space:pre;font-size:.9em}.markdown-content code:not(pre code){padding:.12em .35em;border-radius:5px;background:#080a0d;color:#a9d4cc}
 .markdown-content table{width:100%;border-collapse:collapse;margin:.8em 0 1em;font-size:.88em;display:block;overflow-x:auto}.markdown-content th,.markdown-content td{padding:8px 10px;border:1px solid rgba(255,255,255,.09);text-align:left;vertical-align:top;min-width:95px}.markdown-content th{background:#1a2023;color:#dce9e5;font-weight:650}.markdown-content tr:nth-child(even) td{background:rgba(255,255,255,.018)}
+
+
+/* Explicit task outcome feedback */
+.outcome-feedback{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:10px;font-size:10px;color:var(--muted)}
+.outcome-feedback button{border:1px solid var(--line);border-radius:7px;background:transparent;color:var(--sand);padding:5px 10px;font-size:10px}
+.outcome-feedback button:hover:not(:disabled){border-color:var(--coral-light);color:var(--coral-light)}
+.outcome-feedback button:disabled{opacity:.45;cursor:wait}
+.outcome-feedback.submitted button{display:none}

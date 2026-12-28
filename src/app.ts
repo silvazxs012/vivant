@@ -12,6 +12,7 @@ import { getWorkspaceStore } from './workspace/store.js'
 import { MemoryRetriever } from './memory/retrieval.js'
 import { getMemoryStore } from './memory/store.js'
 import { getImprovementStore, type ImprovementReviewStatus } from './improvement/store.js'
+import { getTaskOutcomeStore } from './improvement/outcomes.js'
 import type { ImprovementMetrics } from './improvement/evaluation.js'
 import { consolidateConversationMemory, type MemoryConsolidationResult } from './memory/consolidation.js'
 
@@ -284,6 +285,48 @@ app.post('/api/improvements/:id/review', async (c) => {
   }
 })
 
+// Task telemetry stores only operational metadata and explicit user ratings.
+app.use('/api/improvements/outcomes', memoryManagementAuth)
+app.use('/api/improvements/outcomes/*', memoryManagementAuth)
+app.use('/api/improvements/outcomes/*', bodyLimit({
+  maxSize: 8 * 1024,
+  onError: c => c.json({ error: 'Corpo da requisição muito grande.' }, 413)
+}))
+
+app.get('/api/improvements/outcomes', (c) => {
+  try {
+    const limit = Number(c.req.query('limit') || 50)
+    const store = getTaskOutcomeStore()
+    return c.json({
+      summary: store.summary(),
+      outcomes: store.list(limit)
+    })
+  } catch (error) {
+    return c.json({
+      error: error instanceof Error ? error.message : 'Não foi possível consultar resultados.'
+    }, 400)
+  }
+})
+
+app.post('/api/improvements/outcomes/:workspaceId/feedback', async (c) => {
+  let body: Record<string, unknown>
+  try { body = await c.req.json() } catch {
+    return c.json({ error: 'JSON inválido.' }, 400)
+  }
+  if (!body || typeof body !== 'object' || Array.isArray(body) ||
+      (body.rating !== 1 && body.rating !== 5)) {
+    return c.json({ error: 'A avaliação deve ser 1 (não ajudou) ou 5 (ajudou).' }, 400)
+  }
+  try {
+    const outcome = getTaskOutcomeStore().rate(c.req.param('workspaceId'), body.rating)
+    return c.json({ outcome })
+  } catch (error) {
+    const message = error instanceof Error ? error.message : ''
+    return c.json({ error: message || 'Não foi possível salvar a avaliação.' },
+      message.includes('não encontrada') ? 404 : 409)
+  }
+})
+
 app.get('/api/health', (c) => {
   return c.json({
     status: 'ok',
@@ -336,6 +379,7 @@ app.post('/api/chat', async (c) => {
     }, 503)
   }
 
+  const startedAt = Date.now()
   try {
     const memoryStore = getMemoryStore()
     const result = await runOrchestration(
@@ -359,6 +403,21 @@ app.post('/api/chat', async (c) => {
       )
     } catch {
       // A memory failure must not invalidate a successful agent response.
+    }
+
+    if (result.workspaceId) {
+      try {
+        getTaskOutcomeStore().recordCompletedRun({
+          workspaceId: result.workspaceId,
+          taskType: result.taskType,
+          provider: result.provider || 'unknown',
+          model: result.model || 'unknown',
+          executions: result.executions,
+          durationMs: Date.now() - startedAt
+        })
+      } catch {
+        // Telemetry must never turn a successful user response into a failure.
+      }
     }
 
     return c.json({ ...result, memory: memoryResult })
