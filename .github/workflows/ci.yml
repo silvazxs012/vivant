@@ -61,6 +61,7 @@ on:
       - feature/vivant-autostart-providers
       - feature/vivant-unified-intelligence-workspace
       - feature/vivant-capabilities-skills-platform
+      - feature/vivant-autonomous-skill-finder
       - master
 
 permissions:
