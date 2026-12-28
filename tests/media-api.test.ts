@@ -38,7 +38,7 @@ test('image editing API rejects invalid upload forms', async () => {
 
 test('audio analysis API requires authentication and rejects invalid uploads', async () => {
   const previous = process.env.VIVANT_API_KEY
-  process.env.VIVANT_API_KEY = 'media-audio-test-secret-key-32'
+  process.env.VIVANT_API_KEY = 'media-audio-test-secret-key-32-strong'
   try {
     const unauthorized = await app.request('/api/media/analyze/audio', {
       method: 'POST',
