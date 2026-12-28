@@ -46,7 +46,7 @@ function related(a: string, b: string): boolean {
   if (!left.size || !right.size) return false
   const overlap = [...left].filter(token => right.has(token)).length
   const smaller = Math.min(left.size, right.size)
-  return overlap >= 1 && overlap / smaller >= 0.5
+  return overlap >= 1 && overlap / smaller >= 0.3
 }
 
 function extractCandidate(message: string): Candidate | null {
