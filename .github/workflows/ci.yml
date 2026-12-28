@@ -25,6 +25,7 @@ on:
       - feature/github-skill-discovery
       - feature/private-skill-installation-review
       - feature/chat-workspace-history
+      - feature/chat-workspace-history
   pull_request:
     branches:
       - master
