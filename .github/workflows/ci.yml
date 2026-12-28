@@ -12,6 +12,7 @@ on:
       - feature/apple-inspired-interface
       - feature/compact-black-interface
       - feature/continuous-improvement-foundation
+      - feature/improvement-review-store
   pull_request:
     branches:
       - master
@@ -22,6 +23,7 @@ on:
       - feature/apple-inspired-interface
       - feature/compact-black-interface
       - feature/continuous-improvement-foundation
+      - feature/improvement-review-store
 
 permissions:
   contents: read
