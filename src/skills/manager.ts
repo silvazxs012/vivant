@@ -814,6 +814,52 @@ export class SkillManager {
 
     return instructions.join('\n\n')
   }
+
+  async createFromContent(content: string): Promise<InstalledSkill> {
+    await this.ensureRoot()
+    if (typeof content !== 'string' || Buffer.byteLength(content, 'utf8') > MAX_SKILL_SIZE) {
+      throw new Error('O conteúdo da skill excede 30 KB ou é inválido.')
+    }
+
+    const metadata = parseSkill(content)
+    const vivantVersion = await getVivantVersion()
+    if (!isSkillCompatible(metadata, vivantVersion)) {
+      throw new Error('Skill incompatível com a versão atual da VIVANT.')
+    }
+
+    const destination = this.skillPath(metadata.name)
+    try {
+      await lstat(destination)
+      throw new Error('Essa skill já está instalada.')
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error
+    }
+
+    const staging = this.skillPath(`staging-${randomUUID().replace(/-/g, '')}`)
+    try {
+      await mkdir(staging, { recursive: true })
+      await writeFile(join(staging, 'SKILL.md'), content, {
+        flag: 'wx',
+        mode: 0o600
+      })
+      const now = new Date().toISOString()
+      const installed: InstalledSkill = {
+        ...metadata,
+        id: metadata.name,
+        enabled: false,
+        compatible: true,
+        installedAt: now,
+        updatedAt: now
+      }
+      await this.writeManifest(staging, installed)
+      await rename(staging, destination)
+      return installed
+    } catch (error) {
+      await rm(staging, { recursive: true, force: true })
+      throw error
+    }
+  }
+
 }
 
 export const skillManager = new SkillManager()
