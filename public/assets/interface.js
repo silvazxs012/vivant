@@ -404,7 +404,7 @@ async function loadGitHubRepositories(){
     githubRepositories=Array.isArray(data.repositories)?data.repositories:[];
     const selected=new Set(Array.isArray(data.selectedRepositoryIds)?data.selectedRepositoryIds:[]);
     list.replaceChildren();
-    status.textContent=githubRepositories.length+' repositório(s) disponíveis · '+selected.size+' selecionado(s)';
+    status.textContent=githubRepositories.length+' repositório(s) disponíveis · '+(selected.size?selected.size+' selecionado(s)':'busca em todos os repositórios concedidos');
     if(!githubRepositories.length){setEmpty(list,'Nenhum repositório disponível','Confira a instalação e as permissões da GitHub App.');return;}
     githubRepositories.forEach(repository=>{
       const label=document.createElement('label');label.className='github-repository';
@@ -558,7 +558,7 @@ $('#github-save').addEventListener('click',async()=>{
   const button=$('#github-save');button.disabled=true;
   try{
     const result=await api('/api/github/repositories/selection',{method:'POST',body:JSON.stringify({repositoryIds:ids})});
-    notify('Seleção de repositórios salva.');$('#github-status').textContent=result.selectedRepositoryIds.length+' repositório(s) selecionado(s).';
+    notify('Seleção de repositórios salva.');$('#github-status').textContent=result.selectedRepositoryIds.length?result.selectedRepositoryIds.length+' repositório(s) selecionado(s).':'Seleção limpa: busca em todos os repositórios concedidos.';
   }catch(error){notify(error.message);}finally{button.disabled=false;}
 });
 function showMediaText(target,text){
