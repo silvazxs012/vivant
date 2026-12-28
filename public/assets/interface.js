@@ -142,7 +142,7 @@ async function loadProviders(){
       indicator.className='provider-indicator ok';label.textContent=data.providers.length===1?'Provedor conectado':'Provedores conectados';
       detail.textContent=data.providers.map(provider=>provider.name).join(' · ');
     }else{
-      indicator.className='provider-indicator off';label.textContent='Nenhum provedor ativo';detail.textContent='Configure Groq ou OpenRouter no servidor';
+      indicator.className='provider-indicator off';label.textContent='Nenhum provedor ativo';detail.textContent='Conecte o ChatGPT ou configure Groq/OpenRouter no servidor';
     }
   }catch{indicator.className='provider-indicator off';label.textContent='Status indisponível';detail.textContent='Não foi possível consultar provedores';}
 }
