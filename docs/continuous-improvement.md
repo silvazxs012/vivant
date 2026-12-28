@@ -48,3 +48,10 @@ Limitações deliberadas:
 - Segurança e privacidade não são presumidas como perfeitas por falta de incidentes registrados; precisam de avaliação própria.
 - Avaliações positivas/negativas são sinais humanos simples, não substituem benchmarks controlados nem revisão especializada.
 - Os dados não ativam modelos, prompts, skills ou código automaticamente.
+
+
+## Comparação baseline/candidato na interface
+
+O painel Aperfeiçoamento permite registrar manualmente métricas verificadas para um baseline e uma proposta: qualidade (0–100), violações de segurança, violações de privacidade, custo por tarefa (USD), latência média (ms) e número de tarefas avaliadas. O nome pode identificar uma comparação de modelo, provedor, prompt ou skill.
+
+Não estime violações ou custos sem evidência. Quando um valor não puder ser medido, não invente zero: obtenha os dados antes de registrar a comparação. A política padrão exige pelo menos 20 tarefas avaliadas e envia candidatos elegíveis para revisão humana. Aprovação registra somente a decisão; não ativa automaticamente alterações.
