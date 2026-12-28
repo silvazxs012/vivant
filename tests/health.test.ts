@@ -15,3 +15,30 @@ test('VIVANT possui verificação de saúde', async () => {
   const data = await response.json()
   assert.equal(data.status, 'ok')
 })
+
+
+test('rota de chat exige bearer token quando configurado', async () => {
+  const previous = process.env.VIVANT_API_KEY
+  process.env.VIVANT_API_KEY = 'x'.repeat(40)
+  try {
+    const denied = await app.request('/api/chat', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ message: 'teste' })
+    })
+    assert.equal(denied.status, 401)
+
+    const allowed = await app.request('/api/chat', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${process.env.VIVANT_API_KEY}`
+      },
+      body: JSON.stringify({ message: 'teste' })
+    })
+    assert.notEqual(allowed.status, 401)
+  } finally {
+    if (previous === undefined) delete process.env.VIVANT_API_KEY
+    else process.env.VIVANT_API_KEY = previous
+  }
+})
