@@ -8,7 +8,7 @@ export interface ToolDefinition {
   agents: string[]
   timeoutMs: number
   validate(input: unknown): input is Record<string, unknown>
-  execute(input: Record<string, unknown>): unknown | Promise<unknown>
+  execute(input: Record<string, unknown>, signal?: AbortSignal): unknown | Promise<unknown>
 }
 
 export interface ToolAuditRecord {
@@ -174,16 +174,17 @@ export class ToolRegistry {
       return auditFailure('Argumentos inválidos.')
 
     let timer: ReturnType<typeof setTimeout> | undefined
+    const controller = new AbortController()
 
     try {
       const timeout = new Promise<never>((_, reject) => {
-        timer = setTimeout(
-          () => reject(new Error('Tempo limite excedido.')),
-          tool.timeoutMs
-        )
+        timer = setTimeout(() => {
+          controller.abort(new Error('Tempo limite excedido.'))
+          reject(new Error('Tempo limite excedido.'))
+        }, tool.timeoutMs)
       })
       const output = await Promise.race([
-        Promise.resolve().then(() => tool.execute(input)),
+        Promise.resolve().then(() => tool.execute(input, controller.signal)),
         timeout
       ])
 
