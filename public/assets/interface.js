@@ -411,14 +411,18 @@ async function loadInstalledSkills(){
       const status=document.createElement('small');status.textContent='v'+(skill.version||'1.0.0')+' · '+(skill.category||'general')+' · '+(skill.enabled?'Ativada':'Desativada')+' · '+(skill.compatible?'compatível':'incompatível')+' · agentes: '+(skill.agents?.length?skill.agents.join(', '):'todos')+' · permissões: '+(skill.permissions?.length?skill.permissions.join(', '):'nenhuma')+' · origem: '+(skill.source?.commit||'local');
       const review=document.createElement('details');review.className='skill-review';
       const reviewSummary=document.createElement('summary');reviewSummary.textContent='Revisar SKILL.md e referências vinculadas';
+      const reviewWarning=document.createElement('p');reviewWarning.className='review-reason';reviewWarning.textContent='A análise de segurança é executada ao abrir.';
       const reviewContent=document.createElement('pre');reviewContent.textContent='Abra para carregar os documentos da Skill.';
-      review.append(reviewSummary,reviewContent);
+      review.append(reviewSummary,reviewWarning,reviewContent);
       review.addEventListener('toggle',async()=>{
         if(!review.open||review.dataset.loaded==='true')return;
         reviewContent.textContent='Carregando documentos…';
         try{
           const data=await api('/api/skills/'+encodeURIComponent(skill.id)+'/documents');
-          const docs=data.documents||{};
+          const docs=data.documents||{},security=data.security||{};
+          const findings=Array.isArray(security.findings)?security.findings:[];
+          const level=security.riskLevel==='high'?'Risco alto':security.riskLevel==='review'?'Revisão necessária':'Nenhum padrão conhecido detectado';
+          reviewWarning.textContent=level+' · '+(findings.length?findings.map(item=>item.message).join(' '):'Sem alertas heurísticos conhecidos.')+' '+(security.disclaimer||'Revise todo o conteúdo antes de habilitar.');
           reviewContent.textContent=(docs.manifest||'SKILL.md ausente')+(docs.references?'\n\n'+docs.references:'\n\nNenhuma referência Markdown vinculada.');
           review.dataset.loaded='true';
         }catch(error){reviewContent.textContent='Falha ao ler documentos: '+error.message;}
