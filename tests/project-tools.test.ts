@@ -73,7 +73,7 @@ test('bloqueia caminhos externos e arquivos secretos', async () => {
 })
 
 test('somente programming pode escrever arquivos', async () => {
-  const { root, registry } = await setup()
+  const { root, registry } = await setup({ allowWrite: true })
   try {
     await assert.rejects(
       registry.execute('research', 'project.write', {
