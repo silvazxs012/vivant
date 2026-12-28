@@ -200,6 +200,7 @@ export async function executeAgent(
         'Use exatamente o nome e os argumentos definidos pela ferramenta.',
         'Você pode solicitar ferramentas sequencialmente.',
         'Se uma tarefa exigir uma habilidade especializada que não esteja disponível, use skills.find.install antes de declarar incapacidade. Peça a instalação somente para a necessidade específica; a ferramenta escolhe e instala no máximo a melhor correspondência segura.',
+        'Ao reproduzir um estilo, efeito ou técnica específica (por exemplo, edição de vídeo, motion graphics, color grading, animação ou design), procure uma Skill especializada se ela puder melhorar o resultado, mesmo que ferramentas básicas já estejam disponíveis. Formule a busca com termos técnicos em português e inglês.',
         `O limite é de ${MAX_TOOL_CALLS} execuções por agente.`,
         'Depois de receber cada resultado, decida se precisa de outra ferramenta.',
         'Não repita chamadas com os mesmos argumentos.',
