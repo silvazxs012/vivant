@@ -1,0 +1,138 @@
+export type CapabilityStatus = 'available' | 'needs_configuration' | 'planned'
+export type CapabilityCategory =
+  | 'intelligence'
+  | 'skills'
+  | 'development'
+  | 'image'
+  | 'video'
+  | 'documents'
+  | 'audio'
+
+export interface CapabilityDescriptor {
+  id: string
+  name: string
+  category: CapabilityCategory
+  description: string
+  status: CapabilityStatus
+  execution: 'native' | 'external_provider' | 'planned'
+  requirements: string[]
+}
+
+export function getCapabilityCatalog(
+  env: NodeJS.ProcessEnv = process.env,
+  textProviderReady = false
+): CapabilityDescriptor[] {
+  const imageReady = Boolean(env.OPENAI_API_KEY?.trim())
+  const mediaReady = Boolean(env.GEMINI_API_KEY?.trim())
+
+  return [
+    {
+      id: 'intelligence.chat',
+      name: 'Conversa e raciocínio',
+      category: 'intelligence',
+      description: 'Conversa com provedores configurados e coordena agentes especializados.',
+      status: textProviderReady ? 'available' : 'needs_configuration',
+      execution: 'native',
+      requirements: textProviderReady ? [] : ['Configure ao menos um provedor de texto.']
+    },
+    {
+      id: 'skills.manage',
+      name: 'Biblioteca de Skills',
+      category: 'skills',
+      description: 'Criar, pesquisar, instalar, revisar, habilitar, desabilitar e remover Skills documentais.',
+      status: 'available',
+      execution: 'native',
+      requirements: []
+    },
+    {
+      id: 'skills.discover',
+      name: 'Find Skill',
+      category: 'skills',
+      description: 'Pesquisar Skills públicas no GitHub e inspecionar manifests e alertas preliminares.',
+      status: 'available',
+      execution: 'external_provider',
+      requirements: ['A pesquisa pública depende dos limites de taxa do GitHub.']
+    },
+    {
+      id: 'development.assist',
+      name: 'Programação e análise de projetos',
+      category: 'development',
+      description: 'Agentes de programação podem analisar código e usar ferramentas de projeto autorizadas.',
+      status: textProviderReady ? 'available' : 'needs_configuration',
+      execution: 'native',
+      requirements: textProviderReady ? [] : ['Configure um provedor de texto.']
+    },
+    {
+      id: 'image.generate',
+      name: 'Geração de imagens',
+      category: 'image',
+      description: 'Gerar uma imagem a partir de uma descrição textual.',
+      status: imageReady ? 'available' : 'needs_configuration',
+      execution: 'external_provider',
+      requirements: imageReady ? [] : ['Configure OPENAI_API_KEY.']
+    },
+    {
+      id: 'image.analyze',
+      name: 'Análise de imagens',
+      category: 'image',
+      description: 'Enviar uma imagem para análise e perguntas visuais.',
+      status: mediaReady ? 'available' : 'needs_configuration',
+      execution: 'external_provider',
+      requirements: mediaReady ? [] : ['Configure GEMINI_API_KEY.']
+    },
+    {
+      id: 'video.analyze',
+      name: 'Análise de vídeos',
+      category: 'video',
+      description: 'Enviar um vídeo para análise multimodal por provedor externo.',
+      status: mediaReady ? 'available' : 'needs_configuration',
+      execution: 'external_provider',
+      requirements: mediaReady ? [] : ['Configure GEMINI_API_KEY.']
+    },
+    {
+      id: 'image.edit',
+      name: 'Edição de imagens',
+      category: 'image',
+      description: 'Edição guiada de imagens existentes, com preservação e transformação de elementos.',
+      status: 'planned',
+      execution: 'planned',
+      requirements: ['Ainda não existe um fluxo de edição implementado.']
+    },
+    {
+      id: 'video.generate',
+      name: 'Geração de vídeos',
+      category: 'video',
+      description: 'Gerar vídeos a partir de texto ou imagens usando um provedor de vídeo.',
+      status: 'planned',
+      execution: 'planned',
+      requirements: ['Selecionar e integrar um provedor de geração de vídeo.']
+    },
+    {
+      id: 'video.edit',
+      name: 'Edição de vídeos',
+      category: 'video',
+      description: 'Cortar, unir, legendar, mixar áudio e exportar vídeos.',
+      status: 'planned',
+      execution: 'planned',
+      requirements: ['Implementar pipeline de edição, por exemplo com FFmpeg.']
+    },
+    {
+      id: 'documents.create',
+      name: 'Documentos, apresentações e planilhas',
+      category: 'documents',
+      description: 'Criar, editar e exportar documentos, PDFs, apresentações e planilhas.',
+      status: 'planned',
+      execution: 'planned',
+      requirements: ['Implementar geração e validação de arquivos estruturados.']
+    },
+    {
+      id: 'audio.process',
+      name: 'Áudio e voz',
+      category: 'audio',
+      description: 'Transcrever, resumir, gerar voz e editar arquivos de áudio.',
+      status: 'planned',
+      execution: 'planned',
+      requirements: ['Integrar transcrição, síntese de voz e ferramentas de áudio.']
+    }
+  ]
+}
