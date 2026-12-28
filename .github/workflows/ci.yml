@@ -22,6 +22,7 @@ on:
       - feature/multimodal-media-tools
       - feature/media-workspace-ui
       - feature/live-benchmark-evaluation
+      - feature/live-benchmark-evaluation
   pull_request:
     branches:
       - master
