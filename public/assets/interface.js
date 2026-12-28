@@ -660,9 +660,14 @@ $('#media-video-edit-form').addEventListener('submit',async event=>{
   const operation=$('#media-video-edit-operation').value;
   const edit=operation==='trim'
     ?{operation,startSeconds:Number($('#media-video-edit-start').value),durationSeconds:Number($('#media-video-edit-duration').value)}
-    :{operation};
+    :operation==='speed'
+      ?{operation,speedFactor:Number($('#media-video-edit-speed').value)}
+      :{operation};
   if(operation==='trim'&&(!Number.isFinite(edit.startSeconds)||!Number.isFinite(edit.durationSeconds)||edit.startSeconds<0||edit.durationSeconds<=0||edit.startSeconds+edit.durationSeconds>600)){
     notify('Informe um início e uma duração válidos, totalizando até 600 segundos.');return;
+  }
+  if(operation==='speed'&&(!Number.isFinite(edit.speedFactor)||edit.speedFactor<0.5||edit.speedFactor>2)){
+    notify('A velocidade deve ficar entre 0,5 e 2.');return;
   }
   const body=new FormData();body.append('file',file);body.append('edit',JSON.stringify(edit));
   button.disabled=true;button.textContent='Editando…';target.textContent='Processando vídeo com FFmpeg…';
