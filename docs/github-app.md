@@ -32,3 +32,10 @@ A integração lista e seleciona repositórios; ela ainda não cria branches, co
 Depois de selecionar os repositórios, `GET /api/github/skills` procura arquivos `SKILL.md` nos trees dos repositórios selecionados. Cada resultado inclui o commit SHA e o blob SHA usados na leitura, além do conteúdo para inspeção humana. Árvores truncadas são rejeitadas em vez de serem tratadas como completas.
 
 A interface mostra o conteúdo como texto não confiável. A descoberta não instala nem ativa skills. A instalação privada e a revisão/aprovação antes de habilitar continuam separadas; scripts não são executados.
+
+
+## Instalação privada com revisão
+
+A interface permite instalar um manifesto descoberto em um commit específico. A instalação baixa somente `SKILL.md` e Markdown em `references/`, valida metadados, limites e compatibilidade, grava o commit de origem e deixa a skill **desativada**.
+
+Em `GitHub → Skills instaladas`, a pessoa pode revisar, habilitar, desabilitar ou remover a skill. Habilitar adiciona apenas instruções textuais não confiáveis ao contexto do agente. A VIVANT não executa scripts, binários ou código dos repositórios. A habilitação é uma ação explícita e não altera permissões de ferramentas.
