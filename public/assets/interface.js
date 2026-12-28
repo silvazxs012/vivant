@@ -629,6 +629,39 @@ $('#media-image-analysis-form').addEventListener('submit',event=>
   submitMediaAnalysis(event,'/api/media/analyze/image','media-image-analysis-result'));
 $('#media-audio-form').addEventListener('submit',event=>
   submitMediaAnalysis(event,'/api/media/analyze/audio','media-audio-result'));
+$('#media-audio-edit-form').addEventListener('submit',async event=>{
+  event.preventDefault();
+  const form=event.currentTarget,button=form.querySelector('button[type="submit"]'),target=$('#media-audio-edit-result');
+  const file=$('#media-audio-edit-file').files?.[0];
+  if(!file){notify('Selecione um áudio para editar.');return;}
+  if(file.size>20*1024*1024){notify('O áudio deve ter até 20 MB.');return;}
+  const operation=$('#media-audio-edit-operation').value;
+  const edit=operation==='trim'
+    ?{operation,startSeconds:Number($('#media-audio-edit-start').value),durationSeconds:Number($('#media-audio-edit-duration').value)}
+    :operation==='speed'
+      ?{operation,speedFactor:Number($('#media-audio-edit-speed').value)}
+      :{operation};
+  if(operation==='trim'&&(!Number.isFinite(edit.startSeconds)||!Number.isFinite(edit.durationSeconds)||edit.startSeconds<0||edit.durationSeconds<=0||edit.startSeconds+edit.durationSeconds>600)){
+    notify('Informe um início e uma duração válidos, totalizando até 600 segundos.');return;
+  }
+  if(operation==='speed'&&(!Number.isFinite(edit.speedFactor)||edit.speedFactor<0.5||edit.speedFactor>2)){
+    notify('A velocidade deve ficar entre 0,5 e 2.');return;
+  }
+  const body=new FormData();body.append('file',file);body.append('edit',JSON.stringify(edit));
+  button.disabled=true;button.textContent='Editando…';target.textContent='Processando áudio com FFmpeg…';
+  try{
+    const result=await api('/api/media/audio/edit',{method:'POST',body});
+    const generated=result.audio;
+    if(!generated?.base64||generated.mimeType!=='audio/wav')throw new Error('Áudio editado inválido recebido do servidor.');
+    target.replaceChildren();
+    const audio=window.document.createElement('audio');audio.controls=true;audio.preload='metadata';
+    audio.src='data:audio/wav;base64,'+generated.base64;
+    const link=window.document.createElement('a');link.href=audio.src;
+    link.download=generated.filename||'vivant-audio-editado.wav';link.textContent='Baixar áudio editado';
+    target.append(audio,link);
+  }catch(error){target.textContent=error.message;}
+  finally{button.disabled=false;button.textContent='Editar áudio';}
+});
 $('#media-video-form').addEventListener('submit',event=>
   submitMediaAnalysis(event,'/api/media/analyze/video','media-video-result'));
 function showVideoDownload(target,video,label){

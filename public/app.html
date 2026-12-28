@@ -212,6 +212,30 @@
             <div class="media-result" id="media-video-edit-result" aria-live="polite"></div>
           </section>
           <section class="media-card">
+            <h2>Editar áudio</h2>
+            <p>FFmpeg local · MP3, WAV, M4A, AAC, OGG, WebM ou FLAC · até 20 MB</p>
+            <form id="media-audio-edit-form">
+              <label for="media-audio-edit-file">Áudio original</label>
+              <input id="media-audio-edit-file" type="file" accept="audio/mpeg,audio/wav,audio/x-wav,audio/mp4,audio/aac,audio/ogg,audio/webm,audio/flac" required>
+              <label for="media-audio-edit-operation">Operação</label>
+              <select id="media-audio-edit-operation">
+                <option value="denoise">Reduzir ruído</option>
+                <option value="normalize">Normalizar volume</option>
+                <option value="trim">Cortar trecho</option>
+                <option value="speed">Ajustar velocidade</option>
+                <option value="convert">Converter para WAV</option>
+              </select>
+              <label for="media-audio-edit-start">Início do corte (segundos)</label>
+              <input id="media-audio-edit-start" type="number" min="0" max="599" step="0.1" value="0">
+              <label for="media-audio-edit-duration">Duração do trecho (segundos)</label>
+              <input id="media-audio-edit-duration" type="number" min="0.1" max="600" step="0.1" value="30">
+              <label for="media-audio-edit-speed">Velocidade (0,5 a 2)</label>
+              <input id="media-audio-edit-speed" type="number" min="0.5" max="2" step="0.1" value="1.25">
+              <button class="primary-button" type="submit">Editar áudio</button>
+            </form>
+            <div class="media-result" id="media-audio-edit-result" aria-live="polite"></div>
+          </section>
+          <section class="media-card">
             <h2>Analisar vídeo</h2>
             <p>Gemini API · MP4, MPEG, MOV ou WebM · até 18 MB</p>
             <form id="media-video-form">
