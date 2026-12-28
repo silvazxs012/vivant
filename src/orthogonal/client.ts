@@ -68,11 +68,13 @@ async function request<T>(
   endpoint: string,
   body: JsonObject | undefined,
   signal?: AbortSignal,
-  fetchImpl: typeof fetch = fetch
+  fetchImpl: typeof fetch = fetch,
+  extraHeaders: Record<string, string> = {}
 ): Promise<T> {
   const headers: Record<string, string> = {
     Authorization: `Bearer ${getApiKey()}`,
-    Accept: 'application/json'
+    Accept: 'application/json',
+    ...extraHeaders
   }
   const init: RequestInit = { method: body ? 'POST' : 'GET', headers, signal }
   if (body) {
@@ -241,7 +243,8 @@ export async function runOrthogonalApi(
   if (input.body !== undefined) requestBody.body = input.body
   if (input.query !== undefined) requestBody.query = input.query
   const payload = await request<JsonObject>(
-    '/run', requestBody, signal, fetchImpl
+    '/run', requestBody, signal, fetchImpl,
+    { 'Idempotency-Key': createOrthogonalIdempotencyKey() }
   )
   if (payload.success !== true) {
     throw new Error(typeof payload.error === 'string' ? payload.error : 'A chamada Orthogonal falhou.')
