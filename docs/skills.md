@@ -145,3 +145,14 @@ permanece desativada.
 O campo opcional `category` é validado contra a lista controlada acima.
 Skills antigas sem categoria são tratadas como `general`. A biblioteca exibe
 categoria, versão, agentes autorizados e permissões declaradas.
+
+
+## Revisão heurística de segurança
+
+Ao abrir os documentos de uma Skill instalada, a interface também executa
+uma inspeção heurística sobre o manifesto e as referências vinculadas. Ela
+sinaliza padrões relacionados a execução remota de shell, comandos
+destrutivos, execução dinâmica, credenciais, prompt injection, transferência
+externa e arquivos sensíveis. O relatório distingue sinais de risco alto,
+itens para revisão e ausência de padrões conhecidos. Nenhuma dessas classes
+certifica segurança; toda Skill continua exigindo revisão humana.
