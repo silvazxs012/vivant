@@ -201,7 +201,7 @@ try {
       res.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8' })
       res.end('VIVANT conectada ao ChatGPT. Pode fechar esta página.')
 
-      console.log('\\nConexão salva localmente e criptografada.')
+      console.log('\nConexão salva localmente e criptografada.')
       console.log('Conta:', credentials.email || 'Conta autenticada')
       console.log('Permissão de uso do plano:', 'ATIVADA')
       console.log('Host local estável preservado.')
@@ -209,20 +209,20 @@ try {
       rl.close()
     } catch (error) {
       if (!res.headersSent) res.writeHead(500).end('Falha na autenticação. Veja o terminal.')
-      console.error('\\nErro:', error instanceof Error ? error.message : 'Falha desconhecida.')
+      console.error('\nErro:', error instanceof Error ? error.message : 'Falha desconhecida.')
       server.close()
       rl.close()
     }
   })
 
   server.listen(PORT, '127.0.0.1', () => {
-    console.log('\\n===== AUTENTICAÇÃO CHATGPT =====')
+    console.log('\n===== AUTENTICAÇÃO CHATGPT =====')
     console.log('Abra este endereço no navegador:')
-    console.log('\\n' + authorization.toString() + '\\n')
+    console.log('\n' + authorization.toString() + '\n')
     console.log('Aguardando retorno em 127.0.0.1:' + PORT)
   })
 } catch (error) {
-  console.error('\\nNão foi possível iniciar:', error instanceof Error ? error.message : 'Falha desconhecida.')
+  console.error('\nNão foi possível iniciar:', error instanceof Error ? error.message : 'Falha desconhecida.')
   rl.close()
   process.exitCode = 1
 }
