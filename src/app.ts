@@ -21,6 +21,7 @@ import {
   getSelectedGitHubRepositoryIds,
   saveGitHubRepositorySelection
 } from './github/app.js'
+import { analyzeMedia, generateImage } from './media/service.js'
 
 export const app = new Hono()
 
@@ -380,6 +381,73 @@ app.post('/api/github/repositories/selection', async (c) => {
   } catch (error) {
     return c.json({
       error: error instanceof Error ? error.message : 'Não foi possível salvar a seleção.'
+    }, 400)
+  }
+})
+
+// Multimodal actions require local management auth and explicit provider credentials.
+app.use('/api/media', memoryManagementAuth)
+app.use('/api/media/*', memoryManagementAuth)
+app.use('/api/media/images/generate', bodyLimit({
+  maxSize: 16 * 1024,
+  onError: c => c.json({ error: 'Pedido de geração muito grande.' }, 413)
+}))
+app.use('/api/media/analyze/*', bodyLimit({
+  maxSize: 19 * 1024 * 1024,
+  onError: c => c.json({ error: 'Arquivo de mídia excede o limite de envio.' }, 413)
+}))
+
+app.post('/api/media/images/generate', async (c) => {
+  let body: Record<string, unknown>
+  try { body = await c.req.json() } catch {
+    return c.json({ error: 'JSON inválido.' }, 400)
+  }
+  try {
+    const result = await generateImage(body.prompt as string)
+    return c.json({ image: result })
+  } catch (error) {
+    return c.json({
+      error: error instanceof Error ? error.message : 'Não foi possível gerar a imagem.'
+    }, 400)
+  }
+})
+
+app.post('/api/media/analyze/image', async (c) => {
+  let body: Record<string, string | File>
+  try { body = await c.req.parseBody() as Record<string, string | File> } catch {
+    return c.json({ error: 'Formulário de imagem inválido.' }, 400)
+  }
+  const file = body.file
+  const prompt = body.prompt
+  if (!(file instanceof File) || typeof prompt !== 'string') {
+    return c.json({ error: 'Envie um arquivo e uma pergunta.' }, 400)
+  }
+  try {
+    const result = await analyzeMedia(file, 'image', prompt)
+    return c.json(result)
+  } catch (error) {
+    return c.json({
+      error: error instanceof Error ? error.message : 'Não foi possível analisar a imagem.'
+    }, 400)
+  }
+})
+
+app.post('/api/media/analyze/video', async (c) => {
+  let body: Record<string, string | File>
+  try { body = await c.req.parseBody() as Record<string, string | File> } catch {
+    return c.json({ error: 'Formulário de vídeo inválido.' }, 400)
+  }
+  const file = body.file
+  const prompt = body.prompt
+  if (!(file instanceof File) || typeof prompt !== 'string') {
+    return c.json({ error: 'Envie um vídeo e uma pergunta.' }, 400)
+  }
+  try {
+    const result = await analyzeMedia(file, 'video', prompt)
+    return c.json(result)
+  } catch (error) {
+    return c.json({
+      error: error instanceof Error ? error.message : 'Não foi possível analisar o vídeo.'
     }, 400)
   }
 })
