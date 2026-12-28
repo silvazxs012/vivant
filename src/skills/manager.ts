@@ -2,7 +2,7 @@ import {
   mkdir, readdir, readFile, writeFile, lstat,
   realpath, mkdtemp, rm, copyFile, rename
 } from 'node:fs/promises'
-import { join, resolve, relative, isAbsolute } from 'node:path'
+import { join, resolve, relative, isAbsolute, dirname } from 'node:path'
 import { tmpdir } from 'node:os'
 import { randomUUID } from 'node:crypto'
 import { execFile } from 'node:child_process'
@@ -550,6 +550,91 @@ export class SkillManager {
       }
     } finally {
       await rm(downloaded.temporary, { recursive: true, force: true })
+    }
+  }
+
+  async installFromGitHubFiles(
+    repository: string,
+    skillPath: string,
+    commit: string,
+    files: Record<string, string>
+  ): Promise<InstalledSkill> {
+    await this.ensureRoot()
+    if (!/^[a-zA-Z0-9_.-]+\/[a-zA-Z0-9_.-]+$/.test(repository)) {
+      throw new Error('Repositório de origem inválido.')
+    }
+    if (!/^[a-f0-9]{40,64}$/i.test(commit)) {
+      throw new Error('Commit SHA inválido.')
+    }
+    if (
+      skillPath.startsWith('/') ||
+      skillPath.includes('\\') ||
+      (skillPath && skillPath.split('/').some(part => !part || part === '.' || part === '..'))
+    ) {
+      throw new Error('Caminho da skill inválido.')
+    }
+    if (!files || typeof files !== 'object' || Array.isArray(files)) {
+      throw new Error('Arquivos da skill inválidos.')
+    }
+
+    const entries = Object.entries(files)
+    if (entries.length < 1 || entries.length > MAX_FILES ||
+        !Object.hasOwn(files, 'SKILL.md')) {
+      throw new Error('O pacote deve conter SKILL.md e respeitar o limite de arquivos.')
+    }
+
+    let totalBytes = 0
+    for (const [path, content] of entries) {
+      if (!isAllowedSkillDocument(path) || typeof content !== 'string') {
+        throw new Error('O pacote contém arquivos não permitidos.')
+      }
+      totalBytes += Buffer.byteLength(content, 'utf8')
+      if (totalBytes > MAX_BYTES) throw new Error('Skill excede o limite de tamanho.')
+    }
+
+    const metadata = parseSkill(files['SKILL.md'])
+    const vivantVersion = await getVivantVersion()
+    if (!isSkillCompatible(metadata, vivantVersion)) {
+      throw new Error('Skill incompatível com a versão atual da VIVANT.')
+    }
+
+    const destination = this.skillPath(metadata.name)
+    try {
+      await lstat(destination)
+      throw new Error('Essa skill já está instalada.')
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error
+    }
+
+    const staging = this.skillPath(`staging-${randomUUID().replace(/-/g, '')}`)
+    try {
+      await mkdir(staging, { recursive: true })
+      for (const [path, content] of entries) {
+        const target = join(staging, ...path.split('/'))
+        await mkdir(dirname(target), { recursive: true })
+        await writeFile(target, content, { flag: 'wx', mode: 0o600 })
+      }
+
+      const now = new Date().toISOString()
+      const installed: InstalledSkill = {
+        ...metadata,
+        id: metadata.name,
+        enabled: false,
+        compatible: true,
+        installedAt: now,
+        updatedAt: now,
+        source: {
+          repository: `https://github.com/${repository}`,
+          path: skillPath,
+          commit
+        }
+      }
+      await this.writeManifest(staging, installed)
+      await rename(staging, destination)
+      return installed
+    } catch (error) {
+      await rm(staging, { recursive: true, force: true })
+      throw error
     }
   }
 

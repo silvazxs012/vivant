@@ -20,8 +20,10 @@ import {
   listGitHubAppRepositories,
   getSelectedGitHubRepositoryIds,
   saveGitHubRepositorySelection,
-  discoverSelectedGitHubSkills
+  discoverSelectedGitHubSkills,
+  fetchSelectedGitHubSkillFiles
 } from './github/app.js'
+import { skillManager } from './skills/manager.js'
 import { analyzeMedia, generateImage } from './media/service.js'
 import { runBenchmarks } from './improvement/benchmarks.js'
 import { getBenchmarkStore } from './improvement/benchmark-store.js'
@@ -363,6 +365,85 @@ app.get('/api/github/repositories', async (c) => {
     return c.json({
       error: error instanceof Error ? error.message : 'Não foi possível listar repositórios.'
     }, 503)
+  }
+})
+
+app.post('/api/github/skills/install', async (c) => {
+  let body: Record<string, unknown>
+  try { body = await c.req.json() } catch {
+    return c.json({ error: 'JSON inválido.' }, 400)
+  }
+  if (!body || typeof body !== 'object' || Array.isArray(body) ||
+      typeof body.repository !== 'string' ||
+      typeof body.path !== 'string' ||
+      typeof body.commit !== 'string') {
+    return c.json({ error: 'Informe repository, path e commit.' }, 400)
+  }
+  try {
+    const bundle = await fetchSelectedGitHubSkillFiles(
+      body.repository,
+      body.path,
+      body.commit
+    )
+    const installed = await skillManager.installFromGitHubFiles(
+      bundle.repository,
+      bundle.skillPath,
+      bundle.commit,
+      bundle.files
+    )
+    return c.json({ installed }, 201)
+  } catch (error) {
+    return c.json({
+      error: error instanceof Error ? error.message : 'Não foi possível instalar a skill.'
+    }, 400)
+  }
+})
+
+app.use('/api/skills', memoryManagementAuth)
+app.use('/api/skills/*', memoryManagementAuth)
+app.use('/api/skills/*', bodyLimit({
+  maxSize: 8 * 1024,
+  onError: c => c.json({ error: 'Corpo da requisição muito grande.' }, 413)
+}))
+
+app.get('/api/skills', async (c) => {
+  try {
+    return c.json({ skills: await skillManager.list() })
+  } catch {
+    return c.json({ error: 'Não foi possível listar skills.' }, 400)
+  }
+})
+
+app.post('/api/skills/:id/enable', async (c) => {
+  try {
+    await skillManager.enable(c.req.param('id'))
+    return c.json({ enabled: true })
+  } catch (error) {
+    return c.json({
+      error: error instanceof Error ? error.message : 'Não foi possível habilitar a skill.'
+    }, 400)
+  }
+})
+
+app.post('/api/skills/:id/disable', async (c) => {
+  try {
+    await skillManager.disable(c.req.param('id'))
+    return c.json({ enabled: false })
+  } catch (error) {
+    return c.json({
+      error: error instanceof Error ? error.message : 'Não foi possível desabilitar a skill.'
+    }, 400)
+  }
+})
+
+app.delete('/api/skills/:id', async (c) => {
+  try {
+    await skillManager.uninstall(c.req.param('id'))
+    return c.json({ uninstalled: true })
+  } catch (error) {
+    return c.json({
+      error: error instanceof Error ? error.message : 'Não foi possível remover a skill.'
+    }, 400)
   }
 })
 

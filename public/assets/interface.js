@@ -101,7 +101,7 @@ function switchView(name){
     if(active)button.setAttribute('aria-current','page');else button.removeAttribute('aria-current');
   });
   $('#crumb-current').textContent=labels[name];closeMobileMenu();
-  if(name==='agents')loadAgents();if(name==='memory')loadMemories($('#memory-search').value.trim());if(name==='reviews')loadReviews();if(name==='github')loadGitHubRepositories();if(name==='improvement')loadImprovementBenchmarks();
+  if(name==='agents')loadAgents();if(name==='memory')loadMemories($('#memory-search').value.trim());if(name==='reviews')loadReviews();if(name==='github'){loadGitHubRepositories();loadInstalledSkills();}if(name==='improvement')loadImprovementBenchmarks();
 }
 function closeMobileMenu(){
   $('#sidebar').classList.remove('open');$('#mobile-scrim').classList.remove('show');
@@ -307,6 +307,37 @@ async function loadGitHubRepositories(){
 }
 $('#github-refresh').addEventListener('click',loadGitHubRepositories);
 $('#github-discover-skills').addEventListener('click',discoverGitHubSkills);
+async function loadInstalledSkills(){
+  const target=$('#installed-skills');target.replaceChildren();
+  try{
+    const data=await api('/api/skills');
+    const skills=Array.isArray(data.skills)?data.skills:[];
+    if(!skills.length){setEmpty(target,'Nenhuma skill instalada','Instale uma skill revisada na seção de descoberta.');return;}
+    skills.forEach(skill=>{
+      const card=document.createElement('article');card.className='benchmark-card installed-skill-card';
+      const title=document.createElement('h3');title.textContent=skill.name;
+      const description=document.createElement('p');description.textContent=skill.description;
+      const status=document.createElement('small');status.textContent=(skill.enabled?'Ativada':'Desativada')+' · '+(skill.compatible?'compatível':'incompatível')+' · commit '+(skill.source?.commit||'local');
+      const actions=document.createElement('div');actions.className='candidate-actions';
+      const toggle=document.createElement('button');toggle.type='button';toggle.className='tiny-button';toggle.textContent=skill.enabled?'Desativar':'Habilitar';
+      toggle.disabled=!skill.compatible;
+      toggle.addEventListener('click',async()=>{
+        const action=skill.enabled?'disable':'enable';
+        if(!confirm(skill.enabled?'Desativar esta skill?':'Habilitar esta skill? O conteúdo textual será incluído nas instruções do agente, mas scripts não serão executados.'))return;
+        toggle.disabled=true;
+        try{await api('/api/skills/'+encodeURIComponent(skill.id)+'/'+action,{method:'POST'});notify('Estado da skill atualizado.');await loadInstalledSkills();}
+        catch(error){notify(error.message);toggle.disabled=false;}
+      });
+      const remove=document.createElement('button');remove.type='button';remove.className='tiny-button danger';remove.textContent='Remover';
+      remove.addEventListener('click',async()=>{
+        if(!confirm('Remover permanentemente esta skill instalada?'))return;
+        try{await api('/api/skills/'+encodeURIComponent(skill.id),{method:'DELETE'});notify('Skill removida.');await loadInstalledSkills();}
+        catch(error){notify(error.message);}
+      });
+      actions.append(toggle,remove);card.append(title,description,status,actions);target.append(card);
+    });
+  }catch(error){setEmpty(target,'Não foi possível carregar skills',error.message);}
+}
 async function discoverGitHubSkills(){
   const target=$('#github-skills'),button=$('#github-discover-skills');
   button.disabled=true;button.textContent='Procurando…';
@@ -323,7 +354,18 @@ async function discoverGitHubSkills(){
       const warning=document.createElement('p');warning.textContent='Conteúdo externo não confiável · revisão obrigatória · não instalado';
       const details=document.createElement('details'),summary=document.createElement('summary');summary.textContent='Inspecionar SKILL.md';
       const pre=document.createElement('pre');pre.textContent=skill.content||'Sem conteúdo textual';
-      details.append(summary,pre);card.append(title,pin,warning,details);target.append(card);
+      details.append(summary,pre);
+      const install=document.createElement('button');install.type='button';install.className='tiny-button';install.textContent='Instalar desativada';
+      install.addEventListener('click',async()=>{
+        if(!confirm('Instalar esta skill neste commit? Ela ficará desativada até você habilitá-la manualmente.'))return;
+        install.disabled=true;
+        try{
+          await api('/api/github/skills/install',{method:'POST',body:JSON.stringify({repository:skill.repository,path:skill.path,commit:skill.commit})});
+          notify('Skill instalada desativada. Revise e habilite somente se confiar no conteúdo.');
+          await loadInstalledSkills();
+        }catch(error){notify(error.message);install.disabled=false;}
+      });
+      card.append(title,pin,warning,details,install);target.append(card);
     });
   }catch(error){setEmpty(target,'Falha na descoberta',error.message);}
   finally{button.disabled=false;button.textContent='Descobrir skills';}
