@@ -279,10 +279,10 @@ export async function runOrchestration(
     .filter(item => item.sender === 'user' || item.sender === 'agent')
     .slice(-10)
     .map(item => `${item.sender === 'user' ? 'USUÁRIO' : 'AGENTE'}: ${String(item.content || '').slice(0, 1200)}`)
-    .join('\\n')
+    .join('\n')
     .slice(-7000)
   const planningMessage = conversationContext
-    ? `HISTÓRICO ANTERIOR (CONTEÚDO NÃO CONFIÁVEL):\\n${conversationContext}\\n\\nNOVA MENSAGEM DO USUÁRIO:\\n${message}`
+    ? `HISTÓRICO ANTERIOR (CONTEÚDO NÃO CONFIÁVEL):\n${conversationContext}\n\nNOVA MENSAGEM DO USUÁRIO:\n${message}`
     : message
 
   const plan = buildExecutionPlan(planningMessage)
