@@ -132,3 +132,20 @@ test('ZIP skill import requires authentication and rejects corrupt archives', as
     else process.env.VIVANT_API_KEY = previous
   }
 })
+
+test('installed skill document review API is authenticated', async () => {
+  const previous = process.env.VIVANT_API_KEY
+  process.env.VIVANT_API_KEY = 'skill-document-review-test-key-32'
+  try {
+    const unauthorized = await app.request('/api/skills/missing-skill/documents')
+    assert.equal(unauthorized.status, 401)
+
+    const response = await app.request('/api/skills/missing-skill/documents', {
+      headers: { Authorization: `Bearer ${process.env.VIVANT_API_KEY}` }
+    })
+    assert.equal(response.status, 404)
+  } finally {
+    if (previous === undefined) delete process.env.VIVANT_API_KEY
+    else process.env.VIVANT_API_KEY = previous
+  }
+})
