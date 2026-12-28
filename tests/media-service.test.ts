@@ -20,6 +20,13 @@ test('validates video MIME types and size limits', () => {
   assert.equal(validateMediaFile({ type: 'video/mp4', size: 18 * 1024 * 1024 + 1 }, 'video'), false)
 })
 
+test('validates supported audio MIME types and size limits', () => {
+  assert.equal(validateMediaFile({ type: 'audio/mpeg', size: 1024 }, 'audio'), true)
+  assert.equal(validateMediaFile({ type: 'audio/wav', size: 1024 }, 'audio'), true)
+  assert.equal(validateMediaFile({ type: 'audio/x-ms-wma', size: 1024 }, 'audio'), false)
+  assert.equal(validateMediaFile({ type: 'audio/mpeg', size: 20 * 1024 * 1024 + 1 }, 'audio'), false)
+})
+
 test('uploads videos through Files API, waits for ACTIVE, analyzes and deletes remote file', async () => {
   const { analyzeMedia } = await import('../src/media/service.js')
   const previousKey = process.env.GEMINI_API_KEY
@@ -138,5 +145,70 @@ test('image editing validates the upload and provider configuration before netwo
   } finally {
     if (previousKey === undefined) delete process.env.OPENAI_API_KEY
     else process.env.OPENAI_API_KEY = previousKey
+  }
+})
+
+test('uploads audio through Files API, transcribes it and deletes the remote file', async () => {
+  const { analyzeMedia } = await import('../src/media/service.js')
+  const previousKey = process.env.GEMINI_API_KEY
+  const previousFetch = globalThis.fetch
+  process.env.GEMINI_API_KEY = 'test-audio-key'
+  const calls: Array<{ url: string; init?: RequestInit }> = []
+  globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+    const url = String(input)
+    calls.push({ url, init })
+    if (url.endsWith('/upload/v1beta/files')) {
+      return new Response('', {
+        status: 200,
+        headers: { 'x-goog-upload-url': 'https://upload.test/audio-session' }
+      })
+    }
+    if (url === 'https://upload.test/audio-session') {
+      return new Response(JSON.stringify({
+        file: {
+          name: 'files/test-audio',
+          uri: 'https://generativelanguage.googleapis.com/v1beta/files/test-audio',
+          mimeType: 'audio/mpeg',
+          state: 'PROCESSING'
+        }
+      }), { status: 200 })
+    }
+    if (url.endsWith('/v1beta/files/test-audio') && init?.method === 'DELETE') {
+      return new Response('{}', { status: 200 })
+    }
+    if (url.endsWith('/v1beta/files/test-audio')) {
+      return new Response(JSON.stringify({
+        file: {
+          name: 'files/test-audio',
+          uri: 'https://generativelanguage.googleapis.com/v1beta/files/test-audio',
+          mimeType: 'audio/mpeg',
+          state: 'ACTIVE'
+        }
+      }), { status: 200 })
+    }
+    if (url.includes(':generateContent')) {
+      return new Response(JSON.stringify({
+        candidates: [{ content: { parts: [{ text: 'Transcrição do áudio.' }] } }]
+      }), { status: 200 })
+    }
+    return new Response('{}', { status: 404 })
+  }) as typeof fetch
+
+  try {
+    const result = await analyzeMedia({
+      type: 'audio/mpeg',
+      size: 1024,
+      async arrayBuffer() { return new Uint8Array([1, 2, 3]).buffer }
+    }, 'audio', 'Transcreva o áudio.')
+    assert.equal(result.text, 'Transcrição do áudio.')
+    assert.ok(calls.some(call => call.url === 'https://upload.test/audio-session'))
+    assert.ok(calls.some(call => call.url.includes(':generateContent')))
+    assert.ok(calls.some(call => call.init?.method === 'DELETE'))
+    const upload = calls.find(call => call.url === 'https://upload.test/audio-session')
+    assert.equal((upload?.init?.headers as Record<string, string>)['Content-Type'], 'audio/mpeg')
+  } finally {
+    globalThis.fetch = previousFetch
+    if (previousKey === undefined) delete process.env.GEMINI_API_KEY
+    else process.env.GEMINI_API_KEY = previousKey
   }
 })
