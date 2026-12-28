@@ -39,16 +39,33 @@ export class GeminiProvider implements AIProvider {
       signal: AbortSignal.timeout(60000)
     })
 
-    const data = await response.json() as {
+    const responseText = await response.text()
+    let data: {
       candidates?: Array<{
         content?: { parts?: Array<{ text?: string }> }
         finishReason?: string
       }>
       error?: { message?: string }
+    } = {}
+
+    try {
+      data = responseText
+        ? JSON.parse(responseText) as typeof data
+        : {}
+    } catch {
+      if (!response.ok) {
+        throw new Error(
+          `Gemini HTTP ${response.status}: resposta não JSON`
+        )
+      }
+      throw new Error('Gemini retornou uma resposta JSON inválida.')
     }
 
     if (!response.ok) {
-      throw new Error(data.error?.message || `Gemini HTTP ${response.status}`)
+      const detail = typeof data.error?.message === 'string'
+        ? data.error.message.slice(0, 300)
+        : ''
+      throw new Error(detail || `Gemini HTTP ${response.status}`)
     }
 
     const candidate = data.candidates?.[0]
