@@ -810,7 +810,7 @@ export class SkillManager {
       const folder = this.skillPath(skill.id)
       const content = await readFile(join(folder, 'SKILL.md'), 'utf8')
       const body = content.replace(/^---\r?\n[\s\S]*?\r?\n---\s*/, '')
-      const references = await loadReferencedDocuments(folder, body, true)
+      const references = await loadReferencedDocuments(folder, body, skill.permissions.includes('read_references'))
 
       instructions.push(
         `\n\nSKILL ATIVA: ${skill.name}\n` +
