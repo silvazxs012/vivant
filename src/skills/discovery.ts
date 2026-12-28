@@ -42,12 +42,12 @@ function parseManifest(content: string): {
   version: string
 } | null {
   if (Buffer.byteLength(content, 'utf8') > MAX_MANIFEST_BYTES) return null
-  const match = content.match(/^---\\r?\n([\\s\\S]*?)\\r?\n---(?:\\r?\n|$)/)
+  const match = content.match(/^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/)
   if (!match) return null
 
   const fields: Record<string, string> = {}
-  for (const line of match[1].split(/\\r?\n/)) {
-    const item = line.match(/^([a-zA-Z][a-zA-Z0-9_-]*):\\s*(.*)$/)
+  for (const line of match[1].split(/\r?\n/)) {
+    const item = line.match(/^([a-zA-Z][a-zA-Z0-9_-]*):\s*(.*)$/)
     if (item) fields[item[1]] = item[2].trim().replace(/^['"]|['"]$/g, '')
   }
 
@@ -56,22 +56,22 @@ function parseManifest(content: string): {
   const version = fields.version || '1.0.0'
   if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(name)) return null
   if (!description || description.length > 1024) return null
-  if (!/^\\d+\\.\\d+\\.\\d+$/.test(version)) return null
+  if (!/^\d+\.\d+\.\d+$/.test(version)) return null
   return { name, description, version }
 }
 
 function inspectInstructions(content: string): string[] {
   const warnings: string[] = []
   const checks: Array<[RegExp, string]> = [
-    [/\\b(curl|wget)\\b.{0,100}\\|\\s*(sh|bash)|\\b(sh|bash)\\s+-c\\b/i,
+    [/\b(curl|wget)\b.{0,100}\|\s*(sh|bash)|\b(sh|bash)\s+-c\b/i,
       'Contém instruções para executar comandos remotos ou shell.'],
-    [/\\b(sudo|chmod\\s+777|rm\\s+-rf)\\b/i,
+    [/\b(sudo|chmod\s+777|rm\s+-rf)\b/i,
       'Contém comandos potencialmente destrutivos ou privilegiados.'],
-    [/\\b(api[_ -]?key|access[_ -]?token|password|secret|private[_ -]?key)\\b/i,
+    [/\b(api[_ -]?key|access[_ -]?token|password|secret|private[_ -]?key)\b/i,
       'Menciona credenciais; verifique se solicita exposição de segredos.'],
-    [/\\b(disable|bypass)\\b.{0,60}\\b(security|safety|permission|authentication)\\b/i,
+    [/\b(disable|bypass)\b.{0,60}\b(security|safety|permission|authentication)\b/i,
       'Pode instruir a contornar controles de segurança.'],
-    [/\\b(eval\\s*\\(|new Function\\s*\\()/i,
+    [/\b(eval\s*\(|new Function\s*\()/i,
       'Contém padrões de execução dinâmica de código.']
   ]
   for (const [pattern, warning] of checks) {
@@ -85,7 +85,7 @@ export function validateSkillSearchQuery(query: unknown): query is string {
   return typeof query === 'string' &&
     query.trim().length >= 2 &&
     query.trim().length <= MAX_QUERY_LENGTH &&
-    !/[\\u0000-\\u001f]/.test(query)
+    !/[\u0000-\u001f]/.test(query)
 }
 
 export async function discoverPublicSkills(
@@ -124,7 +124,7 @@ export async function discoverPublicSkills(
   const search = await request<GitHubRepositorySearch>(searchUrl.toString())
   const repositories = (search.items || []).filter(item =>
     typeof item.full_name === 'string' &&
-    /^[A-Za-z0-9_.-]+\\/[A-Za-z0-9_.-]+$/.test(item.full_name) &&
+    /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(item.full_name) &&
     typeof item.default_branch === 'string'
   ).slice(0, MAX_REPOSITORIES)
 
@@ -144,7 +144,7 @@ export async function discoverPublicSkills(
 
     for (const manifest of manifests) {
       const path = manifest.path!
-      const rawUrl = `https://raw.githubusercontent.com/${fullName}/${encodeURIComponent(branch)}/${path.split('/').map(encodeURIComponent).join('/')}`
+      const rawUrl = `https://raw.githubusercontent.com/${fullName}/${branch}/${path.split('/').map(encodeURIComponent).join('/')}`
       const response = await fetchImpl(rawUrl, {
         headers: { 'User-Agent': 'VIVANT-Skill-Discovery' },
         signal: AbortSignal.timeout(12000)
