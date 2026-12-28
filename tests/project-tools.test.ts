@@ -6,11 +6,11 @@ import path from 'node:path'
 import { ToolRegistry } from '../src/tools/registry.js'
 import { registerProjectTools } from '../src/tools/project.js'
 
-async function setup() {
+async function setup(options: { allowWrite?: boolean } = {}) {
   const root = await fs.mkdtemp(path.join(os.tmpdir(), 'vivant-project-'))
   process.env.VIVANT_PROJECT_ROOT = root
   const registry = new ToolRegistry()
-  registerProjectTools(registry)
+  registerProjectTools(registry, options)
   return { root, registry }
 }
 
@@ -27,7 +27,7 @@ test('lista arquivos do projeto autorizado', async () => {
 })
 
 test('escreve e lê arquivo do projeto', async () => {
-  const { root, registry } = await setup()
+  const { root, registry } = await setup({ allowWrite: true })
   try {
     await registry.execute('programming', 'project.write', {
       path: 'src/novo.ts', content: 'export const ok = true'
@@ -36,6 +36,21 @@ test('escreve e lê arquivo do projeto', async () => {
       path: 'src/novo.ts'
     })
     assert.equal((result.output as {content:string}).content, 'export const ok = true')
+  } finally {
+    await fs.rm(root, { recursive: true, force: true })
+  }
+})
+
+
+test('project.write fica desativado por padrão', async () => {
+  const { root, registry } = await setup()
+  try {
+    await assert.rejects(
+      registry.execute('programming', 'project.write', {
+        path: 'bloqueado.txt', content: 'não deve gravar'
+      }),
+      /não encontrada/
+    )
   } finally {
     await fs.rm(root, { recursive: true, force: true })
   }
