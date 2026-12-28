@@ -9,7 +9,7 @@ function notify(message){
 }
 async function api(path,options={}){
   const headers={...(options.headers||{})};
-  if(options.body!==undefined)headers['Content-Type']='application/json';
+  if(options.body!==undefined&&!(typeof FormData!=='undefined'&&options.body instanceof FormData))headers['Content-Type']='application/json';
   if(apiKey())headers.Authorization='Bearer '+apiKey();
   let response;
   try{response=await fetch(path,{...options,headers});}
@@ -93,7 +93,7 @@ function renderMarkdown(container,source){
 }
 
 function switchView(name){
-  const labels={chat:'Conversar',agents:'Agentes',memory:'Memória',reviews:'Revisões'};
+  const labels={chat:'Conversar',agents:'Agentes',memory:'Memória',reviews:'Revisões',media:'Mídia'};
   if(!labels[name])return;
   $$('.view').forEach(view=>view.classList.toggle('active',view.id==='view-'+name));
   $$('.nav-item').forEach(button=>{
@@ -212,6 +212,46 @@ $('#chat-form').addEventListener('submit',async event=>{
     $('#chat-state').textContent='Não foi possível concluir';
   }finally{$('#send-button').disabled=false;input.focus();}
 });
+function showMediaText(target,text){
+  target.replaceChildren();
+  const output=document.createElement('div');output.className='markdown-content';
+  renderMarkdown(output,text);target.append(output);
+}
+async function submitMediaAnalysis(event,endpoint,resultId){
+  event.preventDefault();
+  const form=event.currentTarget,button=form.querySelector('button[type="submit"]');
+  const target=$('#'+resultId);
+  button.disabled=true;button.textContent='Analisando…';
+  target.textContent='Enviando mídia ao provedor…';
+  try{
+    const result=await api(endpoint,{method:'POST',body:new FormData(form)});
+    showMediaText(target,result.text||'O provedor não retornou texto.');
+  }catch(error){target.textContent=error.message;}
+  finally{button.disabled=false;button.textContent=endpoint.endsWith('/video')?'Analisar vídeo':'Analisar imagem';}
+}
+$('#media-image-form').addEventListener('submit',async event=>{
+  event.preventDefault();
+  const button=$('#media-image-submit'),target=$('#media-image-result');
+  button.disabled=true;button.textContent='Gerando…';target.textContent='Gerando imagem…';
+  try{
+    const result=await api('/api/media/images/generate',{
+      method:'POST',
+      body:JSON.stringify({prompt:$('#media-image-prompt').value})
+    });
+    if(!result.image?.base64||!result.image?.mimeType)throw new Error('Imagem inválida recebida do provedor.');
+    target.replaceChildren();
+    const image=document.createElement('img');image.className='generated-image';
+    image.alt='Imagem gerada pela VIVANT';
+    image.src='data:'+result.image.mimeType+';base64,'+result.image.base64;
+    const link=document.createElement('a');link.href=image.src;link.download='vivant-image.png';link.textContent='Salvar imagem';
+    target.append(image,link);
+  }catch(error){target.textContent=error.message;}
+  finally{button.disabled=false;button.textContent='Gerar imagem';}
+});
+$('#media-image-analysis-form').addEventListener('submit',event=>
+  submitMediaAnalysis(event,'/api/media/analyze/image','media-image-analysis-result'));
+$('#media-video-form').addEventListener('submit',event=>
+  submitMediaAnalysis(event,'/api/media/analyze/video','media-video-result'));
 $('#chat-input').addEventListener('keydown',event=>{
   if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();$('#chat-form').requestSubmit();}
 });
