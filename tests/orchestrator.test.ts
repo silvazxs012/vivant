@@ -308,3 +308,48 @@ test('fallback descarta resposta incompleta e tenta o próximo provedor', async 
   assert.equal(result.text, 'Resposta completa')
   assert.equal(result.provider, 'openrouter')
 })
+
+
+test('fallback rejeita resposta incompleta mesmo com um único provedor', async () => {
+  const { createFallbackProvider } = await import('../src/orchestrator/index.js')
+  const provider: AIProvider = {
+    name: 'custom',
+    model: 'custom-model',
+    async generate(): Promise<GenerateResult> {
+      return {
+        text: 'Resposta parcial',
+        provider: 'custom',
+        model: 'custom-model',
+        finishReason: 'length',
+        incomplete: true
+      }
+    }
+  }
+
+  await assert.rejects(
+    createFallbackProvider(provider, 'programming', new Set())
+      .generate({ message: 'Teste' }),
+    /Resposta incompleta/
+  )
+})
+
+test('fallback rejeita resposta vazia mesmo com um único provedor', async () => {
+  const { createFallbackProvider } = await import('../src/orchestrator/index.js')
+  const provider: AIProvider = {
+    name: 'custom',
+    model: 'custom-model',
+    async generate(): Promise<GenerateResult> {
+      return {
+        text: '   ',
+        provider: 'custom',
+        model: 'custom-model'
+      }
+    }
+  }
+
+  await assert.rejects(
+    createFallbackProvider(provider, 'programming', new Set())
+      .generate({ message: 'Teste' }),
+    /Resposta incompleta/
+  )
+})
