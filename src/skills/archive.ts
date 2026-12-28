@@ -147,14 +147,6 @@ export function extractSkillArchive(input: Uint8Array): Record<string, string> {
     if (name.endsWith('/')) continue
     if (files.has(name)) throw new Error('O ZIP contém arquivos duplicados.')
 
-    const normalizedPath = name.replace(/\\/g, '/')
-    if (normalizedPath !== 'SKILL.md' &&
-        !(normalizedPath.startsWith('references/') &&
-          normalizedPath.endsWith('.md') &&
-          !normalizedPath.split('/').some(part => !part || part === '.' || part === '..'))) {
-      throw new Error('O ZIP só pode conter SKILL.md e referências Markdown.')
-    }
-
     if (localOffset + 30 > centralOffset ||
         bytes.readUInt32LE(localOffset) !== LOCAL_SIGNATURE) {
       throw new Error('Cabeçalho local inválido no ZIP.')
@@ -190,5 +182,14 @@ export function extractSkillArchive(input: Uint8Array): Record<string, string> {
   if (cursor !== centralOffset + centralSize) {
     throw new Error('O diretório central do ZIP contém dados inesperados.')
   }
-  return normalizeArchiveFiles(files)
+  const normalized = normalizeArchiveFiles(files)
+  for (const path of Object.keys(normalized)) {
+    if (path !== 'SKILL.md' &&
+        !(path.startsWith('references/') &&
+          path.endsWith('.md') &&
+          !path.split('/').some(part => !part || part === '.' || part === '..'))) {
+      throw new Error('O ZIP só pode conter SKILL.md e referências Markdown.')
+    }
+  }
+  return normalized
 }
