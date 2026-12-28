@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#1b1b1f">
+  <meta name="description" content="VIVANT — inteligência colaborativa.">
+  <title>VIVANT — Workspace</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/public/assets/interface.css">
+</head>
+<body>
+  <div class="shell">
+    <aside class="sidebar" id="sidebar">
+      <div class="brand"><span class="brand-name">VIVANT</span><span class="brand-caption">INTELLIGENCE WORKSPACE</span></div>
+      <div class="workspace-label">WORKSPACE</div>
+      <nav class="nav" aria-label="Navegação principal">
+        <button class="nav-item active" data-view="chat"><span class="nav-icon">✳</span> Conversar</button>
+        <button class="nav-item" data-view="agents"><span class="nav-icon">◈</span> Agentes</button>
+        <button class="nav-item" data-view="memory"><span class="nav-icon">⌘</span> Memória</button>
+        <button class="nav-item" data-view="reviews"><span class="nav-icon">◇</span> Revisões <span class="nav-count" id="review-count"></span></button>
+      </nav>
+      <div class="sidebar-bottom">
+        <div class="connection"><span class="status-dot" id="health-dot"></span><span id="health-label">Verificando sistema</span></div>
+        <button class="settings-link" id="open-settings">⚙ <span>Conexão e acesso</span></button>
+        <div class="sidebar-foot">VIVANT <span>·</span> 0.4.0</div>
+      </div>
+    </aside>
+    <main class="main">
+      <header class="topbar">
+        <button class="mobile-menu" id="mobile-menu" aria-label="Abrir menu">☰</button>
+        <div class="crumb">Workspace <span>/</span> <strong id="crumb-current">Conversar</strong></div>
+        <div class="top-actions"><span class="top-status"><i></i> Sistema local</span><button class="avatar" title="Configurações de acesso" id="avatar">V</button></div>
+      </header>
+      <section class="view active" id="view-chat">
+        <div class="welcome">
+          <div class="eyebrow"><span></span> INTELIGÊNCIA COLABORATIVA</div>
+          <h1>O que vamos <em>construir</em><br>hoje?</h1>
+          <p>Uma equipe de agentes trabalhando em conjunto para transformar ideias em resultados.</p>
+        </div>
+        <div class="chat-wrap">
+          <div class="chat-meta"><span>CONVERSA</span><span id="chat-state">Pronto para começar</span></div>
+          <div class="messages" id="messages">
+            <div class="empty-chat"><div class="empty-symbol">✳</div><strong>Comece uma conversa</strong><span>Descreva uma tarefa, problema ou ideia. A VIVANT organiza o trabalho entre os agentes.</span></div>
+          </div>
+          <form class="composer" id="chat-form">
+            <textarea id="chat-input" rows="1" maxlength="20000" placeholder="Escreva sua mensagem..." required></textarea>
+            <div class="composer-bottom"><span>Enter para enviar · Shift + Enter para quebrar linha</span><button class="send-button" id="send-button" type="submit" aria-label="Enviar mensagem">↑</button></div>
+          </form>
+          <div class="privacy-note">As respostas dependem dos provedores configurados no servidor.</div>
+        </div>
+      </section>
+      <section class="view" id="view-agents">
+        <div class="page-heading"><div class="eyebrow">SUA EQUIPE</div><h1>Agentes</h1><p>Especialistas que colaboram para executar cada tarefa.</p></div>
+        <div class="agent-grid" id="agent-grid"><div class="loading-card">Carregando agentes...</div></div>
+      </section>
+      <section class="view" id="view-memory">
+        <div class="page-heading"><div class="eyebrow">CONTEXTO PERSISTENTE</div><h1>Memória</h1><p>Informações que a VIVANT pode recuperar para contextualizar novas conversas.</p></div>
+        <div class="toolbar"><div class="search-box"><span>⌕</span><input id="memory-search" placeholder="Buscar nas memórias..."></div><button class="outline-button" id="refresh-memories">Atualizar ↻</button></div>
+        <div class="memory-list" id="memory-list"><div class="loading-card">Carregando memórias...</div></div>
+        <p class="section-footnote">A gestão de memória exige uma chave de API válida configurada no acesso.</p>
+      </section>
+      <section class="view" id="view-reviews">
+        <div class="page-heading"><div class="eyebrow">CONTROLE DE QUALIDADE</div><h1>Revisões</h1><p>Possíveis conflitos ou atualizações ambíguas aguardando sua decisão.</p></div>
+        <div class="review-list" id="review-list"><div class="loading-card">Carregando revisões...</div></div>
+      </section>
+    </main>
+  </div>
+  <div class="toast" id="toast" role="status"></div>
+  <dialog id="settings-dialog" class="settings-dialog">
+    <form method="dialog" class="dialog-close"><button aria-label="Fechar">×</button></form>
+    <div class="eyebrow">CONFIGURAÇÃO</div><h2>Conexão e acesso</h2>
+    <p>Informe a chave configurada em <code>VIVANT_API_KEY</code> no servidor. Ela fica somente nesta sessão do navegador.</p>
+    <label for="api-key">Chave de API</label><input id="api-key" type="password" autocomplete="off" placeholder="Cole sua chave de acesso">
+    <div class="dialog-actions"><button class="outline-button" id="clear-key" type="button">Limpar</button><button class="primary-button" id="save-key" type="button">Salvar nesta sessão</button></div>
+    <p class="dialog-hint">Se a chave não estiver configurada no servidor, o chat pode funcionar sem ela, mas a gestão de memória permanece protegida.</p>
+  </dialog>
+  <dialog id="edit-dialog" class="settings-dialog">
+    <form method="dialog" class="dialog-close"><button aria-label="Fechar">×</button></form>
+    <div class="eyebrow">MEMÓRIA</div><h2>Editar informação</h2>
+    <input id="edit-id" type="hidden">
+    <label for="edit-title">Título</label><input id="edit-title" maxlength="300">
+    <label for="edit-content">Conteúdo</label><textarea id="edit-content" rows="5" maxlength="30000"></textarea>
+    <div class="dialog-actions"><button class="outline-button" type="button" id="cancel-edit">Cancelar</button><button class="primary-button" type="button" id="save-edit">Salvar alterações</button></div>
+  </dialog>
+  <script src="/public/assets/interface.js" defer></script>
+</body>
+</html>
