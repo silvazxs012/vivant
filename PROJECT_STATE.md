@@ -19,20 +19,20 @@ Construir uma IA multiagente com orquestração, agentes especializados, provedo
 - Gemini Files API para análise multimodal de imagem, vídeo, áudio e PDF.
 - Memória SQLite/FTS5, consolidação, relações, revisão de conflitos e gestão autenticada.
 - Workspaces com histórico multi-turno, tarefas, decisões, feedback e anexos.
-- Skills públicas e privadas: descoberta, criação local, importação ZIP, instalação, revisão heurística e ativação manual.
-- GitHub App limitada a leitura de repositórios selecionados.
+- Find Skill unificado: busca pública e privada nos repositórios concedidos à GitHub App; instalação documental e ativação automática apenas sem sinais de risco.
+- GitHub App limitada a Contents/Metadata read-only; busca todos os repositórios concedidos quando não há seleção explícita.
 - Geração e edição de imagens via OpenAI Images API.
 - Geração de vídeos via Replicate; edição e combinação com áudio via FFmpeg.
 - Geração de voz via OpenAI Realtime API; edição de áudio via FFmpeg.
 - Criação local de PDF, DOCX, PPTX e XLSX.
-- Benchmarks curados e ciclo de avaliação de melhorias com revisão humana.
+- Autoaperfeiçoamento por roteamento adaptativo baseado em feedback explícito, amostra mínima e métricas registradas.
 
 ## Segurança operacional
 
 - O servidor escuta em 127.0.0.1 por padrão.
 - Para escutar em endereço não local, configure VIVANT_API_KEY com pelo menos 32 caracteres.
-- Quando VIVANT_API_KEY está configurada, POST /api/chat exige Authorization: Bearer.
-- Rotas de gestão, memória, Skills, GitHub, mídia, documentos e workspaces exigem autenticação.
+- Acesso same-origin pelo navegador no loopback dispensa chave manual.
+- Instâncias expostas fora do dispositivo exigem VIVANT_API_KEY para chat e rotas administrativas.
 - project.write fica desativado por padrão; habilite apenas em ambiente controlado com VIVANT_ALLOW_PROJECT_WRITE=true.
 - Tokens ChatGPT e chave de desbloqueio automático ficam em arquivos locais ignorados pelo Git.
 - Nunca versione .env, bancos locais, anexos, credenciais ou tokens.
@@ -56,7 +56,7 @@ Chaves externas não são criadas pela VIVANT. Cada serviço continua sujeito à
 - A geração de documentos está implementada; edição de documentos Office existentes não está.
 - Skills são instruções documentais não confiáveis, não código executável.
 - A integração GitHub App não tem permissão para escrever, criar branches, commits ou PRs.
-- Avaliações de melhoria não implantam automaticamente modelos, prompts, Skills ou código.
+- O roteamento adaptativo só altera a ordem de provedores com base em feedback medido; não modifica modelos, prompts, Skills ou código.
 - Testes automatizados não comprovam disponibilidade real de provedores externos.
 
 ## Verificações
