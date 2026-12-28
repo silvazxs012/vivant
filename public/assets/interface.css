@@ -325,3 +325,62 @@ html,body{background:#08090b}body{background:#08090b;color:var(--sand)}
 
 /* Capacidades multimodais e aperfeiçoamento são acionados pelo chat, sem páginas separadas. */
 #view-capabilities,#view-media,#view-improvement{display:none!important;}
+
+
+/* Readability refresh — larger type, calmer spacing and a chat-first hierarchy. */
+body{font-size:15px}
+.nav-item{font-size:15px;padding:14px 13px;gap:14px}
+.workspace-label,.eyebrow{font-size:11px;letter-spacing:.16em}
+.brand-name{font-size:22px}
+.brand-caption{font-size:9px}
+.provider-mini strong{font-size:12px}
+.provider-mini small,.connection{font-size:11px}
+.crumb{font-size:13px}
+.top-status{font-size:12px}
+.view{padding-top:42px}
+.welcome{padding:48px 0 36px}
+.welcome h1{font-size:clamp(42px,5.4vw,68px);line-height:1.12}
+.welcome p,.page-heading p{font-size:15px;line-height:1.75}
+.chat-wrap{max-width:920px}
+.chat-meta{font-size:11px;letter-spacing:.12em}
+.chat-meta>span:nth-child(2){font-size:12px}
+.text-button{font-size:12px}
+.messages{max-height:62vh;min-height:240px;padding:30px clamp(18px,4vw,42px)}
+.empty-chat strong{font-size:16px}
+.empty-chat span{font-size:14px;max-width:480px}
+.message{max-width:94%;margin-bottom:28px}
+.message-label{font-size:11px;letter-spacing:.08em}
+.message-body{font-size:16px;line-height:1.82;padding:15px 19px}
+.message.assistant .message-body{display:block;background:transparent;border:0;padding:0;max-width:100%}
+.message.user .message-body{padding:13px 18px}
+.message-meta{font-size:11px}
+.composer{padding:17px 18px 13px;border-radius:0 0 16px 16px}
+.composer textarea{font-size:16px;line-height:1.7;min-height:58px}
+.composer-bottom{font-size:12px}
+.send-button{width:42px;height:42px;border-radius:12px;font-size:23px}
+.privacy-note{font-size:12px}
+.page-heading h1{font-size:clamp(36px,4vw,48px)}
+.page-summary strong,.review-banner strong{font-size:13px}
+.page-summary small,.review-banner small{font-size:12px}
+.agent-card h3{font-size:17px}
+.agent-card p{font-size:14px;line-height:1.75}
+.agent-card,.memory-card,.review-card,.loading-card{padding:22px}
+.search-box input{font-size:14px}
+.outline-button,.primary-button{font-size:13px;padding:11px 16px}
+.list-meta{font-size:12px}
+.history-item strong{font-size:13px}
+.history-item small{font-size:11px}
+@media(max-width:760px){
+  .shell{grid-template-columns:minmax(0,1fr)}
+  .view{padding:28px 17px 42px}
+  .welcome{padding:36px 0 27px}
+  .welcome h1{font-size:clamp(38px,10vw,52px)}
+  .welcome p,.page-heading p{font-size:14px}
+  .messages{max-height:58vh;min-height:210px;padding:20px 16px}
+  .message{max-width:100%}
+  .message-body{font-size:15px}
+  .composer{padding:13px 13px 11px}
+  .composer textarea{font-size:16px}
+  .composer-bottom{gap:9px;flex-wrap:wrap}
+  .privacy-note{font-size:11px}
+}
