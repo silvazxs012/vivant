@@ -94,7 +94,7 @@ export function registerMediaTools(
     name: 'video.generate',
     description: 'Gera vídeo MP4 por IA e salva na conversa.',
     agents: ['media', 'reasoning', 'synthesis'],
-    timeoutMs: 600000,
+    timeoutMs: 720000,
     validate: (input): input is Record<string, unknown> =>
       object(input) && exactKeys(input, ['prompt']) && validateMediaPrompt(input.prompt),
     execute: async input => {
@@ -122,7 +122,7 @@ export function registerMediaTools(
     name: 'video.edit',
     description: 'Edita vídeo anexado: corte, conversão, remoção de áudio ou velocidade.',
     agents: ['media', 'reasoning', 'synthesis'],
-    timeoutMs: 120000,
+    timeoutMs: 150000,
     validate: (input): input is Record<string, unknown> =>
       validArtifactRequest(input, ['edit']) && validateVideoEdit(input.edit),
     execute: async input => {
@@ -137,7 +137,7 @@ export function registerMediaTools(
     name: 'video.addaudio',
     description: 'Combina um vídeo e uma narração/áudio anexados, exportando um MP4 final.',
     agents: ['media', 'reasoning', 'synthesis'],
-    timeoutMs: 120000,
+    timeoutMs: 150000,
     validate: (input): input is Record<string, unknown> =>
       object(input) && exactKeys(input, ['videoArtifactId', 'audioArtifactId']) &&
       typeof input.videoArtifactId === 'string' && ARTIFACT_ID.test(input.videoArtifactId) &&
@@ -155,7 +155,7 @@ export function registerMediaTools(
     name: 'audio.edit',
     description: 'Edita áudio anexado: corte, redução de ruído, normalização, velocidade ou conversão.',
     agents: MEDIA_AGENTS,
-    timeoutMs: 120000,
+    timeoutMs: 150000,
     validate: (input): input is Record<string, unknown> =>
       validArtifactRequest(input, ['edit']) && validateAudioEdit(input.edit),
     execute: async input => {

@@ -245,6 +245,13 @@ export class WorkspaceStore {
         !content.length || content.length > 30 * 1024 * 1024) {
       throw new Error('Metadados ou tamanho do arquivo inválidos.')
     }
+    const usage = this.db.prepare(`
+      SELECT COUNT(*) AS count, COALESCE(SUM(byte_size), 0) AS bytes
+      FROM workspace_artifacts WHERE workspace_id = ?
+    `).get(workspaceId) as { count: number; bytes: number }
+    if (usage.count >= 50 || usage.bytes + content.length > 100 * 1024 * 1024) {
+      throw new Error('A conversa atingiu o limite de 50 arquivos ou 100 MB de anexos.')
+    }
     const id = randomUUID()
     const createdAt = new Date().toISOString()
     this.db.prepare(`

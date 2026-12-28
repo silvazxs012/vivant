@@ -56,3 +56,16 @@ test('workspace rejects unsafe artifact metadata and oversized content', () => {
   assert.throws(() => store.createArtifact(workspaceId, 'vazio.txt', 'text/plain', Buffer.alloc(0)))
   store.close()
 })
+
+test('workspace limits artifact count and total storage per conversation', () => {
+  const store = new WorkspaceStore(':memory:')
+  const workspaceId = store.createWorkspace('Quota de anexos')
+  for (let index = 0; index < 50; index++) {
+    store.createArtifact(workspaceId, `arquivo-${index}.txt`, 'text/plain', Buffer.from('x'))
+  }
+  assert.throws(
+    () => store.createArtifact(workspaceId, 'arquivo-extra.txt', 'text/plain', Buffer.from('x')),
+    /limite de 50 arquivos/
+  )
+  store.close()
+})
