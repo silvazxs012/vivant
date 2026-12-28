@@ -27,7 +27,7 @@ on:
       - feature/chat-workspace-history
       - feature/chatgpt-provider-activation
       - feature/multi-turn-chat-workspaces
-      - feature/vivant-capabilities-skills-platform
+      - feature/vivant-capabilities-skills-platform\n      - feature/vivant-autostart-providers
   pull_request:
     branches:
       - master
