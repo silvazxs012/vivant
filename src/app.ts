@@ -10,7 +10,7 @@ import {
 import { getWorkspaceStore } from './workspace/store.js'
 import { MemoryRetriever } from './memory/retrieval.js'
 import { getMemoryStore } from './memory/store.js'
-import { consolidateConversationMemory } from './memory/consolidation.js'
+import { consolidateConversationMemory, type MemoryConsolidationResult } from './memory/consolidation.js'
 
 export const app = new Hono()
 
@@ -237,17 +237,20 @@ app.post('/api/chat', async (c) => {
 
     // Persist only explicit, durable statements after a successful response.
     // Memory failures must never turn a completed chat into an API failure.
-    let memorySaved = false
+    let memoryResult: MemoryConsolidationResult = {
+      saved: false,
+      reason: 'not_explicit'
+    }
     try {
-      memorySaved = consolidateConversationMemory(
+      memoryResult = consolidateConversationMemory(
         memoryStore,
         body.message.trim()
-      ).saved
+      )
     } catch {
-      memorySaved = false
+      // A memory failure must not invalidate a successful agent response.
     }
 
-    return c.json({ ...result, memory: { saved: memorySaved } })
+    return c.json({ ...result, memory: memoryResult })
   } catch {
     return c.json({
       error: 'Falha durante a execução dos agentes.'
