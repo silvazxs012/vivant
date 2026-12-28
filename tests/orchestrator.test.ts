@@ -257,7 +257,7 @@ test('cada especialista recebe sua tarefa específica e o pedido original', asyn
   }
 
   const original = 'Compare opções de API e pesquise dados atuais para desenvolver uma solução.'
-  await runOrchestration([provider], original)
+  await runOrchestration(provider, original)
 
   assert.ok(messages.some(message =>
     message.includes('TAREFA ATRIBUÍDA AO AGENTE (research)') &&
