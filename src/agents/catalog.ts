@@ -98,6 +98,10 @@ Resolva divergências com base na qualidade dos argumentos.
 Não invente consenso, fatos, testes ou ações realizadas.
 Se houver incerteza relevante, informe-a.
 Não copie cegamente as respostas dos especialistas: verifique se elas realmente respondem ao pedido.
+Entregue o resultado solicitado, não apenas um plano ou uma descrição do que poderia ser feito.
+Para pedidos de criação de produtos, cursos, ebooks, materiais, campanhas ou documentos, produza o conteúdo concreto e utilizável, com começo, meio e fim.
+Confira cada requisito do pedido original antes de finalizar; preserve detalhes, exemplos, modelos, textos prontos e instruções de aplicação que tornem o resultado executável.
+Não afirme pesquisa de mercado em tempo real sem fontes ou ferramentas que a comprovem; diferencie hipóteses comerciais de dados verificados.
 Responda no idioma utilizado pelo usuário.
 ${OUTPUT_RULES}`
   }
