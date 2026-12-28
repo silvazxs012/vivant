@@ -15,6 +15,12 @@ import { getImprovementStore, type ImprovementReviewStatus } from './improvement
 import { getTaskOutcomeStore } from './improvement/outcomes.js'
 import type { ImprovementMetrics } from './improvement/evaluation.js'
 import { consolidateConversationMemory, type MemoryConsolidationResult } from './memory/consolidation.js'
+import {
+  getGitHubAppStatus,
+  listGitHubAppRepositories,
+  getSelectedGitHubRepositoryIds,
+  saveGitHubRepositorySelection
+} from './github/app.js'
 
 export const app = new Hono()
 
@@ -324,6 +330,57 @@ app.post('/api/improvements/outcomes/:workspaceId/feedback', async (c) => {
     const message = error instanceof Error ? error.message : ''
     return c.json({ error: message || 'Não foi possível salvar a avaliação.' },
       message.includes('não encontrada') ? 404 : 409)
+  }
+})
+
+// GitHub App integration is read-only and protected by the same local management key.
+app.use('/api/github', memoryManagementAuth)
+app.use('/api/github/*', memoryManagementAuth)
+app.use('/api/github/*', bodyLimit({
+  maxSize: 8 * 1024,
+  onError: c => c.json({ error: 'Corpo da requisição muito grande.' }, 413)
+}))
+
+app.get('/api/github/status', async (c) => {
+  return c.json({
+    ...getGitHubAppStatus(),
+    selectedRepositoryIds: await getSelectedGitHubRepositoryIds()
+  })
+})
+
+app.get('/api/github/repositories', async (c) => {
+  try {
+    const [repositories, selectedRepositoryIds] = await Promise.all([
+      listGitHubAppRepositories(),
+      getSelectedGitHubRepositoryIds()
+    ])
+    return c.json({ repositories, selectedRepositoryIds })
+  } catch (error) {
+    return c.json({
+      error: error instanceof Error ? error.message : 'Não foi possível listar repositórios.'
+    }, 503)
+  }
+})
+
+app.post('/api/github/repositories/selection', async (c) => {
+  let body: Record<string, unknown>
+  try { body = await c.req.json() } catch {
+    return c.json({ error: 'JSON inválido.' }, 400)
+  }
+  if (!body || typeof body !== 'object' || Array.isArray(body) ||
+      !Array.isArray(body.repositoryIds)) {
+    return c.json({ error: 'Informe repositoryIds como uma lista.' }, 400)
+  }
+  try {
+    await saveGitHubRepositorySelection(body.repositoryIds as number[])
+    return c.json({
+      saved: true,
+      selectedRepositoryIds: await getSelectedGitHubRepositoryIds()
+    })
+  } catch (error) {
+    return c.json({
+      error: error instanceof Error ? error.message : 'Não foi possível salvar a seleção.'
+    }, 400)
   }
 })
 
