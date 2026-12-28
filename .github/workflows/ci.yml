@@ -6,12 +6,12 @@ on:
       - master
       - audit/security-and-consistency
       - audit/functional-validation
-      - audit/functional-validation
       - feature/automatic-memory
   pull_request:
     branches:
       - master
       - audit/security-and-consistency
+      - audit/functional-validation
 
 permissions:
   contents: read
