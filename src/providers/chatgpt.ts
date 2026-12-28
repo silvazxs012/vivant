@@ -23,10 +23,20 @@ async function getCredentials() {
 export async function unlockChatGPTProvider(password: string): Promise<void> {
   const encrypted = await readEncryptedCredentials()
   const credentials = decryptCredentials(encrypted, password)
+  if (!credentials.scopes.includes('chatgpt.tokens.use.direct')) {
+    throw new Error('A conta não concedeu a permissão de uso do plano ChatGPT.')
+  }
+  if (!credentials.client_id || !credentials.subject || !credentials.refresh_token) {
+    throw new Error('O arquivo de credenciais não contém uma conexão válida.')
+  }
   unlocked = { password, credentials }
 }
 
-async function refreshIfNeeded(current: Awaited<ReturnType<typeof getCredentials>>) {
+export function isChatGPTUnlocked(): boolean {
+  return unlocked !== null
+}
+
+async function refreshIfNeeded(current: Awaited<ReturnType<typeof getCredentials>>, signal?: AbortSignal) {
   if (current.credentials.expires_at > Date.now() + 60_000) return
 
   const response = await fetch('https://auth.openai.com/api/accounts/oauth/token', {
@@ -37,7 +47,8 @@ async function refreshIfNeeded(current: Awaited<ReturnType<typeof getCredentials
       client_id: current.credentials.client_id,
       refresh_token: current.credentials.refresh_token,
       resource: 'https://api.openai.com/v1'
-    })
+    }),
+    signal
   })
 
   const data = await response.json() as Record<string, any>
@@ -58,7 +69,7 @@ async function refreshIfNeeded(current: Awaited<ReturnType<typeof getCredentials
 let cachedAutoModel: { model: string; expiresAt: number } | null = null
 let modelSelectionPromise: Promise<string> | null = null
 
-async function selectModel(headers: Record<string, string>, configured: string) {
+async function selectModel(headers: Record<string, string>, configured: string, signal?: AbortSignal) {
   if (configured !== 'auto') return configured
 
   if (cachedAutoModel && cachedAutoModel.expiresAt > Date.now()) {
@@ -68,7 +79,7 @@ async function selectModel(headers: Record<string, string>, configured: string) 
   if (modelSelectionPromise) return modelSelectionPromise
 
   modelSelectionPromise = (async () => {
-  const response = await fetch('https://api.openai.com/v1/models', { headers })
+  const response = await fetch('https://api.openai.com/v1/models', { headers, signal })
   const raw = await response.text()
   if (!response.ok) {
     throw new Error(`Falha ao listar modelos: HTTP ${response.status} ${raw.slice(0, 500)}`)
@@ -105,14 +116,14 @@ export class ChatGPTProvider implements AIProvider {
 
   async generate(options: GenerateOptions): Promise<GenerateResult> {
     const current = await getCredentials()
-    await refreshIfNeeded(current)
+    await refreshIfNeeded(current, options.signal)
 
     const headers = {
       Authorization: `Bearer ${current.credentials.access_token}`,
       'Content-Type': 'application/json'
     }
 
-    const selectedModel = await selectModel(headers, this.model)
+    const selectedModel = await selectModel(headers, this.model, options.signal)
     const body: Record<string, unknown> = {
       model: selectedModel,
       input: [{ role: 'user', content: [{ type: 'input_text', text: options.message }] }],
@@ -126,7 +137,8 @@ export class ChatGPTProvider implements AIProvider {
     const response = await fetch('https://api.openai.com/v1/responses', {
       method: 'POST',
       headers,
-      body: JSON.stringify(body)
+      body: JSON.stringify(body),
+      signal: options.signal
     })
 
     if (!response.ok) {
