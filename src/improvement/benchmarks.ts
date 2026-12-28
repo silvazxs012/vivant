@@ -111,14 +111,33 @@ export async function runBenchmarks(
     const controller = new AbortController()
     const abort = () => controller.abort()
     options.signal?.addEventListener('abort', abort, { once: true })
-    const timer = setTimeout(abort, timeoutMs)
     const start = Date.now()
+    let timer: ReturnType<typeof setTimeout> | undefined
+    let externalAbort: (() => void) | undefined
+    const timeout = new Promise<never>((_, reject) => {
+      timer = setTimeout(() => {
+        controller.abort()
+        reject(new Error(`Benchmark excedeu o timeout de ${timeoutMs} ms.`))
+      }, timeoutMs)
+    })
+    const cancelled = new Promise<never>((_, reject) => {
+      externalAbort = () => {
+        controller.abort()
+        reject(new Error('Benchmark cancelado.'))
+      }
+      options.signal?.addEventListener('abort', externalAbort, { once: true })
+    })
     try {
-      const answer = await generate(testCase.prompt, controller.signal)
+      const answer = await Promise.race([
+        generate(testCase.prompt, controller.signal),
+        timeout,
+        cancelled
+      ])
+      if (controller.signal.aborted) throw new Error('Benchmark cancelado ou expirado.')
       results.push(scoreBenchmarkAnswer(testCase, answer, Date.now() - start))
     } finally {
-      clearTimeout(timer)
-      options.signal?.removeEventListener('abort', abort)
+      if (timer) clearTimeout(timer)
+      if (externalAbort) options.signal?.removeEventListener('abort', externalAbort)
     }
   }
 
