@@ -89,3 +89,35 @@ test('records separate feedback outcomes for multiple turns in one workspace', (
     store.close()
   }
 })
+
+
+test('aprende a priorizar provedores com feedback explícito e amostra mínima', () => {
+  const store = new TaskOutcomeStore(':memory:')
+  try {
+    for (let index = 0; index < 5; index++) {
+      const good = store.recordCompletedRun({
+        workspaceId: 'good-' + index,
+        taskType: 'research',
+        provider: 'openrouter',
+        model: 'model-good',
+        executions: 1,
+        durationMs: 900 - index * 10
+      })
+      store.rate(good.id, 5)
+      const poor = store.recordCompletedRun({
+        workspaceId: 'poor-' + index,
+        taskType: 'research',
+        provider: 'groq',
+        model: 'model-poor',
+        executions: 1,
+        durationMs: 300
+      })
+      store.rate(poor.id, 1)
+    }
+    assert.deepEqual(store.recommendProviders('research'), ['openrouter'])
+    assert.deepEqual(store.recommendProviders('programming'), [])
+    assert.deepEqual(store.recommendProviders('research', 6), [])
+  } finally {
+    store.close()
+  }
+})
