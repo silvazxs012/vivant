@@ -25,6 +25,8 @@
         <button class="nav-item" data-view="agents"><span class="nav-icon" aria-hidden="true">◈</span> Agentes</button>
         <button class="nav-item" data-view="memory"><span class="nav-icon" aria-hidden="true">⌘</span> Memória</button>
         <button class="nav-item" data-view="reviews"><span class="nav-icon" aria-hidden="true">◇</span> Revisões <span class="nav-count" id="review-count"></span></button>
+        <button class="nav-item" data-view="media"><span class="nav-icon" aria-hidden="true">▧</span> Mídia</button>
+        <button class="nav-item" data-view="github"><span class="nav-icon" aria-hidden="true">⌘</span> GitHub</button>
       </nav>
       <div class="sidebar-bottom">
         <div class="provider-mini"><span class="provider-indicator" id="provider-indicator"></span><div><strong id="provider-label">Verificando provedores</strong><small id="provider-detail">Conectando à API</small></div></div>
@@ -74,6 +76,54 @@
         <div class="page-heading"><div class="eyebrow">CONTROLE DE QUALIDADE</div><h1 id="reviews-title">Revisões</h1><p>Possíveis conflitos ou atualizações ambíguas aguardando sua decisão.</p></div>
         <div class="review-banner"><span>◇</span><div><strong>Você mantém a decisão final.</strong><small>Nenhuma sugestão pendente altera a memória sem sua aprovação.</small></div></div>
         <div class="review-list" id="review-list"><div class="loading-card">Carregando revisões...</div></div>
+      </section>
+      <section class="view media-view" id="view-media" aria-labelledby="media-title">
+        <div class="page-heading"><div class="eyebrow">CRIAÇÃO E ANÁLISE MULTIMODAL</div><h1 id="media-title">Mídia</h1><p>Crie imagens e peça análises de imagens ou vídeos com provedores externos.</p></div>
+        <div class="media-grid">
+          <section class="media-card">
+            <h2>Gerar imagem</h2>
+            <p>OpenAI Images API · requer OPENAI_API_KEY</p>
+            <form id="media-image-form">
+              <label for="media-image-prompt">Descreva a imagem</label>
+              <textarea id="media-image-prompt" rows="4" maxlength="4000" required placeholder="Descreva o que deseja criar..."></textarea>
+              <button class="primary-button" type="submit" id="media-image-submit">Gerar imagem</button>
+            </form>
+            <div class="media-result" id="media-image-result" aria-live="polite"></div>
+          </section>
+          <section class="media-card">
+            <h2>Analisar imagem</h2>
+            <p>Gemini API · JPEG, PNG ou WebP · até 10 MB</p>
+            <form id="media-image-analysis-form">
+              <label for="media-image-file">Arquivo de imagem</label>
+              <input id="media-image-file" name="file" type="file" accept="image/jpeg,image/png,image/webp" required>
+              <label for="media-image-question">O que deseja saber?</label>
+              <textarea id="media-image-question" name="prompt" rows="3" maxlength="4000" required placeholder="Descreva ou pergunte sobre a imagem..."></textarea>
+              <button class="primary-button" type="submit">Analisar imagem</button>
+            </form>
+            <div class="media-result" id="media-image-analysis-result" aria-live="polite"></div>
+          </section>
+          <section class="media-card">
+            <h2>Analisar vídeo</h2>
+            <p>Gemini API · MP4, MPEG, MOV ou WebM · até 18 MB</p>
+            <form id="media-video-form">
+              <label for="media-video-file">Arquivo de vídeo</label>
+              <input id="media-video-file" name="file" type="file" accept="video/mp4,video/mpeg,video/quicktime,video/webm" required>
+              <label for="media-video-question">O que deseja analisar?</label>
+              <textarea id="media-video-question" name="prompt" rows="3" maxlength="4000" required placeholder="Faça uma pergunta sobre o vídeo..."></textarea>
+              <button class="primary-button" type="submit">Analisar vídeo</button>
+            </form>
+            <div class="media-result" id="media-video-result" aria-live="polite"></div>
+          </section>
+        </div>
+        <p class="section-footnote">Arquivos são enviados ao provedor externo e não ficam salvos pela VIVANT. A análise pode consumir cota ou gerar cobrança. Não envie mídia privada sem autorização.</p>
+      </section>
+      <section class="view" id="view-github" aria-labelledby="github-title">
+        <div class="page-heading"><div class="eyebrow">REPOSITÓRIOS CONECTADOS</div><h1 id="github-title">GitHub</h1><p>Selecione quais repositórios instalados pela GitHub App a VIVANT poderá consultar.</p></div>
+        <div class="review-banner"><span>◇</span><div><strong>Acesso somente de leitura.</strong><small>A VIVANT não pode escrever arquivos, criar commits ou mesclar PRs nesta integração.</small></div></div>
+        <div class="toolbar"><span class="list-meta" id="github-status">Verificando configuração…</span><button class="outline-button" id="github-refresh" type="button">Atualizar ↻</button></div>
+        <div class="github-repositories" id="github-repositories"><div class="loading-card">Carregando repositórios…</div></div>
+        <div class="dialog-actions"><button class="primary-button" id="github-save" type="button">Salvar seleção</button></div>
+        <p class="section-footnote">Para conectar, crie e instale uma GitHub App com Contents: Read-only e Metadata: Read-only. Configure GITHUB_APP_ID, GITHUB_APP_INSTALLATION_ID e GITHUB_APP_PRIVATE_KEY no ambiente local.</p>
       </section>
     </main>
   </div>

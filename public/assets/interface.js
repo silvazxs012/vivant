@@ -1,7 +1,7 @@
 const $=selector=>document.querySelector(selector);
 const $$=selector=>[...document.querySelectorAll(selector)];
 const apiKey=()=>sessionStorage.getItem('vivant_api_key')||'';
-let toastTimer, searchTimer, memoryRequest=0;
+let toastTimer, searchTimer, memoryRequest=0, githubRepositories=[];
 
 function notify(message){
   const el=$('#toast');el.textContent=message;el.classList.add('show');
@@ -9,7 +9,7 @@ function notify(message){
 }
 async function api(path,options={}){
   const headers={...(options.headers||{})};
-  if(options.body!==undefined)headers['Content-Type']='application/json';
+  if(options.body!==undefined&&!(typeof FormData!=='undefined'&&options.body instanceof FormData))headers['Content-Type']='application/json';
   if(apiKey())headers.Authorization='Bearer '+apiKey();
   let response;
   try{response=await fetch(path,{...options,headers});}
@@ -93,7 +93,7 @@ function renderMarkdown(container,source){
 }
 
 function switchView(name){
-  const labels={chat:'Conversar',agents:'Agentes',memory:'Memória',reviews:'Revisões'};
+  const labels={chat:'Conversar',agents:'Agentes',memory:'Memória',reviews:'Revisões',media:'Mídia',github:'GitHub'};
   if(!labels[name])return;
   $$('.view').forEach(view=>view.classList.toggle('active',view.id==='view-'+name));
   $$('.nav-item').forEach(button=>{
@@ -101,7 +101,7 @@ function switchView(name){
     if(active)button.setAttribute('aria-current','page');else button.removeAttribute('aria-current');
   });
   $('#crumb-current').textContent=labels[name];closeMobileMenu();
-  if(name==='agents')loadAgents();if(name==='memory')loadMemories($('#memory-search').value.trim());if(name==='reviews')loadReviews();
+  if(name==='agents')loadAgents();if(name==='memory')loadMemories($('#memory-search').value.trim());if(name==='reviews')loadReviews();if(name==='github')loadGitHubRepositories();
 }
 function closeMobileMenu(){
   $('#sidebar').classList.remove('open');$('#mobile-scrim').classList.remove('show');
@@ -212,6 +212,77 @@ $('#chat-form').addEventListener('submit',async event=>{
     $('#chat-state').textContent='Não foi possível concluir';
   }finally{$('#send-button').disabled=false;input.focus();}
 });
+async function loadGitHubRepositories(){
+  const list=$('#github-repositories'),status=$('#github-status');
+  list.replaceChildren();const loading=document.createElement('div');loading.className='loading-card';loading.textContent='Consultando GitHub…';list.append(loading);
+  try{
+    const state=await api('/api/github/status');
+    if(!state.configured){status.textContent='GitHub App não configurada no servidor.';setEmpty(list,'Configure a GitHub App','Preencha as três variáveis locais indicadas abaixo.');return;}
+    const data=await api('/api/github/repositories');
+    githubRepositories=Array.isArray(data.repositories)?data.repositories:[];
+    const selected=new Set(Array.isArray(data.selectedRepositoryIds)?data.selectedRepositoryIds:[]);
+    list.replaceChildren();
+    status.textContent=githubRepositories.length+' repositório(s) disponíveis · '+selected.size+' selecionado(s)';
+    if(!githubRepositories.length){setEmpty(list,'Nenhum repositório disponível','Confira a instalação e as permissões da GitHub App.');return;}
+    githubRepositories.forEach(repository=>{
+      const label=document.createElement('label');label.className='github-repository';
+      const checkbox=document.createElement('input');checkbox.type='checkbox';checkbox.value=String(repository.id);checkbox.checked=selected.has(repository.id);
+      const details=document.createElement('span');details.className='github-repository-details';
+      const name=document.createElement('strong');name.textContent=repository.fullName;
+      const meta=document.createElement('small');meta.textContent=(repository.private?'Privado':'Público')+' · branch '+repository.defaultBranch;
+      details.append(name,meta);label.append(checkbox,details);list.append(label);
+    });
+  }catch(error){status.textContent=error.message;setEmpty(list,'Não foi possível carregar repositórios','Verifique a configuração local e a chave da VIVANT.');}
+}
+$('#github-refresh').addEventListener('click',loadGitHubRepositories);
+$('#github-save').addEventListener('click',async()=>{
+  const ids=$('#github-repositories input[type="checkbox"]:checked').map(input=>Number(input.value));
+  const button=$('#github-save');button.disabled=true;
+  try{
+    const result=await api('/api/github/repositories/selection',{method:'POST',body:JSON.stringify({repositoryIds:ids})});
+    notify('Seleção de repositórios salva.');$('#github-status').textContent=result.selectedRepositoryIds.length+' repositório(s) selecionado(s).';
+  }catch(error){notify(error.message);}finally{button.disabled=false;}
+});
+function showMediaText(target,text){
+  target.replaceChildren();
+  const output=document.createElement('div');output.className='markdown-content';
+  renderMarkdown(output,text);target.append(output);
+}
+async function submitMediaAnalysis(event,endpoint,resultId){
+  event.preventDefault();
+  const form=event.currentTarget,button=form.querySelector('button[type="submit"]');
+  const target=$('#'+resultId);
+  button.disabled=true;button.textContent='Analisando…';
+  target.textContent='Enviando mídia ao provedor…';
+  try{
+    const result=await api(endpoint,{method:'POST',body:new FormData(form)});
+    showMediaText(target,result.text||'O provedor não retornou texto.');
+  }catch(error){target.textContent=error.message;}
+  finally{button.disabled=false;button.textContent=endpoint.endsWith('/video')?'Analisar vídeo':'Analisar imagem';}
+}
+$('#media-image-form').addEventListener('submit',async event=>{
+  event.preventDefault();
+  const button=$('#media-image-submit'),target=$('#media-image-result');
+  button.disabled=true;button.textContent='Gerando…';target.textContent='Gerando imagem…';
+  try{
+    const result=await api('/api/media/images/generate',{
+      method:'POST',
+      body:JSON.stringify({prompt:$('#media-image-prompt').value})
+    });
+    if(!result.image?.base64||!result.image?.mimeType)throw new Error('Imagem inválida recebida do provedor.');
+    target.replaceChildren();
+    const image=document.createElement('img');image.className='generated-image';
+    image.alt='Imagem gerada pela VIVANT';
+    image.src='data:'+result.image.mimeType+';base64,'+result.image.base64;
+    const link=document.createElement('a');link.href=image.src;link.download='vivant-image.png';link.textContent='Salvar imagem';
+    target.append(image,link);
+  }catch(error){target.textContent=error.message;}
+  finally{button.disabled=false;button.textContent='Gerar imagem';}
+});
+$('#media-image-analysis-form').addEventListener('submit',event=>
+  submitMediaAnalysis(event,'/api/media/analyze/image','media-image-analysis-result'));
+$('#media-video-form').addEventListener('submit',event=>
+  submitMediaAnalysis(event,'/api/media/analyze/video','media-video-result'));
 $('#chat-input').addEventListener('keydown',event=>{
   if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();$('#chat-form').requestSubmit();}
 });

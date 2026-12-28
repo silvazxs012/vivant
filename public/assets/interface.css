@@ -248,3 +248,30 @@ html,body{background:#08090b}body{background:#08090b;color:var(--sand)}
   #view-chat .composer textarea{min-height:42px;max-height:120px}
   #view-chat .privacy-note{font-size:8px}
 }
+
+
+/* Multimodal workspace */
+.media-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.media-card{min-width:0;border:1px solid var(--line);background:linear-gradient(145deg,#25262b,#202126);border-radius:12px;padding:20px}
+.media-card h2{font:600 16px Manrope,sans-serif;margin:0 0 7px}
+.media-card>p{font-size:10px;color:var(--muted);margin:0 0 17px}
+.media-card label{display:block;font-size:10px;color:#c4c1bb;margin:14px 0 7px}
+.media-card textarea,.media-card input[type=file]{width:100%;background:#191a1e;border:1px solid var(--line);border-radius:8px;color:var(--sand);padding:11px;font-size:11px;line-height:1.6}
+.media-card textarea{resize:vertical;min-height:74px}
+.media-card input[type=file]{font-size:10px}
+.media-card button{margin-top:12px}
+.media-result{margin-top:14px;font-size:11px;line-height:1.7;color:var(--muted);overflow-wrap:anywhere}
+.media-result:empty{display:none}
+.generated-image{display:block;width:100%;height:auto;border-radius:9px;border:1px solid var(--line);margin-bottom:10px}
+.media-result a{display:inline-block;color:var(--coral-light);font-size:11px;text-decoration:none;padding:6px 0}
+@media(max-width:760px){.media-grid{grid-template-columns:1fr}.media-card{padding:16px}}
+
+
+/* GitHub App repository selector */
+.github-repositories{display:grid;gap:8px}
+.github-repository{display:flex;align-items:center;gap:12px;padding:13px 15px;border:1px solid var(--line);border-radius:9px;background:#ffffff04;cursor:pointer}
+.github-repository:hover{border-color:#548d87;background:#287c7809}
+.github-repository input{accent-color:var(--coral-light);width:16px;height:16px;flex:0 0 auto}
+.github-repository-details{display:grid;gap:4px;min-width:0}
+.github-repository-details strong{font-size:12px;font-weight:600;overflow-wrap:anywhere}
+.github-repository-details small{font-size:10px;color:var(--muted)}
