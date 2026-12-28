@@ -179,11 +179,13 @@ export interface GitHubSkillCandidate {
 export async function discoverSelectedGitHubSkills(): Promise<GitHubSkillCandidate[]> {
   const config = normalizeConfig()
   const selectedIds = await getSelectedGitHubRepositoryIds()
-  if (!selectedIds.length) throw new Error('Selecione ao menos um repositório antes de procurar skills.')
-
   const repositories = await listGitHubAppRepositories()
-  const selected = repositories.filter(repository => selectedIds.includes(repository.id))
-  const token = await createInstallationToken(config, selectedIds)
+  // Sem seleção explícita, a descoberta consulta todos os repositórios já concedidos à instalação.
+  const selected = selectedIds.length
+    ? repositories.filter(repository => selectedIds.includes(repository.id))
+    : repositories
+  if (!selected.length) throw new Error('A GitHub App não tem repositórios acessíveis. Confira a instalação e os repositórios concedidos.')
+  const token = await createInstallationToken(config, selectedIds.length ? selectedIds : undefined)
   const candidates: GitHubSkillCandidate[] = []
 
   for (const repository of selected) {
@@ -260,7 +262,7 @@ export async function fetchSelectedGitHubSkillFiles(
   const selectedIds = await getSelectedGitHubRepositoryIds()
   const repositories = await listGitHubAppRepositories()
   const repository = repositories.find(item =>
-    item.fullName === repositoryName && selectedIds.includes(item.id)
+    item.fullName === repositoryName && (!selectedIds.length || selectedIds.includes(item.id))
   )
   if (!repository) throw new Error('O repositório não está na seleção autorizada.')
 
