@@ -26,7 +26,7 @@ import {
 import { skillManager } from './skills/manager.js'
 import { extractSkillArchive } from './skills/archive.js'
 import { discoverPublicSkills, validateSkillSearchQuery } from './skills/discovery.js'
-import { analyzeMedia, generateImage } from './media/service.js'
+import { analyzeMedia, generateImage, editImage } from './media/service.js'
 import { runBenchmarks } from './improvement/benchmarks.js'
 import { getBenchmarkStore } from './improvement/benchmark-store.js'
 import { getCapabilityCatalog } from './capabilities/catalog.js'
@@ -618,6 +618,10 @@ app.post('/api/github/repositories/selection', async (c) => {
 // Multimodal actions require local management auth and explicit provider credentials.
 app.use('/api/media', memoryManagementAuth)
 app.use('/api/media/*', memoryManagementAuth)
+app.use('/api/media/images/edit', bodyLimit({
+  maxSize: 11 * 1024 * 1024,
+  onError: c => c.json({ error: 'Arquivo de edição excede o limite de envio.' }, 413)
+}))
 app.use('/api/media/images/generate', bodyLimit({
   maxSize: 16 * 1024,
   onError: c => c.json({ error: 'Pedido de geração muito grande.' }, 413)
@@ -638,6 +642,26 @@ app.post('/api/media/images/generate', async (c) => {
   } catch (error) {
     return c.json({
       error: error instanceof Error ? error.message : 'Não foi possível gerar a imagem.'
+    }, 400)
+  }
+})
+
+app.post('/api/media/images/edit', async (c) => {
+  let body: Record<string, string | File>
+  try { body = await c.req.parseBody() as Record<string, string | File> } catch {
+    return c.json({ error: 'Formulário de edição inválido.' }, 400)
+  }
+  const file = body.file
+  const prompt = body.prompt
+  if (!(file instanceof File) || typeof prompt !== 'string') {
+    return c.json({ error: 'Envie uma imagem e descreva a edição.' }, 400)
+  }
+  try {
+    const result = await editImage(file, prompt)
+    return c.json({ image: result })
+  } catch (error) {
+    return c.json({
+      error: error instanceof Error ? error.message : 'Não foi possível editar a imagem.'
     }, 400)
   }
 })
