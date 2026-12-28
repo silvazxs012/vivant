@@ -1,0 +1,169 @@
+import { SignJWT, importPKCS8 } from 'jose'
+import { mkdir, readFile, rename, writeFile, chmod } from 'node:fs/promises'
+import { dirname, join } from 'node:path'
+
+const SELECTION_FILE = join(process.cwd(), 'data', 'github-app-selection.json')
+const API = 'https://api.github.com'
+
+export interface GitHubAppConfig {
+  appId: string
+  installationId: string
+  privateKey: string
+}
+
+export interface GitHubRepository {
+  id: number
+  fullName: string
+  private: boolean
+  defaultBranch: string
+  url: string
+}
+
+function normalizeConfig(env: NodeJS.ProcessEnv = process.env): GitHubAppConfig {
+  const appId = env.GITHUB_APP_ID?.trim() || ''
+  const installationId = env.GITHUB_APP_INSTALLATION_ID?.trim() || ''
+  const privateKey = (env.GITHUB_APP_PRIVATE_KEY || '').replace(/\\n/g, '\n').trim()
+  if (!/^\d+$/.test(appId) || !/^\d+$/.test(installationId) ||
+      !privateKey.includes('BEGIN PRIVATE KEY')) {
+    throw new Error('Configure GITHUB_APP_ID, GITHUB_APP_INSTALLATION_ID e GITHUB_APP_PRIVATE_KEY.')
+  }
+  return { appId, installationId, privateKey }
+}
+
+export function isValidRepositorySelection(ids: unknown): ids is number[] {
+  return Array.isArray(ids) &&
+    ids.length > 0 &&
+    ids.length <= 100 &&
+    ids.every(id => Number.isSafeInteger(id) && id > 0) &&
+    new Set(ids).size === ids.length
+}
+
+async function createAppJwt(config: GitHubAppConfig): Promise<string> {
+  const key = await importPKCS8(config.privateKey, 'RS256')
+  const now = Math.floor(Date.now() / 1000)
+  return new SignJWT({})
+    .setProtectedHeader({ alg: 'RS256' })
+    .setIssuer(config.appId)
+    .setIssuedAt(now - 30)
+    .setExpirationTime(now + 8 * 60)
+    .sign(key)
+}
+
+async function requestJson<T>(
+  url: string,
+  token: string,
+  init: RequestInit = {}
+): Promise<T> {
+  const response = await fetch(url, {
+    ...init,
+    headers: {
+      Accept: 'application/vnd.github+json',
+      Authorization: `Bearer ${token}`,
+      'X-GitHub-Api-Version': '2022-11-28',
+      ...(init.body ? { 'Content-Type': 'application/json' } : {}),
+      ...init.headers
+    }
+  })
+  const raw = await response.text()
+  let data: unknown
+  try { data = raw ? JSON.parse(raw) : {} } catch { data = {} }
+  if (!response.ok) {
+    throw new Error(`GitHub App API retornou HTTP ${response.status}.`)
+  }
+  return data as T
+}
+
+async function createInstallationToken(
+  config: GitHubAppConfig,
+  repositoryIds?: number[]
+): Promise<string> {
+  const jwt = await createAppJwt(config)
+  const body: Record<string, unknown> = {
+    permissions: { contents: 'read', metadata: 'read' }
+  }
+  if (repositoryIds) body.repository_ids = repositoryIds
+
+  const data = await requestJson<{ token?: string }>(
+    `${API}/app/installations/${config.installationId}/access_tokens`,
+    jwt,
+    { method: 'POST', body: JSON.stringify(body) }
+  )
+  if (!data.token) throw new Error('GitHub não retornou um token de instalação.')
+  return data.token
+}
+
+export async function listGitHubAppRepositories(): Promise<GitHubRepository[]> {
+  const config = normalizeConfig()
+  const token = await createInstallationToken(config)
+  const repositories: GitHubRepository[] = []
+
+  for (let page = 1; page <= 10; page++) {
+    const data = await requestJson<{
+      repositories?: Array<{
+        id: number
+        full_name: string
+        private: boolean
+        default_branch: string
+        html_url: string
+      }>
+    }>(`${API}/installation/repositories?per_page=100&page=${page}`, token)
+
+    const items = data.repositories || []
+    repositories.push(...items.map(item => ({
+      id: item.id,
+      fullName: item.full_name,
+      private: item.private,
+      defaultBranch: item.default_branch,
+      url: item.html_url
+    })))
+    if (items.length < 100) break
+  }
+
+  return repositories
+}
+
+export async function getSelectedGitHubRepositoryIds(): Promise<number[]> {
+  try {
+    const parsed = JSON.parse(await readFile(SELECTION_FILE, 'utf8')) as unknown
+    if (!isValidRepositorySelection(parsed)) return []
+    return parsed
+  } catch {
+    return []
+  }
+}
+
+export async function saveGitHubRepositorySelection(ids: number[]): Promise<void> {
+  if (!isValidRepositorySelection(ids)) {
+    throw new Error('Selecione de 1 a 100 repositórios válidos, sem duplicatas.')
+  }
+
+  const available = await listGitHubAppRepositories()
+  const availableIds = new Set(available.map(repository => repository.id))
+  if (ids.some(id => !availableIds.has(id))) {
+    throw new Error('A seleção contém repositórios não disponíveis nesta instalação.')
+  }
+
+  await mkdir(dirname(SELECTION_FILE), { recursive: true, mode: 0o700 })
+  const temporary = `${SELECTION_FILE}.${process.pid}.tmp`
+  await writeFile(temporary, JSON.stringify(ids), { flag: 'wx', mode: 0o600 })
+  await chmod(temporary, 0o600)
+  await rename(temporary, SELECTION_FILE)
+}
+
+export async function createSelectedRepositoriesToken(): Promise<string> {
+  const ids = await getSelectedGitHubRepositoryIds()
+  if (!ids.length) throw new Error('Nenhum repositório foi selecionado.')
+  return createInstallationToken(normalizeConfig(), ids)
+}
+
+export function getGitHubAppStatus() {
+  const config = (() => {
+    try { return normalizeConfig() } catch { return null }
+  })()
+  return {
+    configured: Boolean(config),
+    installationConfigured: Boolean(config?.installationId),
+    permissions: ['contents:read', 'metadata:read'],
+    writesEnabled: false
+  }
+}
