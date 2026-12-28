@@ -54,3 +54,15 @@ test('benchmark runner propagates cancellation before the next case', async () =
     /cancelado/
   )
 })
+
+test('benchmark timeout aborts the provider signal and rejects a stuck request', async () => {
+  let aborted = false
+  await assert.rejects(
+    () => runBenchmarks('mock-model', async (_prompt, signal) => {
+      signal.addEventListener('abort', () => { aborted = true }, { once: true })
+      return new Promise<string>(() => {})
+    }, { timeoutMs: 100 }),
+    /timeout/
+  )
+  assert.equal(aborted, true)
+})
