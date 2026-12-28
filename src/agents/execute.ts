@@ -181,6 +181,8 @@ export async function executeAgent(
   agentName: string,
   systemPrompt: string
 ): Promise<AgentExecution> {
+  const responseTokenLimit = agentId === 'synthesis' ? 3200 : 1800
+
   const findings = context.previousFindings?.length
     ? `\n\nRESULTADOS ANTERIORES:\n${context.previousFindings.join('\n\n')}`
     : ''
@@ -234,7 +236,7 @@ export async function executeAgent(
     message: `${context.message}${findings}${memory}`,
     system: baseSystem,
     temperature: 0.3,
-    maxTokens: 1800
+    maxTokens: responseTokenLimit
   })
 
   let request = context.tools
@@ -306,7 +308,7 @@ export async function executeAgent(
           : `Você ainda pode executar ferramentas, respeitando o limite total de ${MAX_TOOL_CALLS}.`
       ].join('\n'),
       temperature: 0.3,
-      maxTokens: 1800
+      maxTokens: responseTokenLimit
     })
 
     request = context.tools
@@ -336,7 +338,7 @@ export async function executeAgent(
         'Use somente os resultados disponíveis.'
       ].join('\n'),
       temperature: 0.3,
-      maxTokens: 1800
+      maxTokens: responseTokenLimit
     })
 
     if (parseToolRequest(result.text)) {
