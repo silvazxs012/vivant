@@ -119,6 +119,22 @@ export function consolidateConversationMemory(
   }
 
   if (relatedMemories.length > 0) {
+    const pendingReviews = store.listReviews('pending', 200) as Array<{
+      id: string
+      content: string
+    }>
+    const pendingDuplicate = pendingReviews.find(review =>
+      normalize(review.content) === target
+    )
+    if (pendingDuplicate) {
+      return {
+        saved: false,
+        reviewRequired: true,
+        reviewId: pendingDuplicate.id,
+        reason: 'possible_conflict'
+      }
+    }
+
     const reviewId = store.createReview({
       title: candidate.title,
       content: candidate.content,
