@@ -87,3 +87,22 @@ test('skill editor API rejects invalid manifests without installing them', async
     else process.env.VIVANT_API_KEY = previous
   }
 })
+
+test('skill update API rejects malformed and unbound source data', async () => {
+  const previous = process.env.VIVANT_API_KEY
+  process.env.VIVANT_API_KEY = 'skill-update-api-test-secret-key-32'
+  try {
+    const response = await app.request('/api/skills/example-skill/update-github', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${process.env.VIVANT_API_KEY}`
+      },
+      body: JSON.stringify({ repository: 'https://github.com/example/skills', path: '' })
+    })
+    assert.equal(response.status, 404)
+  } finally {
+    if (previous === undefined) delete process.env.VIVANT_API_KEY
+    else process.env.VIVANT_API_KEY = previous
+  }
+})
