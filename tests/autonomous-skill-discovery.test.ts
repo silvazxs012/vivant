@@ -70,7 +70,7 @@ test('contextual discovery evaluates specialized tasks without asking the user t
 
 test('contextual Skill decision requires valid JSON, confidence and meaningful benefit', () => {
   assert.equal(parseContextualSkillDecision('not json'), null)
-  assert.equal(parseContextualSkillDecision('{"needSkill":true,"searchQuery":"digital product","reason":"useful","expectedBenefit":0.4,"confidence":0.99}')?.needSkill, false)
+  assert.equal(parseContextualSkillDecision('{"needSkill":true,"searchQuery":"digital product","reason":"useful","expectedBenefit":0.2,"confidence":0.99}')?.needSkill, false)
   assert.equal(parseContextualSkillDecision('{"needSkill":true,"searchQuery":"digital product","reason":"useful","expectedBenefit":0.9,"confidence":0.5}')?.needSkill, false)
   const decision = parseContextualSkillDecision('{"needSkill":true,"searchQuery":"digital product offer design copywriting","reason":"specialized process","expectedBenefit":0.88,"confidence":0.91}')
   assert.equal(decision?.needSkill, true)
@@ -80,4 +80,10 @@ test('contextual Skill decision requires valid JSON, confidence and meaningful b
 test('contextual Skill decision rejects malformed or unsafe search queries', () => {
   assert.equal(parseContextualSkillDecision('{"needSkill":true,"searchQuery":"x","reason":"x","expectedBenefit":0.9,"confidence":0.9}')?.needSkill, false)
   assert.equal(parseContextualSkillDecision('{"needSkill":true,"searchQuery":"bad\\nquery","reason":"x","expectedBenefit":0.9,"confidence":0.9}')?.needSkill, false)
+})
+
+
+test('accepts a modest but worthwhile benefit when confidence is high', () => {
+  const decision = parseContextualSkillDecision('{"needSkill":true,"searchQuery":"offer design digital product","reason":"adds a useful specialized workflow","expectedBenefit":0.4,"confidence":0.9}')
+  assert.equal(decision?.needSkill, true)
 })
