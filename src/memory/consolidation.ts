@@ -49,6 +49,15 @@ function related(a: string, b: string): boolean {
   return overlap >= 1 && overlap / smaller >= 0.3
 }
 
+function stronglyRelated(a: string, b: string): boolean {
+  const left = tokens(a)
+  const right = tokens(b)
+  const overlap = [...left].filter(token => right.has(token)).length
+  const smaller = Math.min(left.size, right.size)
+  // A single shared generic topic word is insufficient for automatic replacement.
+  return smaller <= 2 ? overlap >= 1 : overlap >= 2 && overlap / smaller >= 0.5
+}
+
 function extractCandidate(message: string): Candidate | null {
   const original = message.trim().replace(/\s+/g, ' ')
   if (!original || original.length > MAX_MEMORY_LENGTH || BLOCKED_CONTENT.test(normalize(original))) return null
@@ -94,7 +103,11 @@ export function consolidateConversationMemory(
     related(memory.content, candidate.content)
   )
 
-  if (relatedMemories.length === 1 && candidate.explicitUpdate) {
+  if (
+    relatedMemories.length === 1 &&
+    candidate.explicitUpdate &&
+    stronglyRelated(relatedMemories[0].content, candidate.content)
+  ) {
     const updated = store.update(relatedMemories[0].id, {
       title: candidate.title,
       content: candidate.content,
