@@ -20,6 +20,7 @@ on:
       - feature/skills-document-only-install
       - feature/github-app-readonly-integration
       - feature/multimodal-media-tools
+      - feature/media-workspace-ui
   pull_request:
     branches:
       - master
@@ -37,6 +38,7 @@ on:
       - feature/chatgpt-siwc-account-fix
       - feature/skills-document-only-install
       - feature/github-app-readonly-integration
+      - feature/multimodal-media-tools
 
 permissions:
   contents: read
