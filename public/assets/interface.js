@@ -650,12 +650,12 @@ $('#document-create-form').addEventListener('submit',async event=>{
       content:$('#document-content').value,
       format:$('#document-format').value
     })});
-    const document=result.document;
-    if(!document?.base64||!document?.mimeType||!document?.filename)throw new Error('Arquivo inválido recebido do servidor.');
+    const fileResult=result.document;
+    if(!fileResult?.base64||!fileResult?.mimeType||!fileResult?.filename)throw new Error('Arquivo inválido recebido do servidor.');
     target.replaceChildren();
-    const link=document.createElement('a');
-    link.href='data:'+document.mimeType+';base64,'+document.base64;
-    link.download=document.filename;link.textContent='Baixar '+document.filename;
+    const link=window.document.createElement('a');
+    link.href='data:'+fileResult.mimeType+';base64,'+fileResult.base64;
+    link.download=fileResult.filename;link.textContent='Baixar '+fileResult.filename;
     target.append(link);
   }catch(error){target.textContent=error.message;}
   finally{button.disabled=false;button.textContent='Criar arquivo';}
