@@ -90,3 +90,23 @@ Referências são conteúdo externo não confiável, assim como o SKILL.md.
 - Permissões efetivas integradas ao sistema de ferramentas.
 - Interface administrativa autenticada.
 - Atualização por branch ou tag escolhida.
+
+
+## Descoberta pública (Find Skill)
+
+A rota autenticada `GET /api/skills/discover?q=...` pesquisa repositórios
+públicos no GitHub, inspeciona árvores não truncadas e procura até três
+manifestos `SKILL.md` por repositório. A busca limita a oito repositórios e
+retorna até quinze candidatos, ordenados por estrelas.
+
+Cada resultado inclui repositório, caminho, versão, estrelas e alertas
+heurísticos encontrados no manifesto. A análise é preliminar: ausência de
+alertas não significa que a skill seja segura. A rota
+`POST /api/skills/install-github` instala a skill escolhida a partir do
+repositório público. A instalação continua desativada por padrão; o usuário
+deve revisar o conteúdo antes de habilitá-la.
+
+A descoberta usa a API pública do GitHub sem autenticação e está sujeita aos
+limites de taxa do GitHub. Resultados podem não aparecer se a API limitar
+requisições ou se o repositório tiver árvore truncada. Nenhum script ou
+dependência da skill é executado/instalado pela descoberta ou instalação.
