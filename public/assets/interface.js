@@ -511,38 +511,6 @@ async function discoverGitHubSkills(){
   finally{button.disabled=false;button.textContent='Descobrir skills';}
 }
 
-$('#skill-zip-form').addEventListener('submit',async(event)=>{
-  event.preventDefault();
-  const input=$('#skill-zip-file'),file=input.files?.[0],button=$('#skill-zip-submit');
-  if(!file){notify('Selecione um arquivo ZIP.');return;}
-  if(file.size>5*1024*1024){notify('O arquivo ZIP deve ter até 5 MB.');return;}
-  const form=new FormData();form.append('file',file);
-  button.disabled=true;button.textContent='Verificando ZIP…';
-  try{
-    const result=await api('/api/skill-archives/import',{method:'POST',body:form});
-    notify('Skill '+result.installed.name+' importada e mantida desativada.');
-    input.value='';
-    await loadInstalledSkills();
-  }catch(error){notify(error.message);}
-  finally{button.disabled=false;button.textContent='Validar e importar ZIP';}
-});
-
-$('#skill-create-form').addEventListener('submit',async(event)=>{
-  event.preventDefault();
-  const content=$('#skill-editor-content').value;
-  const button=$('#skill-create-submit');
-  if(!content.trim()){notify('Escreva o conteúdo do SKILL.md.');return;}
-  if(!confirm('Validar e instalar esta Skill? Ela ficará desativada até sua revisão e habilitação manual.'))return;
-  button.disabled=true;button.textContent='Validando…';
-  try{
-    const result=await api('/api/skills',{method:'POST',body:JSON.stringify({content})});
-    notify('Skill '+result.installed.name+' criada e mantida desativada.');
-    $('#skill-editor-content').value='';
-    await loadInstalledSkills();
-  }catch(error){notify(error.message);}
-  finally{button.disabled=false;button.textContent='Validar e criar Skill';}
-});
-
 function skillManifestField(content,key){
   const match=String(content||'').match(new RegExp('^'+key+':\\s*(.+)$','m'));
   return match?match[1].trim().replace(/^['"]|['"]$/g,''):'';
