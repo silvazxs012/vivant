@@ -17,6 +17,7 @@ function validSlug(value: unknown): value is string {
 }
 
 export function registerOrthogonalTools(registry: ToolRegistry): void {
+  if (!process.env.ORTHOGONAL_API_KEY?.trim()) return
   registry.register({
     name: 'orthogonal.api.search',
     description: 'Pesquisa semanticamente o catálogo oficial Orthogonal para encontrar APIs e endpoints. A pesquisa não executa chamadas pagas. Input: { "prompt": "o que a tarefa precisa fazer" }.',
