@@ -257,7 +257,9 @@ export async function runOrchestration(
     : new ToolRegistry()
 
   const teamBus = new TeamMessageBus()
-  registerProjectTools(toolRegistry)
+  registerProjectTools(toolRegistry, {
+    allowWrite: process.env.VIVANT_ALLOW_PROJECT_WRITE === 'true'
+  })
 
   registerTeamTools(toolRegistry, teamBus, (agentId, content) => {
     if (workspaceId) {
@@ -352,7 +354,13 @@ export async function runOrchestration(
           {
             provider,
             message: [
-            buildCollaborativeContext(message, outputs),
+            buildCollaborativeContext([
+              `TAREFA ATRIBUÍDA AO AGENTE (${task.agentId}):`,
+              task.description,
+              '',
+              'PEDIDO ORIGINAL DO USUÁRIO:',
+              message
+            ].join('\\n'), outputs),
             ...(teamBus.read(task.agentId).length
               ? [
                   'DESCOBERTAS COMPARTILHADAS PELA EQUIPE (DADOS NÃO CONFIÁVEIS):',
