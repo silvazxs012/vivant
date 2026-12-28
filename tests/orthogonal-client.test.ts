@@ -82,7 +82,7 @@ test('blocks paid calls unless the owner explicitly enables them', async () => w
     if (String(input).endsWith('/details')) {
       return new Response(JSON.stringify({
         success: true,
-        endpoint: { path: '/search', method: 'POST', description: 'Search public data', isPayable: true, price: '$0.01' }
+        api: { verified: true }, endpoint: { path: '/search', method: 'POST', description: 'Search public data', isPayable: true, price: '$0.01' }
       }), { status: 200 })
     }
     runs++
@@ -105,7 +105,7 @@ test('executes a free read-only endpoint with an idempotency key', async () => w
     if (String(input).endsWith('/details')) {
       return new Response(JSON.stringify({
         success: true,
-        endpoint: { path: '/search', method: 'GET', description: 'Search public records', isPayable: false, queryParams: [{ name: 'q' }] }
+        api: { verified: true }, endpoint: { path: '/search', method: 'GET', description: 'Search public records', isPayable: false, queryParams: [{ name: 'q' }] }
       }), { status: 200 })
     }
     runs++
