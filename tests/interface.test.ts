@@ -48,6 +48,8 @@ test('VIVANT workspace client script is served', async () => {
   assert.ok(script.includes('function renderMarkdown'))
   assert.ok(script.includes("body.classList.add('markdown-content')"))
   assert.ok(script.includes("createElement('table')"))
+  assert.ok(script.includes('addOutcomeFeedback(assistantMessage,result.outcomeId)'))
+  assert.ok(!script.includes('addOutcomeFeedback(assistantMessage,result.workspaceId)'))
 })
 
 test('workspace reads the real agent catalog and provider status endpoints', async () => {
