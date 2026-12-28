@@ -93,4 +93,10 @@ test('keeps the official weather Skill eligible when it documents that no API ke
   assert.ok(weather)
   assert.equal(weather.riskWarnings.length, 0)
   assert.ok(weather.score >= 0.48)
+
+  const portugueseResults = await discoverOrthogonalSkills('previsão do tempo', fetchMock)
+  const portugueseBest = portugueseResults.sort((a, b) => b.score - a.score)[0]
+  assert.ok(portugueseBest)
+  assert.equal(portugueseBest.name, 'weather-forecast')
+  assert.ok(portugueseBest.score >= 0.48)
 })
