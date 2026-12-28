@@ -80,23 +80,6 @@ function inspectInstructions(content: string): string[] {
   return warnings
 }
 
-async function githubJson<T>(url: string, signal: AbortSignal): Promise<T> {
-  const response = await fetch(url, {
-    headers: {
-      Accept: 'application/vnd.github+json',
-      'X-GitHub-Api-Version': '2022-11-28',
-      'User-Agent': 'VIVANT-Skill-Discovery'
-    },
-    signal
-  })
-  if (!response.ok) {
-    if (response.status === 403 || response.status === 429) {
-      throw new Error('Limite de pesquisa do GitHub atingido. Tente novamente mais tarde.')
-    }
-    throw new Error(`GitHub respondeu HTTP ${response.status} durante a descoberta.`)
-  }
-  return await response.json() as T
-}
 
 export function validateSkillSearchQuery(query: unknown): query is string {
   return typeof query === 'string' &&
@@ -149,7 +132,7 @@ export async function discoverPublicSkills(
   for (const repository of repositories) {
     const fullName = repository.full_name!
     const branch = repository.default_branch!
-    const treeUrl = `${API}/repos/${fullName}/git/trees/${encodeURIComponent(branch)}?recursive=1`
+    const treeUrl = `${API}/repos/${fullName}/git/trees/${branch}?recursive=1`
     const tree = await request<GitHubTree>(treeUrl)
     if (tree.truncated) continue
 
