@@ -90,7 +90,7 @@ export async function discoverOrthogonalSkills(
     throw new Error('Catálogo de Skills Orthogonal excede 200 KB.')
   }
 
-  const entries = [...readme.matchAll(/^\\|\\s*\\[([^\\]]+)\\]\\(skills\\/([a-z0-9-]+)\\)\\s*\\|\\s*([^|]+)\\|\\s*$/gm)]
+  const entries = [...readme.matchAll(/^\|\s*\[([^\]]+)\]\(skills\/([a-z0-9-]+)\)\s*\|\s*([^|]+)\|\s*$/gm)]
     .map(match => ({
       label: match[1].trim(),
       folder: match[2],
