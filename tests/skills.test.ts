@@ -483,6 +483,7 @@ test('creates a skill from editor content and keeps it disabled until explicit a
     const manager = new SkillManager(root)
     const created = await manager.createFromContent(`---
 name: editor-created-skill
+category: writing
 description: Skill criada pelo editor local.
 version: 1.0.0
 agents: [communication]
@@ -492,6 +493,7 @@ permissions: []
 Organize textos com clareza e preserve os fatos fornecidos.
 `)
     assert.equal(created.id, 'editor-created-skill')
+    assert.equal(created.category, 'writing')
     assert.equal(created.enabled, false)
     assert.equal(created.compatible, true)
     const listed = await manager.list()
@@ -578,6 +580,28 @@ Conteúdo.
         'install.sh': 'echo unsafe'
       }),
       /arquivos não permitidos/
+    )
+    assert.equal((await manager.list()).length, 0)
+  } finally {
+    await rm(root, { recursive: true, force: true })
+  }
+})
+
+test('rejects unknown skill categories', async () => {
+  const root = await mkdtemp(join(tmpdir(), 'vivant-skill-category-'))
+  try {
+    const manager = new SkillManager(root)
+    await assert.rejects(
+      manager.createFromContent(`---
+name: invalid-category-skill
+category: hacking
+description: Categoria não permitida.
+version: 1.0.0
+---
+
+Conteúdo.
+`),
+      /Categoria da skill inválida/
     )
     assert.equal((await manager.list()).length, 0)
   } finally {
