@@ -212,9 +212,11 @@ export async function discoverSelectedGitHubSkills(): Promise<GitHubSkillCandida
       (item.path === 'SKILL.md' || item.path.endsWith('/SKILL.md')) &&
       typeof item.sha === 'string'
     )
+    if (manifests.length > 25 || candidates.length + manifests.length > 50) {
+      throw new Error('Limite de descoberta de skills excedido; refine os repositórios selecionados.')
+    }
 
-    for (const manifest of manifests.slice(0, 25)) {
-      if (candidates.length >= 50) break
+    for (const manifest of manifests)
       const path = manifest.path!
       const encodedPath = path.split('/').map(encodeURIComponent).join('/')
       const file = await requestJson<{ content?: string; encoding?: string }>(
@@ -281,9 +283,10 @@ export async function fetchSelectedGitHubSkillFiles(
     return item.path.startsWith(prefix + 'references/') &&
       item.path.endsWith('.md') &&
       !item.path.split('/').some(part => !part || part === '.' || part === '..')
-  }).slice(0, 100)
+  })
+  if (allowed.length > 100) throw new Error('A skill contém mais de 100 arquivos documentais; instalação recusada.')
 
-  const files: Record<string, string> = {}
+  const files: Record<string, string> =
   let totalBytes = 0
   for (const item of allowed) {
     const path = item.path!
