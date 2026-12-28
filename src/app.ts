@@ -11,6 +11,8 @@ import {
 import { getWorkspaceStore } from './workspace/store.js'
 import { MemoryRetriever } from './memory/retrieval.js'
 import { getMemoryStore } from './memory/store.js'
+import { getImprovementStore, type ImprovementReviewStatus } from './improvement/store.js'
+import type { ImprovementMetrics } from './improvement/evaluation.js'
 import { consolidateConversationMemory, type MemoryConsolidationResult } from './memory/consolidation.js'
 
 export const app = new Hono()
@@ -182,6 +184,104 @@ app.delete('/api/memories/:id', (c) => {
   if (!memory || memory.scope !== 'global') return c.json({ error: 'Memória não encontrada.' }, 404)
   store.delete(memory.id)
   return c.json({ deleted: true })
+})
+
+// Improvement evaluation history and human review are protected like memory management.
+app.use('/api/improvements', memoryManagementAuth)
+app.use('/api/improvements/*', memoryManagementAuth)
+app.use('/api/improvements/*', bodyLimit({
+  maxSize: 32 * 1024,
+  onError: c => c.json({ error: 'Corpo da requisição muito grande.' }, 413)
+}))
+
+app.get('/api/improvements', (c) => {
+  const rawStatus = c.req.query('status')
+  const allowed: ImprovementReviewStatus[] = [
+    'pending_review', 'approved', 'rejected', 'not_reviewable'
+  ]
+  if (rawStatus && !allowed.includes(rawStatus as ImprovementReviewStatus)) {
+    return c.json({ error: 'Status de avaliação inválido.' }, 400)
+  }
+
+  const limit = Number(c.req.query('limit') || 50)
+  try {
+    const evaluations = getImprovementStore().list({
+      ...(rawStatus ? { status: rawStatus as ImprovementReviewStatus } : {}),
+      limit
+    })
+    return c.json({ evaluations, count: evaluations.length })
+  } catch (error) {
+    return c.json({
+      error: error instanceof Error ? error.message : 'Não foi possível listar avaliações.'
+    }, 400)
+  }
+})
+
+app.post('/api/improvements/evaluations', async (c) => {
+  let body: Record<string, unknown>
+  try { body = await c.req.json() } catch {
+    return c.json({ error: 'JSON inválido.' }, 400)
+  }
+
+  if (!body || typeof body !== 'object' || Array.isArray(body)) {
+    return c.json({ error: 'O corpo deve ser um objeto JSON.' }, 400)
+  }
+
+  const isObject = (value: unknown): value is Record<string, unknown> =>
+    Boolean(value) && typeof value === 'object' && !Array.isArray(value)
+
+  if (
+    typeof body.label !== 'string' ||
+    !isObject(body.baseline) ||
+    !isObject(body.candidate)
+  ) {
+    return c.json({
+      error: 'Informe label, baseline e candidate como objetos válidos.'
+    }, 400)
+  }
+
+  try {
+    const evaluation = getImprovementStore().createEvaluation(
+      body.label,
+      body.baseline as unknown as ImprovementMetrics,
+      body.candidate as unknown as ImprovementMetrics
+    )
+    return c.json({ evaluation }, 201)
+  } catch (error) {
+    return c.json({
+      error: error instanceof Error ? error.message : 'Não foi possível avaliar o candidato.'
+    }, 400)
+  }
+})
+
+app.post('/api/improvements/:id/review', async (c) => {
+  let body: Record<string, unknown>
+  try { body = await c.req.json() } catch {
+    return c.json({ error: 'JSON inválido.' }, 400)
+  }
+
+  if (
+    !body ||
+    typeof body !== 'object' ||
+    Array.isArray(body) ||
+    (body.action !== 'approve' && body.action !== 'reject')
+  ) {
+    return c.json({ error: 'Ação deve ser approve ou reject.' }, 400)
+  }
+
+  try {
+    const evaluation = getImprovementStore().review(
+      c.req.param('id'),
+      body.action
+    )
+    return c.json({ evaluation })
+  } catch (error) {
+    const message = error instanceof Error ? error.message : ''
+    const status = message.includes('não encontrada') ? 404 : 409
+    return c.json({
+      error: message || 'Não foi possível revisar a avaliação.'
+    }, status)
+  }
 })
 
 app.get('/api/health', (c) => {
