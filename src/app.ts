@@ -1,4 +1,5 @@
 import { Hono, type Context, type Next } from 'hono'
+import { serveStatic } from 'hono/serve-static'
 import { bodyLimit } from 'hono/body-limit'
 import { timingSafeEqual } from 'node:crypto'
 import { AGENTS } from './agents/catalog.js'
@@ -13,6 +14,10 @@ import { getMemoryStore } from './memory/store.js'
 import { consolidateConversationMemory, type MemoryConsolidationResult } from './memory/consolidation.js'
 
 export const app = new Hono()
+
+// Interface web: assets estáticos e workspace em /app.
+app.use('/public/*', serveStatic({ root: './' }))
+app.get('/app', serveStatic({ path: './public/app.html' }))
 
 // Limita o corpo antes de interpretar JSON para evitar requisições excessivas.
 app.use('/api/chat', bodyLimit({
