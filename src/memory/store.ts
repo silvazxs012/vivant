@@ -136,6 +136,7 @@ export class MemoryStore {
         kind TEXT NOT NULL,
         tags_json TEXT NOT NULL,
         conflicting_memory_id TEXT,
+        conflicting_memory_updated_at TEXT,
         reason TEXT NOT NULL,
         status TEXT NOT NULL DEFAULT 'pending',
         created_at TEXT NOT NULL,
@@ -157,6 +158,13 @@ export class MemoryStore {
           tokenize='unicode61'
         );
     `)
+
+    const reviewColumns = this.db.prepare(
+      'PRAGMA table_info(memory_reviews)'
+    ).all() as Array<{ name: string }>
+    if (!reviewColumns.some(column => column.name === 'conflicting_memory_updated_at')) {
+      this.db.exec('ALTER TABLE memory_reviews ADD COLUMN conflicting_memory_updated_at TEXT')
+    }
   }
 
   create(input: CreateMemoryInput): MemoryRecord {
@@ -455,17 +463,19 @@ export class MemoryStore {
     kind: MemoryKind
     tags: string[]
     conflictingMemoryId: string | null
+    conflictingMemoryUpdatedAt?: string | null
     reason: string
   }): string {
     const id = randomUUID()
     this.db.prepare(`
       INSERT INTO memory_reviews
         (id, title, content, kind, tags_json, conflicting_memory_id,
-         reason, status, created_at)
-      VALUES (?, ?, ?, ?, ?, ?, ?, 'pending', ?)
+         conflicting_memory_updated_at, reason, status, created_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?)
     `).run(
       id, input.title, input.content, input.kind,
       JSON.stringify(input.tags), input.conflictingMemoryId,
+      input.conflictingMemoryUpdatedAt ?? null,
       input.reason.slice(0, 200), new Date().toISOString()
     )
     return id
@@ -499,7 +509,8 @@ export class MemoryStore {
         SELECT * FROM memory_reviews WHERE id = ? AND status = 'pending'
       `).get(id) as {
         id: string; title: string; content: string; kind: MemoryKind;
-        tags_json: string; conflicting_memory_id: string | null
+        tags_json: string; conflicting_memory_id: string | null;
+        conflicting_memory_updated_at: string | null
       } | undefined
       if (!review) throw new Error('Revisão pendente não encontrada.')
 
@@ -512,6 +523,10 @@ export class MemoryStore {
           : null
 
         if (existing?.status === 'active') {
+          if (review.conflicting_memory_updated_at &&
+              existing.updated_at !== review.conflicting_memory_updated_at) {
+            throw new Error('Memória alterada desde a criação da revisão; gere uma nova revisão.')
+          }
           resultingMemoryId = existing.id
           const now = new Date().toISOString()
           this.db.prepare(`
