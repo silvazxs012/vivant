@@ -591,7 +591,7 @@ $('#media-image-form').addEventListener('submit',async event=>{
 });
 $('#media-image-edit-form').addEventListener('submit',async event=>{
   event.preventDefault();
-  const form=event.currentTarget,button=form.querySelector('button[type="submit']'),target=$('#media-image-edit-result');
+  const form=event.currentTarget,button=form.querySelector('button[type="submit"]'),target=$('#media-image-edit-result');
   const file=$('#media-image-edit-file').files?.[0];
   if(!file){notify('Selecione uma imagem para editar.');return;}
   if(file.size>10*1024*1024){notify('A imagem deve ter até 10 MB.');return;}
