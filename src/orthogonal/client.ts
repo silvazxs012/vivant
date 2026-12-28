@@ -186,7 +186,9 @@ function parseUsd(value: unknown): number | null {
   if (typeof value === 'number' && Number.isFinite(value) && value >= 0) return value
   if (typeof value !== 'string') return null
   const match = value.match(/\$\s*([0-9]+(?:\.[0-9]+)?)/)
-  return match ? Number(match[1]) : null
+  if (match) return Number(match[1])
+  const numeric = Number(value)
+  return Number.isFinite(numeric) && numeric >= 0 ? numeric : null
 }
 
 function hasSideEffectRisk(path: string, description: string): boolean {
