@@ -94,7 +94,7 @@ async function analyzeVideoWithFilesApi(
       'X-Goog-Upload-Header-Content-Type': file.type,
       'Content-Type': 'application/json'
     },
-    body: JSON.stringify({ file: { display_name: 'VIVANT-video-analysis' } }),
+    body: JSON.stringify({ file: { displayName: 'VIVANT-video-analysis' } }),
     signal: AbortSignal.timeout(60000)
   })
   if (!start.ok) throw new Error(`Falha ao iniciar upload de vídeo (HTTP ${start.status}).`)
