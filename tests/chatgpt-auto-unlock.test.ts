@@ -34,7 +34,7 @@ test('migra credenciais para chave local e permite ler sem senha a cada iniciali
     assert.equal(migrated.refresh_token, credentials.refresh_token)
     assert.equal(migrated.subject, credentials.subject)
     assert.throws(
-      () => decryptCredentials(readFileSyncForTest(credentialsFile), password)
+      () => decryptCredentials(readFileSyncForTest(credentialsFile, 'utf8'), password)
     )
 
     const keyMode = (await stat(keyFile)).mode & 0o777
