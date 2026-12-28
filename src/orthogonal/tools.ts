@@ -28,7 +28,7 @@ export function registerOrthogonalTools(registry: ToolRegistry): void {
       input.prompt.length <= 500,
     execute: async ({ prompt }, signal) => ({
       source: 'Orthogonal API catalog',
-      results: await searchOrthogonalApis(prompt as string, 8, signal)
+      results: await searchOrthogonalApis(prompt as string, 5, signal)
     })
   })
 
