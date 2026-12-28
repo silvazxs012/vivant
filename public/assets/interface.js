@@ -419,6 +419,18 @@ async function loadInstalledSkills(){
         try{await api('/api/skills/'+encodeURIComponent(skill.id)+'/'+action,{method:'POST'});notify('Estado da skill atualizado.');await loadInstalledSkills();}
         catch(error){notify(error.message);toggle.disabled=false;}
       });
+      if(skill.source?.repository){
+        const update=document.createElement('button');update.type='button';update.className='tiny-button';update.textContent='Atualizar';
+        update.addEventListener('click',async()=>{
+          if(!confirm('Buscar a versão atual da mesma origem e atualizar esta Skill? O estado ativado/desativado será preservado.'))return;
+          update.disabled=true;
+          try{
+            await api('/api/skills/'+encodeURIComponent(skill.id)+'/update-github',{method:'POST',body:JSON.stringify({repository:skill.source.repository,path:skill.source.path||''})});
+            notify('Skill atualizada com segurança.');await loadInstalledSkills();
+          }catch(error){notify(error.message);update.disabled=false;}
+        });
+        actions.append(update);
+      }
       const remove=document.createElement('button');remove.type='button';remove.className='tiny-button danger';remove.textContent='Remover';
       remove.addEventListener('click',async()=>{
         if(!confirm('Remover permanentemente esta skill instalada?'))return;
