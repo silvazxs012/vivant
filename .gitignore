@@ -56,3 +56,6 @@ te local*
 # Arquivos acidentais
 ole.error*
 te local*
+coverage/
+*.sqlite-shm
+*.sqlite-wal
