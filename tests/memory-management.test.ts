@@ -204,3 +204,27 @@ test('endpoints de gestão exigem chave forte e rejeitam credenciais inválidas'
     else process.env.VIVANT_API_KEY = previous
   }
 })
+
+
+test('acesso local do navegador dispensa chave, mas origem externa não', async () => {
+  const previousKey = process.env.VIVANT_API_KEY
+  const previousHost = process.env.HOST
+  process.env.HOST = '127.0.0.1'
+  process.env.VIVANT_API_KEY = 'z'.repeat(40)
+  try {
+    const local = await app.request('http://localhost/api/skills', {
+      headers: { 'sec-fetch-site': 'same-origin' }
+    })
+    assert.equal(local.status, 200)
+
+    const external = await app.request('http://example.com/api/skills', {
+      headers: { 'sec-fetch-site': 'same-origin' }
+    })
+    assert.equal(external.status, 401)
+  } finally {
+    if (previousKey === undefined) delete process.env.VIVANT_API_KEY
+    else process.env.VIVANT_API_KEY = previousKey
+    if (previousHost === undefined) delete process.env.HOST
+    else process.env.HOST = previousHost
+  }
+})
