@@ -111,6 +111,36 @@ test('aceitar revisão substitui a memória relacionada atomicamente e rejeitar 
   }
 })
 
+test('não aplica revisão criada sobre uma versão antiga da memória', () => {
+  const store = new MemoryStore(':memory:')
+  try {
+    const original = store.create({
+      title: 'Preferência',
+      content: 'Prefiro respostas curtas e diretas.',
+      kind: 'semantic',
+      tags: ['automatic', 'preference']
+    })
+    const reviewId = store.createReview({
+      title: 'Atualização pendente',
+      content: 'Prefiro respostas longas e diretas.',
+      kind: 'semantic',
+      tags: ['automatic', 'preference'],
+      conflictingMemoryId: original.id,
+      conflictingMemoryUpdatedAt: original.updated_at,
+      reason: 'Revisão baseada em versão anterior'
+    })
+    store.update(original.id, { content: 'Prefiro respostas curtas e objetivas.' })
+    assert.throws(
+      () => store.resolveReview(reviewId, 'accept'),
+      /alterada desde a criação/
+    )
+    assert.equal(store.get(original.id)?.content, 'Prefiro respostas curtas e objetivas.')
+    assert.equal(store.listReviews('pending').length, 1)
+  } finally {
+    store.close()
+  }
+})
+
 test('não aceita duas resoluções da mesma revisão', () => {
   const store = new MemoryStore(':memory:')
   try {
