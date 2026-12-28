@@ -745,6 +745,17 @@ export class SkillManager {
     }
   }
 
+  async getDocuments(id: string): Promise<{
+    manifest: string
+    references: string
+  }> {
+    const folder = this.skillPath(id)
+    const manifest = await readFile(join(folder, 'SKILL.md'), 'utf8')
+    parseSkill(manifest)
+    const references = await loadReferencedDocuments(folder, manifest, true)
+    return { manifest, references }
+  }
+
   async enable(id: string): Promise<void> {
     this.skillPath(id)
     const skill = (await this.list()).find(item => item.id === id)
