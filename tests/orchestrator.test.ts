@@ -269,3 +269,42 @@ test('cada especialista recebe sua tarefa específica e o pedido original', asyn
   ))
   assert.ok(messages.every(message => message.includes(original)))
 })
+
+test('fallback descarta resposta incompleta e tenta o próximo provedor', async () => {
+  const { createFallbackProvider } = await import('../src/orchestrator/index.js')
+  const attempts: string[] = []
+  const primary: AIProvider = {
+    name: 'groq',
+    model: 'primary-model',
+    async generate(): Promise<GenerateResult> {
+      attempts.push('groq')
+      return {
+        text: 'Resposta truncada',
+        provider: 'groq',
+        model: 'primary-model',
+        finishReason: 'length',
+        incomplete: true
+      }
+    }
+  }
+  const fallback: AIProvider = {
+    name: 'openrouter',
+    model: 'fallback-model',
+    async generate(): Promise<GenerateResult> {
+      attempts.push('openrouter')
+      return {
+        text: 'Resposta completa',
+        provider: 'openrouter',
+        model: 'fallback-model'
+      }
+    }
+  }
+
+  const result = await createFallbackProvider(
+    [primary, fallback], 'programming', new Set()
+  ).generate({ message: 'Teste' })
+
+  assert.deepEqual(attempts, ['groq', 'openrouter'])
+  assert.equal(result.text, 'Resposta completa')
+  assert.equal(result.provider, 'openrouter')
+})
