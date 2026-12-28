@@ -52,7 +52,7 @@ test('does not reward popularity enough to outrank a relevant Skill', () => {
 })
 
 
-import { shouldEvaluateSkillNeed, parseContextualSkillDecision } from '../src/skills/autonomous.js'
+import { shouldEvaluateSkillNeed, parseContextualSkillDecision, parseSemanticSkillRanking } from '../src/skills/autonomous.js'
 
 test('contextual discovery skips greetings and simple arithmetic', () => {
   assert.equal(shouldEvaluateSkillNeed('Quanto é 2 × 2?'), false)
@@ -87,4 +87,14 @@ test('contextual Skill decision rejects malformed or unsafe search queries', () 
 test('accepts a modest but worthwhile benefit when confidence is high', () => {
   const decision = parseContextualSkillDecision('{"needSkill":true,"searchQuery":"offer design digital product","reason":"adds a useful specialized workflow","expectedBenefit":0.4,"confidence":0.9}')
   assert.equal(decision?.needSkill, true)
+})
+
+
+test('semantic Skill ranking accepts only confident in-range candidate selections', () => {
+  const valid = parseSemanticSkillRanking('{"candidateIndex":1,"confidence":0.88,"reason":"directly matches the task workflow"}', 2)
+  assert.equal(valid?.candidateIndex, 1)
+  assert.equal(parseSemanticSkillRanking('{"candidateIndex":2,"confidence":0.99,"reason":"outside list"}', 2), null)
+  assert.equal(parseSemanticSkillRanking('{"candidateIndex":0,"confidence":0.6,"reason":"uncertain"}', 2), null)
+  assert.equal(parseSemanticSkillRanking('{"candidateIndex":-1,"confidence":0.99,"reason":"none"}', 2), null)
+  assert.equal(parseSemanticSkillRanking('not json', 2), null)
 })
