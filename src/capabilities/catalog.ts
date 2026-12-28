@@ -126,13 +126,31 @@ export function getCapabilityCatalog(
       requirements: ['Implementar geração e validação de arquivos estruturados.']
     },
     {
-      id: 'audio.process',
-      name: 'Áudio e voz',
+      id: 'audio.analyze',
+      name: 'Transcrição e análise de áudio',
       category: 'audio',
-      description: 'Transcrever, resumir, gerar voz e editar arquivos de áudio.',
+      description: 'Enviar áudio para transcrição, resumo e perguntas sobre o conteúdo.',
+      status: mediaReady ? 'available' : 'needs_configuration',
+      execution: 'external_provider',
+      requirements: mediaReady ? [] : ['Configure GEMINI_API_KEY.']
+    },
+    {
+      id: 'audio.generate',
+      name: 'Geração de voz',
+      category: 'audio',
+      description: 'Gerar narração e fala a partir de texto.',
       status: 'planned',
       execution: 'planned',
-      requirements: ['Integrar transcrição, síntese de voz e ferramentas de áudio.']
+      requirements: ['Integrar um provedor de síntese de voz.']
+    },
+    {
+      id: 'audio.edit',
+      name: 'Edição de áudio',
+      category: 'audio',
+      description: 'Remover ruído, cortar, mixar e normalizar arquivos de áudio.',
+      status: 'planned',
+      execution: 'planned',
+      requirements: ['Implementar pipeline de processamento de áudio.']
     }
   ]
 }
