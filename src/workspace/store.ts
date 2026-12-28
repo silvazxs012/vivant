@@ -245,6 +245,18 @@ export class WorkspaceStore {
     `).run(new Date().toISOString(), workspaceId)
   }
 
+  listWorkspaces(limit = 50) {
+    if (!Number.isInteger(limit) || limit < 1 || limit > 100) {
+      throw new Error('O limite deve estar entre 1 e 100.')
+    }
+    return this.db.prepare(`
+      SELECT id, original_message, status, created_at, updated_at
+      FROM workspaces
+      ORDER BY updated_at DESC
+      LIMIT ?
+    `).all(limit)
+  }
+
   getWorkspace(id: string) {
     const workspace = this.db.prepare(
       'SELECT * FROM workspaces WHERE id = ?'
