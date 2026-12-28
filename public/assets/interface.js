@@ -631,6 +631,47 @@ $('#media-audio-form').addEventListener('submit',event=>
   submitMediaAnalysis(event,'/api/media/analyze/audio','media-audio-result'));
 $('#media-video-form').addEventListener('submit',event=>
   submitMediaAnalysis(event,'/api/media/analyze/video','media-video-result'));
+function showVideoDownload(target,video,label){
+  if(!video?.base64||video.mimeType!=='video/mp4')throw new Error('O provedor não retornou um MP4 válido.');
+  target.replaceChildren();
+  const link=document.createElement('a');
+  link.href='data:video/mp4;base64,'+video.base64;
+  link.download=video.filename||'vivant-video.mp4';
+  link.textContent=label;
+  target.append(link);
+}
+$('#media-video-generate-form').addEventListener('submit',async event=>{
+  event.preventDefault();
+  const button=event.currentTarget.querySelector('button[type="submit"]');
+  const target=$('#media-video-generate-result');
+  button.disabled=true;button.textContent='Gerando…';target.textContent='Enviando solicitação ao provedor de vídeo…';
+  try{
+    const result=await api('/api/media/video/generate',{method:'POST',body:JSON.stringify({prompt:$('#media-video-generate-prompt').value.trim()})});
+    showVideoDownload(target,result.video,'Salvar vídeo gerado');
+  }catch(error){target.textContent=error.message;}
+  finally{button.disabled=false;button.textContent='Gerar vídeo';}
+});
+$('#media-video-edit-form').addEventListener('submit',async event=>{
+  event.preventDefault();
+  const form=event.currentTarget,button=form.querySelector('button[type="submit"]'),target=$('#media-video-edit-result');
+  const file=$('#media-video-edit-file').files?.[0];
+  if(!file){notify('Selecione um vídeo para editar.');return;}
+  if(file.size>18*1024*1024){notify('O vídeo deve ter até 18 MB.');return;}
+  const operation=$('#media-video-edit-operation').value;
+  const edit=operation==='trim'
+    ?{operation,startSeconds:Number($('#media-video-edit-start').value),durationSeconds:Number($('#media-video-edit-duration').value)}
+    :{operation};
+  if(operation==='trim'&&(!Number.isFinite(edit.startSeconds)||!Number.isFinite(edit.durationSeconds)||edit.startSeconds<0||edit.durationSeconds<=0||edit.startSeconds+edit.durationSeconds>600)){
+    notify('Informe um início e uma duração válidos, totalizando até 600 segundos.');return;
+  }
+  const body=new FormData();body.append('file',file);body.append('edit',JSON.stringify(edit));
+  button.disabled=true;button.textContent='Editando…';target.textContent='Processando vídeo com FFmpeg…';
+  try{
+    const result=await api('/api/media/video/edit',{method:'POST',body});
+    showVideoDownload(target,result.video,'Salvar vídeo editado');
+  }catch(error){target.textContent=error.message;}
+  finally{button.disabled=false;button.textContent='Editar vídeo';}
+});
 $('#chat-input').addEventListener('keydown',event=>{
   if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();$('#chat-form').requestSubmit();}
 });
