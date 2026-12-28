@@ -19,7 +19,8 @@ import {
   getGitHubAppStatus,
   listGitHubAppRepositories,
   getSelectedGitHubRepositoryIds,
-  saveGitHubRepositorySelection
+  saveGitHubRepositorySelection,
+  discoverSelectedGitHubSkills
 } from './github/app.js'
 import { analyzeMedia, generateImage } from './media/service.js'
 import { runBenchmarks } from './improvement/benchmarks.js'
@@ -362,6 +363,23 @@ app.get('/api/github/repositories', async (c) => {
     return c.json({
       error: error instanceof Error ? error.message : 'Não foi possível listar repositórios.'
     }, 503)
+  }
+})
+
+app.get('/api/github/skills', async (c) => {
+  try {
+    const skills = await discoverSelectedGitHubSkills()
+    return c.json({
+      skills: skills.map(skill => ({
+        ...skill,
+        reviewRequired: true,
+        enabled: false
+      }))
+    })
+  } catch (error) {
+    return c.json({
+      error: error instanceof Error ? error.message : 'Não foi possível descobrir skills.'
+    }, 400)
   }
 })
 
