@@ -255,13 +255,17 @@ export async function runOrthogonalApi(
   if (payload.success !== true) {
     throw new Error(typeof payload.error === 'string' ? payload.error : 'A chamada Orthogonal falhou.')
   }
+  const serializedData = JSON.stringify(payload.data ?? null)
+  const dataBytes = Buffer.byteLength(serializedData, 'utf8')
   return {
     success: true,
     api: input.api,
     path: input.path,
     priceCents: typeof payload.priceCents === 'number' ? payload.priceCents : null,
     requestId: typeof payload.requestId === 'string' ? payload.requestId : null,
-    data: payload.data ?? null
+    ...(dataBytes <= 6000
+      ? { data: payload.data ?? null }
+      : { truncated: true, dataPreview: serializedData.slice(0, 5000) })
   }
 }
 
