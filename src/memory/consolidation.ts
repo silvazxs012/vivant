@@ -125,6 +125,7 @@ export function consolidateConversationMemory(
       kind: candidate.kind,
       tags: candidate.tags,
       conflictingMemoryId: relatedMemories.length === 1 ? relatedMemories[0].id : null,
+      conflictingMemoryUpdatedAt: relatedMemories.length === 1 ? relatedMemories[0].updated_at : null,
       reason: relatedMemories.length > 1
         ? 'Mais de uma memória semelhante foi encontrada.'
         : candidate.explicitUpdate
