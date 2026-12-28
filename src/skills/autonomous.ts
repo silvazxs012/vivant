@@ -278,3 +278,62 @@ export function registerAutonomousSkillTool(registry: ToolRegistry): void {
     execute: async ({ query }) => findAndInstallBest(query as string)
   })
 }
+
+
+export interface ContextualSkillDecision {
+  needSkill: boolean
+  searchQuery: string
+  reason: string
+  expectedBenefit: number
+  confidence: number
+}
+
+/**
+ * Cheap local gate: avoid spending a model call or searching Skills for greetings,
+ * arithmetic and ordinary questions. Specialized creation/workflow requests are
+ * evaluated semantically by the model before any installation is attempted.
+ */
+export function shouldEvaluateSkillNeed(message: string, hasAttachments = false): boolean {
+  const text = message.trim().toLocaleLowerCase('pt-BR')
+  if (!text) return false
+  if (/^(oi|olá|ola|bom dia|boa tarde|boa noite|obrigado|obrigada|valeu|tudo bem)[!.?\s]*$/i.test(text)) return false
+  if (/^(?:quanto(?:\s+é|\s+e)?\s+)?\d+(?:[.,]\d+)?\s*[x×*+\-/÷]\s*\d+(?:[.,]\d+)?\s*[?!.]*$/i.test(text)) return false
+  if (/^(?:oi|olá|ola|bom dia|boa tarde|boa noite)[,\s]+/.test(text) && text.split(/\s+/).length < 8) return false
+  if (hasAttachments) return true
+
+  const specializedIntent = /\b(produto(?:s)?\s+(?:digital|low.?ticket)|low.?ticket|ticket\s+baixo|oferta(?:s)?|copywriting|copy\s+de\s+vendas|landing\s+page|página\s+de\s+vendas|funil\s+de\s+vendas|marketing|branding|identidade\s+visual|logotipo|logo|edição\s+de\s+vídeo|edicao\s+de\s+video|video\s+editing|cinematic|color\s+grading|motion\s+graphics|animação|animacao|animation|fotografia|photo\s+editing|pesquisa\s+de\s+mercado|market\s+research|pitch\s+deck|apresentação\s+profissional|apresentacao\s+profissional|roteiro\s+de\s+vídeo|roteiro\s+de\s+video|podcast|seo|automação\s+de\s+marketing|automacao\s+de\s+marketing|3d\s+|modelagem\s+3d|design\s+de\s+interface|ui\s+design|ux\s+design|desenvolvimento\s+de\s+jogos|game\s+development)\b/i
+  return specializedIntent.test(text)
+}
+
+/** Strictly parses the model's contextual decision; malformed output means no install. */
+export function parseContextualSkillDecision(raw: string): ContextualSkillDecision | null {
+  const cleaned = raw.trim()
+    .replace(/^\x60{3}(?:json)?\s*/i, '')
+    .replace(/\s*\x60{3}$/i, '')
+  let value: unknown
+  try { value = JSON.parse(cleaned) } catch { return null }
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return null
+  const item = value as Record<string, unknown>
+  if (typeof item.needSkill !== 'boolean' ||
+      typeof item.reason !== 'string' ||
+      typeof item.expectedBenefit !== 'number' ||
+      typeof item.confidence !== 'number' ||
+      !Number.isFinite(item.expectedBenefit) ||
+      !Number.isFinite(item.confidence) ||
+      item.expectedBenefit < 0 || item.expectedBenefit > 1 ||
+      item.confidence < 0 || item.confidence > 1) return null
+  const searchQuery = typeof item.searchQuery === 'string' ? item.searchQuery.trim() : ''
+  if (item.needSkill && (
+    searchQuery.length < 3 || searchQuery.length > 120 ||
+    /[\u0000-\u001f]/.test(searchQuery) ||
+    item.expectedBenefit < 0.58 ||
+    item.confidence < 0.72
+  )) return { needSkill: false, searchQuery: '', reason: 'Benefício ou confiança insuficiente para justificar a instalação.', expectedBenefit: item.expectedBenefit, confidence: item.confidence }
+  return {
+    needSkill: item.needSkill,
+    searchQuery: item.needSkill ? searchQuery : '',
+    reason: item.reason.slice(0, 500),
+    expectedBenefit: item.expectedBenefit,
+    confidence: item.confidence
+  }
+}
