@@ -11,7 +11,7 @@ A VIVANT combina o agente de criação multimodal, ferramentas executáveis e Sk
 - **Áudio:** FFmpeg para corte, redução de ruído, normalização, velocidade e conversão WAV.
 - **Documentos:** geração local de PDF, DOCX, PPTX e XLSX, sem provedor externo.
 
-As chaves são credenciais de API separadas. Assinatura ChatGPT/SIWC não substitui essas chaves nem cobre o uso dos provedores externos. Cada provedor pode cobrar separadamente ou consumir cota.
+As chaves são credenciais de API separadas. Assinatura ChatGPT/SIWC não substitui essas chaves nem cobre o uso dos provedores externos. Cada provedor pode cobrar separadamente ou consumir cota. As variáveis de ambiente são carregadas automaticamente na inicialização; não há ativação manual por sessão.\n\n### Conexão ChatGPT sem senha em toda inicialização\n\nQuando `CHATGPT_ENABLED=true`, a primeira inicialização após esta atualização solicita uma vez a senha local já usada para proteger a conexão. A VIVANT valida os tokens e cria `data/chatgpt.autounlock.key`, com permissão `0600`, e recriptografa as credenciais com uma chave aleatória local. Nas próximas inicializações, a conexão é desbloqueada automaticamente e os tokens continuam sendo renovados. O arquivo da chave fica no armazenamento local do usuário e não deve ser copiado, compartilhado ou enviado ao GitHub. Essa conveniência usa a proteção de permissões do sistema operacional; alguém com acesso à mesma conta/arquivos do dispositivo pode acessar a chave. Remover `data/chatgpt.autounlock.key` faz a VIVANT solicitar novamente a senha original para reconfigurar o desbloqueio automático.
 
 ## Endpoints principais
 
