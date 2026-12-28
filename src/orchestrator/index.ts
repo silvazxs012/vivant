@@ -98,6 +98,11 @@ export function orderProvidersForAgent(
     ALLOWED_PROVIDERS.has(provider.name)
   )
   const ordered: AIProvider[] = []
+  const selected = process.env.VIVANT_PROVIDER?.toLowerCase()
+  const selectedProvider = providers.find(provider => provider.name === selected)
+  if (selectedProvider && allowed.some(provider => provider.name === selectedProvider.name)) {
+    ordered.push(selectedProvider)
+  }
 
   for (const name of priorities) {
     const match = providers.find(provider => provider.name === name)
