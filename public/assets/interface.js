@@ -15,7 +15,7 @@ async function api(path,options={}){
   try{response=await fetch(path,{...options,headers});}
   catch{return Promise.reject(new Error('Não foi possível alcançar a API. Verifique se o servidor está ativo.'));}
   let data={};try{data=await response.json();}catch{}
-  if(!response.ok)throw new Error(data.error||'Falha na comunicação com a VIVANT ('+response.status+').');
+  if(!response.ok){const detail=typeof data.details==='string'&&data.details? '\\n'+data.details:'';const request=typeof data.requestId==='string'?'\\nID: '+data.requestId:'';throw new Error((data.error||'Falha na comunicação com a VIVANT ('+response.status+').')+detail+request);}
   return data;
 }
 function setEmpty(container,title,description){
@@ -193,37 +193,40 @@ function resetChat(){
   empty.append(icon,title,description);$('#messages').append(empty);$('#view-chat').classList.remove('has-messages');$('#chat-state').textContent='Pronto para começar';
 }
 async function loadWorkspaceHistory(){
-  const list=$('#history-list');list.replaceChildren();
-  const loading=document.createElement('div');loading.className='loading-card';loading.textContent='Carregando conversas…';list.append(loading);
+  const list=$('#conversation-list');if(!list)return;
+  list.replaceChildren();
+  const loading=document.createElement('div');loading.className='conversation-loading';loading.textContent='Carregando…';list.append(loading);
   try{
-    const data=await api('/api/workspaces?limit=50');
+    const data=await api('/api/workspaces?limit=100');
     const workspaces=Array.isArray(data.workspaces)?data.workspaces:[];
     list.replaceChildren();
-    if(!workspaces.length){setEmpty(list,'Nenhuma conversa salva','As tarefas concluídas aparecerão aqui.');return;}
+    if(!workspaces.length){const empty=document.createElement('div');empty.className='conversation-loading';empty.textContent='Suas conversas aparecerão aqui.';list.append(empty);return;}
     workspaces.forEach(workspace=>{
-      const button=document.createElement('button');button.type='button';button.className='history-item';
-      const title=document.createElement('strong');title.textContent=(workspace.original_message||'Conversa sem título').slice(0,140);
-      const meta=document.createElement('small');meta.textContent=(workspace.status||'')+' · '+safeDate(workspace.updated_at);
-      button.append(title,meta);button.addEventListener('click',()=>openWorkspaceHistory(workspace.id));list.append(button);
+      const button=document.createElement('button');button.type='button';button.className='conversation-item'+(workspace.id===currentWorkspaceId?' active':'');
+      button.title=workspace.original_message||'Conversa sem título';
+      const title=document.createElement('span');title.className='conversation-title';title.textContent=(workspace.original_message||'Nova conversa').replace(/\\s+/g,' ').slice(0,72);
+      const status=document.createElement('span');status.className='conversation-status';status.textContent=workspace.status==='failed'?'Falhou':workspace.status==='completed'?'Concluída':'Em andamento';
+      button.append(title,status);button.addEventListener('click',()=>openWorkspaceHistory(workspace.id));list.append(button);
     });
-  }catch(error){setEmpty(list,'Não foi possível carregar o histórico',error.message+' Confira se a VIVANT está ativa e se o acesso remoto está autenticado.');}
+  }catch(error){
+    list.replaceChildren();const empty=document.createElement('div');empty.className='conversation-loading';empty.textContent='Histórico indisponível: '+error.message;list.append(empty);
+  }
 }
 async function openWorkspaceHistory(id){
   try{
     const data=await api('/api/workspaces/'+encodeURIComponent(id));
     resetChat();
-    (Array.isArray(data.messages)?data.messages:[]).forEach(message=>{
-      const isUser=message.sender==='user';
-      addMessage(isUser?'user':'assistant',message.content||'',isUser?'VOCÊ':(message.agent_id||'VIVANT'));
-    });
+    (Array.isArray(data.messages)?data.messages:[])
+      .filter(message=>['user','agent','assistant'].includes(message.sender))
+      .forEach(message=>{
+        const isUser=message.sender==='user';
+        addMessage(isUser?'user':'assistant',message.content||'',isUser?'VOCÊ':'VIVANT',message.agent_id||'');
+      });
     currentWorkspaceId=id;
-    $('#chat-state').textContent='Histórico · '+(data.workspace?.status||'conversa salva');
-    $('#history-dialog').close();switchView('chat');
+    $('#chat-state').textContent='Conversa · '+(data.workspace?.status||'salva');
+    switchView('chat');await loadWorkspaceHistory();
   }catch(error){notify(error.message);}
 }
-$('#history-open').addEventListener('click',()=>{
-  $('#history-dialog').showModal();loadWorkspaceHistory();
-});
 $('#new-chat').addEventListener('click',()=>{
   if($('#messages').querySelector('.message')&&!confirm('Começar uma nova conversa? As mensagens desta tela serão apagadas.'))return;
   resetChat();$('#chat-input').focus();
@@ -253,7 +256,12 @@ $('#chat-form').addEventListener('submit',async event=>{
   input.value='';addMessage('user',message,'VOCÊ');
   $('#send-button').disabled=true;$('#chat-state').textContent='Agentes trabalhando…';
   try{
-    const result=await api('/api/chat',{method:'POST',body:JSON.stringify({message,...(currentWorkspaceId?{workspaceId:currentWorkspaceId}:{})})});
+    if(!currentWorkspaceId){
+      const created=await api('/api/workspaces',{method:'POST',body:JSON.stringify({message})});
+      currentWorkspaceId=created.workspaceId;
+      await loadWorkspaceHistory();
+    }
+    const result=await api('/api/chat',{method:'POST',body:JSON.stringify({message,workspaceId:currentWorkspaceId})});
     currentWorkspaceId=result.workspaceId||currentWorkspaceId;
     const responseText=typeof result.text==='string'&&result.text.trim()?result.text:'A execução terminou sem texto de resposta.';
     const meta=[result.provider,result.model].filter(Boolean).join(' · ');
@@ -265,7 +273,7 @@ $('#chat-form').addEventListener('submit',async event=>{
   }catch(error){
     addMessage('assistant',error.message,'AVISO');
     $('#chat-state').textContent='Não foi possível concluir';
-  }finally{$('#send-button').disabled=false;input.focus();}
+  }finally{$('#send-button').disabled=false;input.focus();await loadWorkspaceHistory();}
 });
 async function loadImprovementBenchmarks(){
   const list=$('#benchmark-list'),status=$('#benchmark-status'),select=$('#benchmark-provider');
@@ -849,4 +857,4 @@ async function resolveReview(id,action){
     notify('Revisão processada.');await loadReviews();
   }catch(error){notify(error.message);}
 }
-loadHealth();loadProviders();
+loadHealth();loadProviders();loadWorkspaceHistory();
