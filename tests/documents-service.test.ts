@@ -52,7 +52,7 @@ test('creates a multi-slide PPTX package with slide relationships', () => {
 })
 
 test('creates an XLSX worksheet from tab-separated rows', () => {
-  const result = createDocument('Dados', 'Nome\tValor\nItem A\t10', 'xlsx')
+  const result = createDocument('Dados/relatorio', 'Nome\tValor\nItem A\t10', 'xlsx')
   const bytes = Buffer.from(result.base64, 'base64')
   const sheet = zipEntry(bytes, 'xl/worksheets/sheet1.xml')
   assert.ok(sheet.includes('Item A'))
