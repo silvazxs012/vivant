@@ -320,7 +320,7 @@ app.get('/api/improvements/outcomes', (c) => {
   }
 })
 
-app.post('/api/improvements/outcomes/:workspaceId/feedback', async (c) => {
+app.post('/api/improvements/outcomes/:outcomeId/feedback', async (c) => {
   let body: Record<string, unknown>
   try { body = await c.req.json() } catch {
     return c.json({ error: 'JSON inválido.' }, 400)
@@ -716,9 +716,10 @@ app.post('/api/chat', async (c) => {
       // A memory failure must not invalidate a successful agent response.
     }
 
+    let outcomeId: string | null = null
     if (result.workspaceId) {
       try {
-        getTaskOutcomeStore().recordCompletedRun({
+        const outcome = getTaskOutcomeStore().recordCompletedRun({
           workspaceId: result.workspaceId,
           taskType: result.taskType,
           provider: result.provider || 'unknown',
@@ -726,12 +727,13 @@ app.post('/api/chat', async (c) => {
           executions: result.executions,
           durationMs: Date.now() - startedAt
         })
+        outcomeId = outcome.id
       } catch {
         // Telemetry must never turn a successful user response into a failure.
       }
     }
 
-    return c.json({ ...result, memory: memoryResult })
+    return c.json({ ...result, memory: memoryResult, outcomeId })
   } catch {
     return c.json({
       error: 'Falha durante a execução dos agentes.'
