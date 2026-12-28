@@ -3,62 +3,62 @@ name: CI # Includes memory review concurrency regression
 on:
   push:
     branches:
-      - master
-      - audit/security-and-consistency
       - audit/functional-validation
-      - feature/automatic-memory
-      - feature/memory-management
-      - feature/interface
+      - audit/security-and-consistency
       - feature/apple-inspired-interface
-      - feature/compact-black-interface
-      - feature/continuous-improvement-foundation
-      - feature/improvement-review-store
-      - feature/task-outcome-telemetry
+      - feature/automatic-memory
       - feature/benchmark-harness
-      - feature/full-height-chat-workspace
-      - feature/chatgpt-siwc-account-fix
-      - feature/skills-document-only-install
-      - feature/github-app-readonly-integration
-      - feature/multimodal-media-tools
-      - feature/media-workspace-ui
-      - feature/live-benchmark-evaluation
-      - feature/github-skill-discovery
-      - feature/private-skill-installation-review
       - feature/chat-workspace-history
       - feature/chatgpt-provider-activation
+      - feature/chatgpt-siwc-account-fix
+      - feature/compact-black-interface
+      - feature/continuous-improvement-foundation
+      - feature/full-height-chat-workspace
+      - feature/github-app-readonly-integration
+      - feature/github-skill-discovery
+      - feature/improvement-comparison-workflow
+      - feature/improvement-review-store
+      - feature/interface
+      - feature/live-benchmark-evaluation
+      - feature/media-workspace-ui
+      - feature/memory-management
       - feature/multi-turn-chat-workspaces
-      - feature/improvement-comparison-workflow
+      - feature/multimodal-media-tools
+      - feature/private-skill-installation-review
+      - feature/skills-document-only-install
+      - feature/task-outcome-telemetry
       - feature/vivant-autostart-providers
-      - feature/improvement-comparison-workflow
       - feature/vivant-capabilities-skills-platform
-      - feature/vivant-autostart-providers
+      - master
   pull_request:
     branches:
-      - master
-      - audit/security-and-consistency
       - audit/functional-validation
-      - feature/memory-management
-      - feature/interface
+      - audit/security-and-consistency
       - feature/apple-inspired-interface
-      - feature/compact-black-interface
-      - feature/continuous-improvement-foundation
-      - feature/improvement-review-store
-      - feature/task-outcome-telemetry
+      - feature/automatic-memory
       - feature/benchmark-harness
-      - feature/full-height-chat-workspace
-      - feature/chatgpt-siwc-account-fix
-      - feature/skills-document-only-install
-      - feature/github-app-readonly-integration
-      - feature/multimodal-media-tools
-      - feature/media-workspace-ui
-      - feature/live-benchmark-evaluation
-      - feature/github-skill-discovery
-      - feature/private-skill-installation-review
       - feature/chat-workspace-history
       - feature/chatgpt-provider-activation
-      - feature/multi-turn-chat-workspaces
-      - feature/vivant-capabilities-skills-platform
+      - feature/chatgpt-siwc-account-fix
+      - feature/compact-black-interface
+      - feature/continuous-improvement-foundation
+      - feature/full-height-chat-workspace
+      - feature/github-app-readonly-integration
+      - feature/github-skill-discovery
       - feature/improvement-comparison-workflow
+      - feature/improvement-review-store
+      - feature/interface
+      - feature/live-benchmark-evaluation
+      - feature/media-workspace-ui
+      - feature/memory-management
+      - feature/multi-turn-chat-workspaces
+      - feature/multimodal-media-tools
+      - feature/private-skill-installation-review
+      - feature/skills-document-only-install
+      - feature/task-outcome-telemetry
+      - feature/vivant-autostart-providers
+      - feature/vivant-capabilities-skills-platform
+      - master
 
 permissions:
   contents: read
