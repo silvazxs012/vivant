@@ -535,6 +535,17 @@ app.post('/api/skills/:id/update-github', async (c) => {
   }
 })
 
+app.get('/api/skills/:id/documents', async (c) => {
+  try {
+    const documents = await skillManager.getDocuments(c.req.param('id'))
+    return c.json({ documents, reviewRequired: true })
+  } catch (error) {
+    return c.json({
+      error: error instanceof Error ? error.message : 'Não foi possível ler os documentos da skill.'
+    }, 404)
+  }
+})
+
 app.get('/api/skills', async (c) => {
   try {
     return c.json({ skills: await skillManager.list() })
