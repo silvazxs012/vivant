@@ -157,14 +157,26 @@ function makeXlsx(title: string, content: string): Buffer {
     return result
   }
   const sheetRows = rows.map((row, r) =>
-    `<row r="${r + 1}">${row.map((cell, c) =>
-      `<c r="${col(c)}${r + 1}" t="inlineStr"><is><t xml:space="preserve">${xml(cell)}</t></is></c>`
-    ).join('')}</row>`
+    '<row r="' + (r + 1) + '">' + row.map((cell, c) => {
+      const ref = col(c) + (r + 1)
+      const numeric = Number(cell)
+      if (cell.trim() !== '' && Number.isFinite(numeric) &&
+          String(numeric) === cell && !(cell.length > 1 && cell.startsWith('0'))) {
+        return '<c r="' + ref + '"><v>' + cell + '</v></c>'
+      }
+      return '<c r="' + ref + '" t="inlineStr"><is><t xml:space="preserve">' +
+        xml(cell) + '</t></is></c>'
+    }).join('') + '</row>'
   ).join('')
+  const sheetName = title.replaceAll('/', ' ')
+    .replaceAll(String.fromCharCode(92), ' ')
+    .replaceAll('?', ' ').replaceAll('*', ' ')
+    .replaceAll('[', ' ').replaceAll(']', ' ')
+    .replaceAll(':', ' ').trim().slice(0, 31) || 'Dados'
   return createZip([
     { path: '[Content_Types].xml', content: '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/></Types>' },
     { path: '_rels/.rels', content: '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>' },
-    { path: 'xl/workbook.xml', content: `<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="${xml(title.slice(0, 31))}" sheetId="1" r:id="rId1"/></sheets></workbook>` },
+    { path: 'xl/workbook.xml', content: `<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="${xml(sheetName)}" sheetId="1" r:id="rId1"/></sheets></workbook>` },
     { path: 'xl/_rels/workbook.xml.rels', content: '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/></Relationships>' },
     { path: 'xl/worksheets/sheet1.xml', content: `<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>${sheetRows}</sheetData></worksheet>` }
   ])

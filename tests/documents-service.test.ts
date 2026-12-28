@@ -56,8 +56,10 @@ test('creates an XLSX worksheet from tab-separated rows', () => {
   const bytes = Buffer.from(result.base64, 'base64')
   const sheet = zipEntry(bytes, 'xl/worksheets/sheet1.xml')
   assert.ok(sheet.includes('Item A'))
-  assert.ok(sheet.includes('10'))
+  assert.ok(sheet.includes('<c r="B2"><v>10</v></c>'))
   assert.ok(sheet.includes('r="B2"'))
+  const workbook = zipEntry(bytes, 'xl/workbook.xml')
+  assert.ok(!workbook.includes('/'))
 })
 
 test('document generation rejects unknown formats and excessive content', () => {
