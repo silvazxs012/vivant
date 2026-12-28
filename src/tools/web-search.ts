@@ -54,7 +54,7 @@ export function createTavilySearchTool(
     timeoutMs: 5000,
     validate: validSearchInput,
 
-    execute: async ({ query, max_results }) => {
+    execute: async ({ query, max_results }, signal) => {
       if (!apiKey?.trim())
         throw new Error('Pesquisa web não configurada: TAVILY_API_KEY ausente.')
 
@@ -76,7 +76,9 @@ export function createTavilySearchTool(
               include_answer: false,
               include_raw_content: false
             }),
-            signal: AbortSignal.timeout(4500)
+            signal: signal
+              ? AbortSignal.any([signal, AbortSignal.timeout(4500)])
+              : AbortSignal.timeout(4500)
           }
         )
       } catch {
