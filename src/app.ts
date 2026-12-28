@@ -77,7 +77,14 @@ function isTrustedLocalRequest(c: Context): boolean {
   const bindHost = (process.env.HOST?.trim() || '127.0.0.1').toLowerCase()
   let requestHost = ''
   try { requestHost = new URL(c.req.url).hostname.toLowerCase() } catch { return false }
-  return LOOPBACK_HOSTS.has(bindHost) && LOOPBACK_HOSTS.has(requestHost)
+  if (!LOOPBACK_HOSTS.has(bindHost) || !LOOPBACK_HOSTS.has(requestHost)) return false
+
+  // O navegador marca fetches same-origin. Isso evita transformar uma página
+  // externa em origem confiável para chamadas administrativas a localhost.
+  if (c.req.header('sec-fetch-site')?.toLowerCase() === 'same-origin') return true
+  const origin = c.req.header('origin')
+  if (!origin) return false
+  try { return new URL(origin).hostname.toLowerCase() === requestHost } catch { return false }
 }
 
 app.use('/api/chat', async (c, next) => {
