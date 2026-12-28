@@ -38,7 +38,7 @@ test('capability catalog API exposes current readiness without credentials', asy
   const response = await app.request('/api/capabilities')
   assert.equal(response.status, 200)
   const data = await response.json() as { capabilities: Array<{ id: string; status: string }> }
-  assert.ok(data.capabilities.some(item => item.id === 'video.generate' && item.status === 'planned'))
+  assert.ok(data.capabilities.some(item => item.id === 'video.generate' && item.status === 'needs_configuration'))
   assert.ok(data.capabilities.some(item => item.id === 'skills.discover' && item.status === 'available'))
 })
 

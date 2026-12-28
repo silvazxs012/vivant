@@ -116,7 +116,7 @@ export function getCapabilityCatalog(
       description: 'Cortar, unir, legendar, mixar áudio e exportar vídeos.',
       status: videoEditingReady ? 'available' : 'needs_configuration',
       execution: 'native',
-      requirements: videoEditingReady ? [] : ['Instale FFmpeg e configure FFMPEG_PATH (ou disponibilize ffmpeg no PATH).']
+      requirements: videoEditingReady ? [] : ['Instale FFmpeg e configure FFMPEG_PATH.']
     },
     {
       id: 'documents.create',
