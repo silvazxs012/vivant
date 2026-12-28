@@ -16,6 +16,7 @@ on:
       - feature/task-outcome-telemetry
       - feature/benchmark-harness
       - feature/full-height-chat-workspace
+      - feature/chatgpt-siwc-account-fix
   pull_request:
     branches:
       - master
@@ -29,6 +30,7 @@ on:
       - feature/improvement-review-store
       - feature/task-outcome-telemetry
       - feature/benchmark-harness
+      - feature/full-height-chat-workspace
 
 permissions:
   contents: read
