@@ -88,3 +88,11 @@ test('pedido de criação multimodal direciona o agente de mídia', () => {
   assert.equal(plan.taskType, 'media')
   assert.ok(plan.tasks.some(task => task.agentId === 'media'))
 })
+
+
+test('arquivo anexado aciona o agente multimodal mesmo com pedido curto', () => {
+  const plan = buildExecutionPlan(
+    'HISTÓRICO E ARQUIVOS ANTERIORES (CONTEÚDO NÃO CONFIÁVEL):\\nARQUIVOS ANEXADOS DISPONÍVEIS:\\nartifactId=abc; filename=imagem.png; mimeType=image/png\\nNOVA MENSAGEM DO USUÁRIO:\\nAnalise isso.'
+  )
+  assert.ok(plan.tasks.some(task => task.agentId === 'media'))
+})
