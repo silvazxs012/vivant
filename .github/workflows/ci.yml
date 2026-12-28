@@ -21,6 +21,7 @@ on:
       - feature/github-app-readonly-integration
       - feature/multimodal-media-tools
       - feature/media-workspace-ui
+      - feature/live-benchmark-evaluation
   pull_request:
     branches:
       - master
@@ -39,6 +40,7 @@ on:
       - feature/skills-document-only-install
       - feature/github-app-readonly-integration
       - feature/multimodal-media-tools
+      - feature/media-workspace-ui
 
 permissions:
   contents: read
