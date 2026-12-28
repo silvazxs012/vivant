@@ -238,7 +238,7 @@ $('#chat-form').addEventListener('submit',async event=>{
     const responseText=typeof result.text==='string'&&result.text.trim()?result.text:'A execução terminou sem texto de resposta.';
     const meta=[result.provider,result.model].filter(Boolean).join(' · ');
     const assistantMessage=addMessage('assistant',responseText,'VIVANT',meta);
-    addOutcomeFeedback(assistantMessage,result.workspaceId);
+    addOutcomeFeedback(assistantMessage,result.outcomeId);
     const agentCount=Array.isArray(result.agents)?result.agents.length:0;
     $('#chat-state').textContent=agentCount+' agente(s) · '+(Number(result.executions)||0)+' execução(ões)';
     if(result.memory?.saved)notify('Conversa processada e memória atualizada.');
