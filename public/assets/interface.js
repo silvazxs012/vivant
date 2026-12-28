@@ -408,7 +408,7 @@ async function loadInstalledSkills(){
       const card=document.createElement('article');card.className='benchmark-card installed-skill-card';
       const title=document.createElement('h3');title.textContent=skill.name;
       const description=document.createElement('p');description.textContent=skill.description;
-      const status=document.createElement('small');status.textContent=(skill.enabled?'Ativada':'Desativada')+' · '+(skill.compatible?'compatível':'incompatível')+' · commit '+(skill.source?.commit||'local');
+      const status=document.createElement('small');status.textContent='v'+(skill.version||'1.0.0')+' · '+(skill.category||'general')+' · '+(skill.enabled?'Ativada':'Desativada')+' · '+(skill.compatible?'compatível':'incompatível')+' · agentes: '+(skill.agents?.length?skill.agents.join(', '):'todos')+' · permissões: '+(skill.permissions?.length?skill.permissions.join(', '):'nenhuma')+' · origem: '+(skill.source?.commit||'local');
       const actions=document.createElement('div');actions.className='candidate-actions';
       const toggle=document.createElement('button');toggle.type='button';toggle.className='tiny-button';toggle.textContent=skill.enabled?'Desativar':'Habilitar';
       toggle.disabled=!skill.compatible;
