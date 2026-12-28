@@ -14,6 +14,7 @@ on:
       - feature/continuous-improvement-foundation
       - feature/improvement-review-store
       - feature/task-outcome-telemetry
+      - feature/benchmark-harness
   pull_request:
     branches:
       - master
@@ -25,6 +26,7 @@ on:
       - feature/compact-black-interface
       - feature/continuous-improvement-foundation
       - feature/improvement-review-store
+      - feature/task-outcome-telemetry
 
 permissions:
   contents: read
