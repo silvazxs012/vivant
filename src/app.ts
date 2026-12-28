@@ -643,7 +643,7 @@ app.use('/api/media/images/generate', bodyLimit({
   onError: c => c.json({ error: 'Pedido de geração muito grande.' }, 413)
 }))
 app.use('/api/media/analyze/*', bodyLimit({
-  maxSize: 19 * 1024 * 1024,
+  maxSize: 22 * 1024 * 1024,
   onError: c => c.json({ error: 'Arquivo de mídia excede o limite de envio.' }, 413)
 }))
 
@@ -721,6 +721,27 @@ app.post('/api/media/analyze/video', async (c) => {
     }, 400)
   }
 })
+
+app.post('/api/media/analyze/audio', async (c) => {
+  let body: Record<string, string | File>
+  try { body = await c.req.parseBody() as Record<string, string | File> } catch {
+    return c.json({ error: 'Formulário de áudio inválido.' }, 400)
+  }
+  const file = body.file
+  const prompt = body.prompt
+  if (!(file instanceof File) || typeof prompt !== 'string') {
+    return c.json({ error: 'Envie um arquivo de áudio e uma instrução.' }, 400)
+  }
+  try {
+    const result = await analyzeMedia(file, 'audio', prompt)
+    return c.json(result)
+  } catch (error) {
+    return c.json({
+      error: error instanceof Error ? error.message : 'Não foi possível transcrever ou analisar o áudio.'
+    }, 400)
+  }
+})
+
 
 // Curated live benchmarks are explicit, authenticated provider calls.
 app.get('/api/improvements/benchmarks', (c) => {
