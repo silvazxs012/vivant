@@ -21,7 +21,7 @@ interface Candidate {
 const STOP_WORDS = new Set([
   'quero','preciso','fazer','faca','fazer','para','com','uma','uns','umas',
   'the','and','for','with','from','that','this','skill','skills','agent',
-  'vivant','video','videos','imagem','imagens','audio','audios'
+  'vivant'
 ])
 
 function tokens(value: string): string[] {
@@ -49,8 +49,12 @@ export function scoreSkillCandidate(query: string, candidate: Pick<Candidate, 'n
   const descriptionTokens = tokens(candidate.description)
   if (!wanted.length) return { score: 0, reasons: ['Busca sem termos específicos.'] }
 
-  const nameMatches = wanted.filter(token => nameTokens.includes(token)).length
-  const descriptionMatches = wanted.filter(token => descriptionTokens.includes(token)).length
+  const matches = (token: string, values: string[]) => values.some(value =>
+    value === token || (token.length >= 4 && value.length >= 4 &&
+      (value.startsWith(token) || token.startsWith(value)))
+  )
+  const nameMatches = wanted.filter(token => matches(token, nameTokens)).length
+  const descriptionMatches = wanted.filter(token => matches(token, descriptionTokens)).length
   const coverage = (nameMatches * 1.5 + descriptionMatches) / (wanted.length * 2.5)
   const exactPhrase = candidate.description.toLocaleLowerCase('pt-BR').includes(query.toLocaleLowerCase('pt-BR')) ||
     candidate.name.replace(/-/g, ' ').toLocaleLowerCase('pt-BR').includes(query.toLocaleLowerCase('pt-BR'))
