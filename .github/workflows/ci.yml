@@ -9,12 +9,14 @@ on:
       - feature/automatic-memory
       - feature/memory-management
       - feature/interface
+      - feature/apple-inspired-interface
   pull_request:
     branches:
       - master
       - audit/security-and-consistency
       - audit/functional-validation
       - feature/memory-management
+      - feature/interface
 
 permissions:
   contents: read
