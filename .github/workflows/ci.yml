@@ -45,6 +45,9 @@ jobs:
             const report = JSON.parse(fs.readFileSync("npm-audit.json", "utf8"));
             const summary = report.metadata?.vulnerabilities ?? {};
             console.log("Dependency audit:", JSON.stringify(summary));
+            if ((summary.high ?? 0) > 0 || (summary.critical ?? 0) > 0) {
+              throw new Error("High or critical dependency vulnerabilities remain.");
+            }
             for (const [name, item] of Object.entries(report.vulnerabilities ?? {})) {
               console.log(JSON.stringify({
                 package: name,
