@@ -14,7 +14,10 @@ const MAX_FILES = 100
 const MAX_BYTES = 1024 * 1024
 const MAX_SKILL_SIZE = 30000
 
+export type SkillCategory = 'general' | 'development' | 'research' | 'writing' | 'design' | 'media' | 'productivity' | 'data' | 'other'
+
 export interface SkillMetadata {
+  category: SkillCategory
   name: string
   description: string
   version: string
@@ -68,6 +71,9 @@ function parseSkill(content: string): SkillMetadata {
   const name = unquote(fields.name)
   const description = unquote(fields.description)
   const version = unquote(fields.version) || '1.0.0'
+  const category = (unquote(fields.category) || 'general') as SkillCategory
+  const allowedCategories: SkillCategory[] = ['general', 'development', 'research', 'writing', 'design', 'media', 'productivity', 'data', 'other']
+  if (!allowedCategories.includes(category)) throw new Error('Categoria da skill inválida.')
   const minVivantVersion = unquote(fields.minVivantVersion) || undefined
   const maxVivantVersion = unquote(fields.maxVivantVersion) || undefined
 
@@ -115,6 +121,7 @@ function parseSkill(content: string): SkillMetadata {
     name,
     description,
     version,
+    category,
     agents,
     permissions,
     minVivantVersion,
@@ -474,6 +481,7 @@ export class SkillManager {
           metadata.name !== validated.name ||
           metadata.description !== validated.description ||
           metadata.version !== validated.version ||
+          (metadata.category || 'general') !== validated.category ||
           JSON.stringify(metadata.agents) !== JSON.stringify(validated.agents) ||
           JSON.stringify(metadata.permissions) !== JSON.stringify(validated.permissions) ||
           metadata.enabled !== true && metadata.enabled !== false
