@@ -68,3 +68,22 @@ test('public GitHub skill installation rejects malformed source data', async () 
     else process.env.VIVANT_API_KEY = previous
   }
 })
+
+test('skill editor API rejects invalid manifests without installing them', async () => {
+  const previous = process.env.VIVANT_API_KEY
+  process.env.VIVANT_API_KEY = 'skill-editor-api-test-secret-key-32'
+  try {
+    const response = await app.request('/api/skills', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${process.env.VIVANT_API_KEY}`
+      },
+      body: JSON.stringify({ content: 'not a valid SKILL.md manifest' })
+    })
+    assert.equal(response.status, 400)
+  } finally {
+    if (previous === undefined) delete process.env.VIVANT_API_KEY
+    else process.env.VIVANT_API_KEY = previous
+  }
+})
