@@ -3,7 +3,10 @@ import { createPrivateKey } from 'node:crypto'
 import { mkdir, readFile, rename, writeFile, chmod } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 
-const SELECTION_FILE = join(process.cwd(), 'data', 'github-app-selection.json')
+function selectionFile(): string {
+  return process.env.VIVANT_GITHUB_selectionFile()?.trim() ||
+    join(process.cwd(), 'data', 'github-app-selection.json')
+}
 const API = 'https://api.github.com'
 
 export interface GitHubAppConfig {
@@ -124,7 +127,7 @@ export async function listGitHubAppRepositories(): Promise<GitHubRepository[]> {
 
 export async function getSelectedGitHubRepositoryIds(): Promise<number[]> {
   try {
-    const parsed = JSON.parse(await readFile(SELECTION_FILE, 'utf8')) as unknown
+    const parsed = JSON.parse(await readFile(selectionFile(), 'utf8')) as unknown
     if (!isValidRepositorySelection(parsed)) return []
     return parsed
   } catch {
@@ -143,11 +146,11 @@ export async function saveGitHubRepositorySelection(ids: number[]): Promise<void
     throw new Error('A seleção contém repositórios não disponíveis nesta instalação.')
   }
 
-  await mkdir(dirname(SELECTION_FILE), { recursive: true, mode: 0o700 })
-  const temporary = `${SELECTION_FILE}.${process.pid}.tmp`
+  await mkdir(dirname(selectionFile()), { recursive: true, mode: 0o700 })
+  const temporary = `${selectionFile()}.${process.pid}.tmp`
   await writeFile(temporary, JSON.stringify(ids), { flag: 'wx', mode: 0o600 })
   await chmod(temporary, 0o600)
-  await rename(temporary, SELECTION_FILE)
+  await rename(temporary, selectionFile())
 }
 
 export async function createSelectedRepositoriesToken(): Promise<string> {
