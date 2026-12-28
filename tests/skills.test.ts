@@ -534,3 +534,53 @@ Não deve ser instalada.
     await rm(root, { recursive: true, force: true })
   }
 })
+
+test('installs validated ZIP document bundles disabled and preserves linked references', async () => {
+  const root = await mkdtemp(join(tmpdir(), 'vivant-skill-archive-'))
+  try {
+    const manager = new SkillManager(root)
+    const installed = await manager.installFromDocuments({
+      'SKILL.md': `---
+name: archive-imported-skill
+description: Skill importada de arquivo ZIP.
+version: 1.0.0
+agents: [research]
+permissions: [read_references]
+---
+
+Consulte o [guia](references/guide.md).
+`,
+      'references/guide.md': 'Guia de referência importado.'
+    })
+    assert.equal(installed.enabled, false)
+    await manager.enable(installed.id)
+    const instructions = await manager.getInstructionsForAgent('research')
+    assert.match(instructions, /Guia de referência importado/)
+  } finally {
+    await rm(root, { recursive: true, force: true })
+  }
+})
+
+test('rejects ZIP document bundles containing executable or unrelated files', async () => {
+  const root = await mkdtemp(join(tmpdir(), 'vivant-skill-archive-invalid-'))
+  try {
+    const manager = new SkillManager(root)
+    await assert.rejects(
+      manager.installFromDocuments({
+        'SKILL.md': `---
+name: archive-invalid-skill
+description: Skill inválida.
+version: 1.0.0
+---
+
+Conteúdo.
+`,
+        'install.sh': 'echo unsafe'
+      }),
+      /arquivos não permitidos/
+    )
+    assert.equal((await manager.list()).length, 0)
+  } finally {
+    await rm(root, { recursive: true, force: true })
+  }
+})
