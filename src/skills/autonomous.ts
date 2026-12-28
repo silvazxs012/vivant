@@ -18,7 +18,15 @@ interface Candidate {
   reasons: string[]
 }
 
-export interface OrthogonalCapability {\n  name: string\n  slug: string\n  description: string\n  endpoints: Array<{ path: string; method: string; description: string; verified: boolean; score: number }>\n  installable: false\n}\n\nconst STOP_WORDS = new Set([
+export interface OrthogonalCapability {
+  name: string
+  slug: string
+  description: string
+  endpoints: Array<{ path: string; method: string; description: string; verified: boolean; score: number }>
+  installable: false
+}
+
+const STOP_WORDS = new Set([
   'quero','preciso','fazer','faca','fazer','para','com','uma','uns','umas',
   'the','and','for','with','from','that','this','skill','skills','agent',
   'vivant'
@@ -114,13 +122,15 @@ export async function discoverOrthogonalCapabilities(
   })
 }
 
-async function collectCandidates(query: string): Promise<{ candidates: Candidate[]; sources: Record<string, string> }> {
-  const [publicResult, privateResult] = await Promise.allSettled([
+async function collectCandidates(query: string): Promise<{ candidates: Candidate[]; sources: Record<string, string>; orthogonalCapabilities: OrthogonalCapability[] }> {
+  const [publicResult, privateResult, orthogonalResult] = await Promise.allSettled([
     discoverPublicSkills(query),
-    discoverSelectedGitHubSkills()
+    discoverSelectedGitHubSkills(),
+    discoverOrthogonalCapabilities(query)
   ])
   const candidates: Candidate[] = []
   const sources: Record<string, string> = {}
+  let orthogonalCapabilities: OrthogonalCapability[] = []
 
   if (publicResult.status === 'fulfilled') {
     sources.githubPublic = 'ok'
@@ -139,27 +149,32 @@ async function collectCandidates(query: string): Promise<{ candidates: Candidate
     for (const item of privateResult.value) {
       const metadata = parseManifest(item.content)
       if (!metadata) continue
-      const scored = scoreSkillCandidate(query, {
-        ...metadata, stars: 0,
-        riskWarnings: inspectSkillDocuments({ 'SKILL.md': item.content }).findings.map(f => f.message)
-      })
+      const riskWarnings = inspectSkillDocuments({ 'SKILL.md': item.content }).findings.map(f => f.message)
+      const scored = scoreSkillCandidate(query, { ...metadata, stars: 0, riskWarnings })
       candidates.push({
         source: 'github-private', repository: item.repository, path: item.path,
         name: metadata.name, description: metadata.description, stars: 0,
-        commit: item.commit, manifest: item.content,
-        riskWarnings: inspectSkillDocuments({ 'SKILL.md': item.content }).findings.map(f => f.message),
+        commit: item.commit, manifest: item.content, riskWarnings,
         score: scored.score, reasons: scored.reasons
       })
     }
   } else sources.githubPrivate = privateResult.reason instanceof Error ? privateResult.reason.message : 'Falha na pesquisa privada.'
 
-  if (orthogonalResult.status === 'fulfilled') {\n    sources.orthogonal = process.env.ORTHOGONAL_API_KEY?.trim() ? 'ok' : 'not_configured'\n    orthogonalCapabilities = orthogonalResult.value\n  } else sources.orthogonal = orthogonalResult.reason instanceof Error ? orthogonalResult.reason.message : 'Falha na pesquisa Orthogonal.'\n\n  const deduped = new Map<string, Candidate>()
+  if (orthogonalResult.status === 'fulfilled') {
+    sources.orthogonal = process.env.ORTHOGONAL_API_KEY?.trim() ? 'ok' : 'not_configured'
+    orthogonalCapabilities = orthogonalResult.value
+  } else sources.orthogonal = orthogonalResult.reason instanceof Error ? orthogonalResult.reason.message : 'Falha na pesquisa Orthogonal.'
+
+  const deduped = new Map<string, Candidate>()
   for (const candidate of candidates) {
     const key = candidate.name.toLowerCase()
     const previous = deduped.get(key)
     if (!previous || candidate.score > previous.score) deduped.set(key, candidate)
   }
-  return { candidates: [...deduped.values()].sort((a, b) => b.score - a.score || b.stars - a.stars), sources, orthogonalCapabilities }
+  return {
+    candidates: [...deduped.values()].sort((a, b) => b.score - a.score || b.stars - a.stars),
+    sources, orthogonalCapabilities
+  }
 }
 
 async function findAndInstallBest(query: string) {
