@@ -56,7 +56,7 @@ export function createProvidersFromEnv(
     .map(createCompatible)
     .filter((provider): provider is AIProvider => provider !== null)
 
-  if (env.CHATGPT_ENABLED === 'true' && isChatGPTUnlocked()) {
+  if (isChatGPTUnlocked()) {
     providers.push(new ChatGPTProvider())
   }
 
