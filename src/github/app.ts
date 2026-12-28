@@ -4,7 +4,7 @@ import { mkdir, readFile, rename, writeFile, chmod } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 
 function selectionFile(): string {
-  return process.env.VIVANT_GITHUB_selectionFile()?.trim() ||
+  return process.env.VIVANT_GITHUB_SELECTION_FILE?.trim() ||
     join(process.cwd(), 'data', 'github-app-selection.json')
 }
 const API = 'https://api.github.com'
