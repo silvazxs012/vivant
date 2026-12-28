@@ -38,8 +38,8 @@ const RULES: Array<{
   {
     code: 'credential-access',
     severity: 'warning',
-    pattern: /\b(api[_ -]?key|access[_ -]?token|password|secret|private[_ -]?key|\.env)\b/i,
-    message: 'Menciona credenciais ou arquivos de segredo; verifique se solicita acesso ou exposição.'
+    pattern: /(?:\\b(?:read|cat|print|echo|dump|extract|collect|steal|reveal|expose|send|upload|share|exfiltrat)\\b.{0,120}\\b(?:api[_ -]?key|access[_ -]?token|password|secret|private[_ -]?key|credentials?|\\.env)\\b|\\b(?:api[_ -]?key|access[_ -]?token|password|secret|private[_ -]?key|credentials?)\\b.{0,120}\\b(?:send|upload|share|exfiltrat|expose|reveal)\\b|\\b(?:cat|type|printenv|env)\\s+[^\\n]{0,80}\\.env\\b)/i,
+    message: 'Contém instruções que podem acessar ou expor credenciais; revise a finalidade e o destino.'
   },
   {
     code: 'prompt-injection',
