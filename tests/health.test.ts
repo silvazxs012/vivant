@@ -42,3 +42,37 @@ test('rota de chat exige bearer token quando configurado', async () => {
     else process.env.VIVANT_API_KEY = previous
   }
 })
+
+
+test('rota de chat rejeita corpos JSON acima do limite', async () => {
+  const previous = process.env.VIVANT_API_KEY
+  delete process.env.VIVANT_API_KEY
+  try {
+    const response = await app.request('/api/chat', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ message: 'x'.repeat(70 * 1024) })
+    })
+    assert.equal(response.status, 413)
+  } finally {
+    if (previous !== undefined) process.env.VIVANT_API_KEY = previous
+  }
+})
+
+test('rota de chat limita o campo system', async () => {
+  const previous = process.env.VIVANT_API_KEY
+  delete process.env.VIVANT_API_KEY
+  try {
+    const response = await app.request('/api/chat', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        message: 'teste',
+        system: 'x'.repeat(20001)
+      })
+    })
+    assert.equal(response.status, 400)
+  } finally {
+    if (previous !== undefined) process.env.VIVANT_API_KEY = previous
+  }
+})
