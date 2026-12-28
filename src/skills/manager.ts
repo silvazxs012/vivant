@@ -180,7 +180,7 @@ async function getVivantVersion(): Promise<string> {
 export function isAllowedSkillDocument(path: string): boolean {
   const normalized = path.replaceAll('\\', '/')
   if (normalized === 'SKILL.md') return true
-  if (!normalized.startsWith('references/')) return false
+  if (!/^(references|rules|examples)\//.test(normalized)) return false
   if (!normalized.endsWith('.md')) return false
   return !normalized.split('/').some(part =>
     !part || part === '.' || part === '..'
@@ -240,26 +240,12 @@ async function loadReferencedDocuments(
   if (!allowed) return ''
 
   const matches = [...body.matchAll(
-    /\]\((references\/[A-Za-z0-9._/-]+\.md)(?:#[^)]*)?\)/g
+    /\]\(((?:references|rules|examples)\/[A-Za-z0-9._/-]+\.md)(?:#[^)]*)?\)/g
   )]
 
   const paths = [...new Set(matches.map(match => match[1]))]
   if (!paths.length) return ''
 
-  const referencesRoot = join(folder, 'references')
-  let rootInfo
-
-  try {
-    rootInfo = await lstat(referencesRoot)
-  } catch {
-    return ''
-  }
-
-  if (!rootInfo.isDirectory() || rootInfo.isSymbolicLink()) {
-    return ''
-  }
-
-  const rootReal = await realpath(referencesRoot)
   const documents: string[] = []
   let totalBytes = 0
 
@@ -275,6 +261,10 @@ async function loadReferencedDocuments(
     const file = join(folder, ...parts)
 
     try {
+      const referencesRoot = join(folder, parts[0])
+      const rootInfo = await lstat(referencesRoot)
+      if (!rootInfo.isDirectory() || rootInfo.isSymbolicLink()) continue
+      const rootReal = await realpath(referencesRoot)
       const info = await lstat(file)
 
       if (!info.isFile() || info.isSymbolicLink()) continue
