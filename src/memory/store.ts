@@ -528,7 +528,7 @@ export class MemoryStore {
             throw new Error('Memória alterada desde a criação da revisão; gere uma nova revisão.')
           }
           resultingMemoryId = existing.id
-          const now = new Date().toISOString()
+          const now = new Date(Math.max(Date.now(), Date.parse(existing.updated_at) + 1)).toISOString()
           this.db.prepare(`
             UPDATE memories SET title = ?, content = ?, kind = ?,
               confidence = 0.9, tags_json = ?, updated_at = ?
