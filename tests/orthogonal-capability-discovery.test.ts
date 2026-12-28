@@ -51,3 +51,36 @@ test('marks risky Orthogonal Skill content for manual review', async () => {
   assert.equal(results.length, 1)
   assert.ok(results[0].riskWarnings.length > 0)
 })
+
+
+test('keeps the official weather Skill eligible when it documents that no API key is required', async () => {
+  const fetchMock: typeof fetch = async input => {
+    const url = String(input)
+    if (url.endsWith('/README.md')) {
+      return new Response([
+        '| Skill | Description |',
+        '|-------|-------------|',
+        '| [weather](skills/orthogonal-weather) | Current weather and forecasts (no API key required) |',
+        '| [weather-forecast](skills/orthogonal-weather-forecast) | Temperature, precipitation, wind, conditions |'
+      ].join('\\n'), { status: 200 })
+    }
+    assert.match(url, /orthogonal-weather\\/SKILL\\.md$/)
+    return new Response([
+      '---',
+      'name: weather',
+      'description: Get current weather and forecasts using free APIs (no API key required).',
+      '---',
+      '',
+      '# Weather',
+      'Use free weather services. No API key required.',
+      'Example: curl -s "https://wttr.in/London?format=3"'
+    ].join('\\n'), { status: 200 })
+  }
+
+  const results = await discoverOrthogonalSkills('weather forecast', fetchMock)
+  const weather = results.find(item => item.name === 'weather')
+
+  assert.ok(weather)
+  assert.equal(weather.riskWarnings.length, 0)
+  assert.ok(weather.score >= 0.48)
+})
