@@ -176,7 +176,7 @@ export function extractSkillArchive(input: Uint8Array): Record<string, string> {
       throw new Error('Tamanho ou checksum inválido em um arquivo do ZIP.')
     }
     totalUncompressed += output.length
-    files.set(normalizedPath, decodeText(output))
+    files.set(name, decodeText(output))
   }
 
   if (cursor !== centralOffset + centralSize) {
