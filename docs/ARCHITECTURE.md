@@ -23,3 +23,14 @@ O planejador define tarefas especializadas e dependências. Especialistas indepe
 - Credenciais e dados locais não devem ser enviados ao repositório.
 
 Consulte `.env.example` para as variáveis atualmente suportadas.
+
+
+## Catálogo central de capacidades
+
+`GET /api/capabilities` e a tela Capacidades publicam o estado das funções
+nativas e das integrações. Cada capacidade é classificada como disponível,
+dependente de configuração ou planejada. O catálogo evita confundir uma
+integração existente com um fluxo completo: geração de imagens e análise de
+imagens/vídeos são integrações separadas; edição de imagem/vídeo, geração de
+vídeo, documentos e áudio permanecem planejados até haver implementação e
+testes funcionais próprios.
