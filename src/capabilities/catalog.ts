@@ -93,10 +93,10 @@ export function getCapabilityCatalog(
       id: 'image.edit',
       name: 'Edição de imagens',
       category: 'image',
-      description: 'Edição guiada de imagens existentes, com preservação e transformação de elementos.',
-      status: 'planned',
-      execution: 'planned',
-      requirements: ['Ainda não existe um fluxo de edição implementado.']
+      description: 'Enviar uma imagem existente e aplicar alterações por instrução textual.',
+      status: imageReady ? 'available' : 'needs_configuration',
+      execution: 'external_provider',
+      requirements: imageReady ? [] : ['Configure OPENAI_API_KEY.']
     },
     {
       id: 'video.generate',
