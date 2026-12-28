@@ -16,7 +16,12 @@ async function unlockChatGPTAtStartup(): Promise<void> {
   }
 
   try {
-    const savedKey = await readAutoUnlockKey()
+    let savedKey: string | null = null
+    try {
+      savedKey = await readAutoUnlockKey()
+    } catch {
+      console.warn('A chave local de desbloqueio automático está inválida; será solicitada uma migração única.')
+    }
     if (savedKey) {
       try {
         await unlockChatGPTProvider(savedKey)
