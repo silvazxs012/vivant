@@ -389,7 +389,7 @@ test('continues a prior workspace and supplies conversation history to agents', 
       message.includes('Crie um aplicativo para organizar tarefas.')
     ))
     assert.ok(seenMessages.some(message =>
-      message.includes('Resposta anterior preservada.')
+      message.includes('Contribuição anterior.')
     ))
     const history = store.getWorkspace(first.workspaceId!)
     assert.equal(history?.messages.filter((item: any) => item.sender === 'user').length, 2)
