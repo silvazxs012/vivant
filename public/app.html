@@ -23,6 +23,7 @@
       <nav class="nav" aria-label="Navegação principal">
         <button class="nav-item active" data-view="chat" aria-current="page"><span class="nav-icon" aria-hidden="true">✳</span> Conversar</button>
         <button class="nav-item" data-view="agents"><span class="nav-icon" aria-hidden="true">◈</span> Agentes</button>
+        <button class="nav-item" data-view="capabilities"><span class="nav-icon" aria-hidden="true">✧</span> Capacidades</button>
         <button class="nav-item" data-view="memory"><span class="nav-icon" aria-hidden="true">⌘</span> Memória</button>
         <button class="nav-item" data-view="reviews"><span class="nav-icon" aria-hidden="true">◇</span> Revisões <span class="nav-count" id="review-count"></span></button>
         <button class="nav-item" data-view="media"><span class="nav-icon" aria-hidden="true">▧</span> Mídia</button>
@@ -65,6 +66,11 @@
         <div class="page-heading"><div class="eyebrow">SUA EQUIPE</div><h1 id="agents-title">Agentes</h1><p>Especialistas que colaboram para executar cada tarefa.</p></div>
         <div class="page-summary"><span class="summary-mark">◈</span><span><strong id="agent-total">6 especialistas</strong><small>Orquestração colaborativa · até 3 tarefas em paralelo</small></span></div>
         <div class="agent-grid" id="agent-grid"><div class="loading-card">Carregando agentes...</div></div>
+      </section>
+      <section class="view" id="view-capabilities" aria-labelledby="capabilities-title">
+        <div class="page-heading"><div class="eyebrow">CATÁLOGO DE RECURSOS</div><h1 id="capabilities-title">Capacidades</h1><p>Veja o que a VIVANT já executa, o que depende de credenciais e o que ainda está em desenvolvimento.</p></div>
+        <div class="review-banner"><span>◇</span><div><strong>Disponibilidade transparente.</strong><small>Uma capacidade só aparece como disponível quando sua implementação e os requisitos locais estão presentes.</small></div></div>
+        <div class="agent-grid" id="capability-grid"><div class="loading-card">Carregando capacidades…</div></div>
       </section>
       <section class="view" id="view-memory" aria-labelledby="memory-title">
         <div class="page-heading"><div class="eyebrow">CONTEXTO PERSISTENTE</div><h1 id="memory-title">Memória</h1><p>Informações que a VIVANT pode recuperar para contextualizar novas conversas.</p></div>
