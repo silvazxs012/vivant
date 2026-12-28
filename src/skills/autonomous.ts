@@ -326,7 +326,7 @@ export function parseContextualSkillDecision(raw: string): ContextualSkillDecisi
   if (item.needSkill && (
     searchQuery.length < 3 || searchQuery.length > 120 ||
     /[\u0000-\u001f]/.test(searchQuery) ||
-    item.expectedBenefit < 0.58 ||
+    item.expectedBenefit < 0.35 ||
     item.confidence < 0.72
   )) return { needSkill: false, searchQuery: '', reason: 'Benefício ou confiança insuficiente para justificar a instalação.', expectedBenefit: item.expectedBenefit, confidence: item.confidence }
   return {
