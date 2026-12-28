@@ -20,7 +20,10 @@ export function classifyTask(message: string): TaskType {
     return 'research'
   }
 
-  if (/\b(vídeo|video|imagem|foto|documento|pdf|docx|word|apresentação|apresentacao|pptx|powerpoint|planilha|xlsx|voz|narração|narracao|áudio|audio|mp3|wav|mídia|midia|anexo|anexado|anexada)\b/.test(text)) return 'media'
+  if (
+    /\b(vídeo|video|imagem|foto|documento|pdf|docx|word|pptx|powerpoint|planilha|xlsx|voz|narração|narracao|áudio|audio|mp3|wav|mídia|midia|anexo|anexado|anexada)\b/.test(text) ||
+    /\b(crie|criar|gere|gerar|monte|montar)\s+(?:uma\s+)?apresenta(?:ção|cao)\b/.test(text)
+  ) return 'media'
 
   if (
     /\b(escreva|escrever|redija|redigir|texto|roteiro|história|historia|email|e-mail|publicação|publicacao|comunique)\b/.test(text)
