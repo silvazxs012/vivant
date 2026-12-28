@@ -301,3 +301,10 @@ html,body{background:#08090b}body{background:#08090b;color:var(--sand)}
 
 .installed-skills{display:grid;gap:10px}
 .installed-skill-card{border-color:rgba(131,189,181,.18)}
+
+.history-dialog{width:min(620px,calc(100% - 28px));max-height:min(82dvh,760px);overflow:auto}
+.history-list{display:grid;gap:8px;margin-top:14px}
+.history-item{display:grid;gap:6px;text-align:left;background:#191a1e;border:1px solid var(--line);border-radius:8px;padding:12px;color:var(--sand)}
+.history-item:hover{border-color:#548d87;background:#22282a}
+.history-item strong{font-size:11px;font-weight:600;line-height:1.5}
+.history-item small{font-size:9px;color:var(--muted)}

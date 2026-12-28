@@ -610,6 +610,27 @@ app.post('/api/improvements/benchmarks/run', async (c) => {
   }
 })
 
+// Conversation history contains private user content and is always protected.
+app.use('/api/workspaces', memoryManagementAuth)
+app.use('/api/workspaces/*', memoryManagementAuth)
+
+app.get('/api/workspaces', (c) => {
+  try {
+    const limit = Number(c.req.query('limit') || 50)
+    return c.json({ workspaces: getWorkspaceStore().listWorkspaces(limit) })
+  } catch (error) {
+    return c.json({
+      error: error instanceof Error ? error.message : 'Não foi possível listar conversas.'
+    }, 400)
+  }
+})
+
+app.get('/api/workspaces/:id', (c) => {
+  const workspace = getWorkspaceStore().getWorkspace(c.req.param('id'))
+  if (!workspace) return c.json({ error: 'Conversa não encontrada.' }, 404)
+  return c.json(workspace)
+})
+
 app.get('/api/health', (c) => {
   return c.json({
     status: 'ok',
