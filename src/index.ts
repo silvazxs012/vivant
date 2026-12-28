@@ -3,9 +3,9 @@ import { serve } from '@hono/node-server'
 import { app } from './app.js'
 import { unlockChatGPTProvider } from './providers/chatgpt.js'
 import { credentialsExist } from './chatgpt/security.js'
+import { configureAutoUnlock, readAutoUnlockKey } from './chatgpt/auto-unlock.js'
 import { createInterface } from 'node:readline/promises'
 import { stdin, stdout } from 'node:process'
-
 
 async function unlockChatGPTAtStartup(): Promise<void> {
   if (process.env.CHATGPT_ENABLED !== 'true') return
@@ -16,14 +16,37 @@ async function unlockChatGPTAtStartup(): Promise<void> {
   }
 
   try {
-    if (!stdin.isTTY) throw new Error('Terminal interativo necessário para desbloquear credenciais locais.')
+    const savedKey = await readAutoUnlockKey()
+    if (savedKey) {
+      try {
+        await unlockChatGPTProvider(savedKey)
+        console.log('ChatGPT conectado automaticamente à VIVANT.')
+        return
+      } catch {
+        console.warn('A chave de desbloqueio automático não abriu as credenciais; será necessária uma migração única.')
+      }
+    }
+
+    if (!stdin.isTTY) {
+      throw new Error('Primeiro desbloqueio automático: inicie a VIVANT em um terminal interativo uma vez.')
+    }
+
     const rl = createInterface({ input: stdin, output: stdout })
     let password = ''
-    try { password = await rl.question('Senha local para desbloquear a conexão ChatGPT: ') }
-    finally { rl.close() }
+    try {
+      password = await rl.question('Uma única vez: informe a senha local da conexão ChatGPT para ativar o início automático: ')
+    } finally {
+      rl.close()
+    }
     if (!password) throw new Error('Senha local vazia.')
+
+    // Valida a senha e os escopos antes de criar a chave local persistente.
     await unlockChatGPTProvider(password)
-    console.log('ChatGPT conectado como provedor local da VIVANT.')
+    const autoUnlockKey = await configureAutoUnlock(password)
+    // A instância em memória também passa a usar a chave local para que futuras
+    // renovações de token continuem gravando credenciais no formato automático.
+    await unlockChatGPTProvider(autoUnlockKey)
+    console.log('ChatGPT conectado. Desbloqueio automático configurado para as próximas inicializações.')
   } catch (error) {
     console.warn(
       'ChatGPT permanece bloqueado; os demais provedores continuam disponíveis.',
