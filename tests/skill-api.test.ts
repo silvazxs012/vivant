@@ -32,3 +32,39 @@ test('private skill install rejects malformed source data', async () => {
     else process.env.VIVANT_API_KEY = previous
   }
 })
+
+test('public skill discovery API is authenticated and validates the query', async () => {
+  const previous = process.env.VIVANT_API_KEY
+  process.env.VIVANT_API_KEY = 'public-skill-discovery-test-secret-32'
+  try {
+    const unauthorized = await app.request('/api/skills/discover?q=video')
+    assert.equal(unauthorized.status, 401)
+
+    const invalid = await app.request('/api/skills/discover?q=x', {
+      headers: { Authorization: `Bearer ${process.env.VIVANT_API_KEY}` }
+    })
+    assert.equal(invalid.status, 400)
+  } finally {
+    if (previous === undefined) delete process.env.VIVANT_API_KEY
+    else process.env.VIVANT_API_KEY = previous
+  }
+})
+
+test('public GitHub skill installation rejects malformed source data', async () => {
+  const previous = process.env.VIVANT_API_KEY
+  process.env.VIVANT_API_KEY = 'public-skill-install-test-secret-32'
+  try {
+    const response = await app.request('/api/skills/install-github', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${process.env.VIVANT_API_KEY}`
+      },
+      body: JSON.stringify({ repository: 'https://example.com/evil', path: '../escape' })
+    })
+    assert.equal(response.status, 400)
+  } finally {
+    if (previous === undefined) delete process.env.VIVANT_API_KEY
+    else process.env.VIVANT_API_KEY = previous
+  }
+})
