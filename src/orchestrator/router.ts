@@ -26,8 +26,8 @@ export function classifyTask(message: string): TaskType {
   ) return 'media'
 
   if (
-    /\\b(produto digital|produto low ticket|low ticket|ebook|e-book|curso digital|guia digital|copy|landing page|página de vendas|página de venda|oferta|conteúdo|conteudo|crie um produto|criar um produto|monte um produto|desenvolva um produto|desenvolver um produto|estratégia de vendas|estrategia de vendas)\\b/.test(text) ||
-    /\\b(escreva|escrever|redija|redigir|texto|roteiro|história|historia|email|e-mail|publicação|publicacao|comunique)\\b/.test(text)
+    /\b(produto digital|produto low ticket|low ticket|ebook|e-book|curso digital|guia digital|copy|landing page|página de vendas|página de venda|oferta|conteúdo|conteudo|crie um produto|criar um produto|monte um produto|desenvolva um produto|desenvolver um produto|estratégia de vendas|estrategia de vendas)\b/.test(text) ||
+    /\b(escreva|escrever|redija|redigir|texto|roteiro|história|historia|email|e-mail|publicação|publicacao|comunique)\b/.test(text)
   ) {
     return 'communication'
   }
