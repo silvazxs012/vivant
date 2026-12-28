@@ -94,7 +94,7 @@ function renderMarkdown(container,source){
 }
 
 function switchView(name){
-  const labels={chat:'Conversar',agents:'Agentes',memory:'Memória',reviews:'Revisões',media:'Mídia',github:'GitHub',improvement:'Aperfeiçoamento'};
+  const labels={chat:'Conversar',agents:'Agentes',capabilities:'Capacidades',memory:'Memória',reviews:'Revisões',media:'Mídia',github:'GitHub',improvement:'Aperfeiçoamento'};
   if(!labels[name])return;
   $$('.view').forEach(view=>view.classList.toggle('active',view.id==='view-'+name));
   $$('.nav-item').forEach(button=>{
@@ -102,7 +102,7 @@ function switchView(name){
     if(active)button.setAttribute('aria-current','page');else button.removeAttribute('aria-current');
   });
   $('#crumb-current').textContent=labels[name];closeMobileMenu();
-  if(name==='agents')loadAgents();if(name==='memory')loadMemories($('#memory-search').value.trim());if(name==='reviews')loadReviews();if(name==='github'){loadGitHubRepositories();loadInstalledSkills();}if(name==='improvement')loadImprovementBenchmarks();
+  if(name==='agents')loadAgents();if(name==='capabilities')loadCapabilities();if(name==='memory')loadMemories($('#memory-search').value.trim());if(name==='reviews')loadReviews();if(name==='github'){loadGitHubRepositories();loadInstalledSkills();}if(name==='improvement')loadImprovementBenchmarks();
 }
 function closeMobileMenu(){
   $('#sidebar').classList.remove('open');$('#mobile-scrim').classList.remove('show');
@@ -356,6 +356,24 @@ $('#run-benchmark').addEventListener('click',async()=>{
   }catch(error){$('#benchmark-status').textContent=error.message;notify(error.message);}
   finally{button.disabled=false;button.textContent='Executar benchmark';}
 });
+async function loadCapabilities(){
+  const target=$('#capability-grid');target.replaceChildren();
+  try{
+    const data=await api('/api/capabilities');
+    const capabilities=Array.isArray(data.capabilities)?data.capabilities:[];
+    const labels={available:'Disponível',needs_configuration:'Configuração necessária',planned:'Em desenvolvimento'};
+    const categories={intelligence:'Inteligência',skills:'Skills',development:'Desenvolvimento',image:'Imagem',video:'Vídeo',documents:'Documentos',audio:'Áudio'};
+    if(!capabilities.length){setEmpty(target,'Catálogo indisponível','Não foi possível carregar as capacidades.');return;}
+    capabilities.forEach(capability=>{
+      const card=document.createElement('article');card.className='benchmark-card installed-skill-card';
+      const title=document.createElement('h3');title.textContent=capability.name;
+      const description=document.createElement('p');description.textContent=capability.description;
+      const status=document.createElement('small');status.textContent=(categories[capability.category]||capability.category)+' · '+(labels[capability.status]||capability.status);
+      const requirements=document.createElement('p');requirements.textContent=capability.requirements?.length?capability.requirements.join(' '):'Requisitos atendidos.';
+      card.append(title,description,status,requirements);target.append(card);
+    });
+  }catch(error){setEmpty(target,'Não foi possível carregar capacidades',error.message);}
+}
 async function loadGitHubRepositories(){
   const list=$('#github-repositories'),status=$('#github-status');
   list.replaceChildren();const loading=document.createElement('div');loading.className='loading-card';loading.textContent='Consultando GitHub…';list.append(loading);
