@@ -29,6 +29,7 @@ on:
       - feature/task-outcome-telemetry
       - feature/vivant-autostart-providers
       - feature/vivant-unified-intelligence-workspace
+      - feature/vivant-orthogonal-native-integration
       - feature/vivant-capabilities-skills-platform
       - master
   pull_request:
@@ -60,6 +61,7 @@ on:
       - feature/vivant-autostart-providers
       - feature/vivant-unified-intelligence-workspace
       - feature/vivant-capabilities-skills-platform
+      - feature/vivant-autonomous-skill-finder
       - master
 
 permissions:

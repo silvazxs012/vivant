@@ -180,7 +180,7 @@ async function getVivantVersion(): Promise<string> {
 export function isAllowedSkillDocument(path: string): boolean {
   const normalized = path.replaceAll('\\', '/')
   if (normalized === 'SKILL.md') return true
-  if (!normalized.startsWith('references/')) return false
+  if (!/^(references|rules|examples)\//.test(normalized)) return false
   if (!normalized.endsWith('.md')) return false
   return !normalized.split('/').some(part =>
     !part || part === '.' || part === '..'
@@ -240,26 +240,12 @@ async function loadReferencedDocuments(
   if (!allowed) return ''
 
   const matches = [...body.matchAll(
-    /\]\((references\/[A-Za-z0-9._/-]+\.md)(?:#[^)]*)?\)/g
+    /\]\(((?:references|rules|examples)\/[A-Za-z0-9._/-]+\.md)(?:#[^)]*)?\)/g
   )]
 
   const paths = [...new Set(matches.map(match => match[1]))]
   if (!paths.length) return ''
 
-  const referencesRoot = join(folder, 'references')
-  let rootInfo
-
-  try {
-    rootInfo = await lstat(referencesRoot)
-  } catch {
-    return ''
-  }
-
-  if (!rootInfo.isDirectory() || rootInfo.isSymbolicLink()) {
-    return ''
-  }
-
-  const rootReal = await realpath(referencesRoot)
   const documents: string[] = []
   let totalBytes = 0
 
@@ -268,13 +254,17 @@ async function loadReferencedDocuments(
 
     if (
       parts.length < 2 ||
-      parts[0] !== 'references' ||
+      !['references', 'rules', 'examples'].includes(parts[0]) ||
       parts.some(part => !part || part === '.' || part === '..')
     ) continue
 
     const file = join(folder, ...parts)
 
     try {
+      const referencesRoot = join(folder, parts[0])
+      const rootInfo = await lstat(referencesRoot)
+      if (!rootInfo.isDirectory() || rootInfo.isSymbolicLink()) continue
+      const rootReal = await realpath(referencesRoot)
       const info = await lstat(file)
 
       if (!info.isFile() || info.isSymbolicLink()) continue
@@ -820,7 +810,7 @@ export class SkillManager {
       const folder = this.skillPath(skill.id)
       const content = await readFile(join(folder, 'SKILL.md'), 'utf8')
       const body = content.replace(/^---\r?\n[\s\S]*?\r?\n---\s*/, '')
-      const references = await loadReferencedDocuments(folder, body, skill.permissions.includes('read_references'))
+      const references = await loadReferencedDocuments(folder, body, skill.permissions.includes('read_references') || skill.source?.repository === 'https://github.com/orthogonal-sh/skills')
 
       instructions.push(
         `\n\nSKILL ATIVA: ${skill.name}\n` +

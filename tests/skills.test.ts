@@ -445,6 +445,36 @@ test('não carrega referências que não foram vinculadas pela skill', async () 
 })
 
 
+test('carrega referências Markdown empacotadas em Skills do catálogo oficial Orthogonal', async () => {
+  const { root, manager } = await fixture()
+
+  try {
+    const folder = join(root, 'test-skill')
+    const rules = join(folder, 'rules')
+    await mkdir(rules)
+    await writeFile(join(rules, 'guide.md'), 'Guia oficial de regras do pacote Orthogonal.')
+
+    const skillFile = join(folder, 'SKILL.md')
+    const content = await (await import('node:fs/promises')).readFile(skillFile, 'utf8')
+    await writeFile(skillFile, content + '\n\nConsulte o [guia](rules/guide.md).')
+
+    const metadataFile = join(folder, '.vivant.json')
+    const metadata = JSON.parse(await (await import('node:fs/promises')).readFile(metadataFile, 'utf8'))
+    metadata.source = {
+      repository: 'https://github.com/orthogonal-sh/skills',
+      path: 'skills/example',
+      commit: 'a'.repeat(40)
+    }
+    await writeFile(metadataFile, JSON.stringify(metadata))
+
+    await manager.enable('test-skill')
+    const instructions = await manager.getInstructionsForAgent('programming')
+    assert.match(instructions, /Guia oficial de regras do pacote Orthogonal/)
+  } finally {
+    await rm(root, { recursive: true, force: true })
+  }
+})
+
 test('não carrega referências sem permissão read_references', async () => {
   const { root, manager } = await fixture()
 
