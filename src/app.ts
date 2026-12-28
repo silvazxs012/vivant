@@ -471,6 +471,32 @@ app.post('/api/skills', async (c) => {
   }
 })
 
+app.post('/api/skills/:id/update-github', async (c) => {
+  let body: Record<string, unknown>
+  try { body = await c.req.json() } catch {
+    return c.json({ error: 'JSON inválido.' }, 400)
+  }
+  if (!body || typeof body !== 'object' || Array.isArray(body) ||
+      typeof body.repository !== 'string' ||
+      typeof body.path !== 'string') {
+    return c.json({ error: 'Informe repository e path da origem.' }, 400)
+  }
+  try {
+    const updated = await skillManager.updateFromGitHub(
+      body.repository,
+      body.path
+    )
+    if (updated.id !== c.req.param('id')) {
+      return c.json({ error: 'A atualização não corresponde à Skill solicitada.' }, 409)
+    }
+    return c.json({ updated })
+  } catch (error) {
+    return c.json({
+      error: error instanceof Error ? error.message : 'Não foi possível atualizar a skill.'
+    }, 400)
+  }
+})
+
 app.get('/api/skills', async (c) => {
   try {
     return c.json({ skills: await skillManager.list() })
