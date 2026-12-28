@@ -36,3 +36,25 @@ jobs:
 
       - name: Build
         run: npm run build
+
+      - name: Audit dependency vulnerabilities
+        run: |
+          npm audit --json > npm-audit.json || true
+          node --input-type=module -e '
+            import fs from "node:fs";
+            const report = JSON.parse(fs.readFileSync("npm-audit.json", "utf8"));
+            const summary = report.metadata?.vulnerabilities ?? {};
+            console.log("Dependency audit:", JSON.stringify(summary));
+            for (const [name, item] of Object.entries(report.vulnerabilities ?? {})) {
+              console.log(JSON.stringify({
+                package: name,
+                severity: item.severity,
+                range: item.range,
+                fixAvailable: item.fixAvailable,
+                via: item.via
+              }));
+            }
+            fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY,
+              "## Dependency audit\\n\\n" +
+              "```json\\n" + JSON.stringify({summary, vulnerabilities: report.vulnerabilities ?? {}}, null, 2) + "\\n```\\n");
+          '
