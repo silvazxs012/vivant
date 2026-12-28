@@ -31,3 +31,28 @@ test('workspace inexistente retorna null', () => {
   assert.equal(store.getWorkspace('inexistente'), null)
   store.close()
 })
+
+test('workspace stores binary artifacts scoped to a conversation', () => {
+  const store = new WorkspaceStore(':memory:')
+  const workspaceId = store.createWorkspace('Arquivo de teste')
+  const bytes = Buffer.from('conteúdo de teste')
+  const artifact = store.createArtifact(workspaceId, 'anexo.txt', 'text/plain', bytes)
+  const loaded = store.getArtifact(workspaceId, artifact.id)
+  const workspace = store.getWorkspace(workspaceId)
+  assert.ok(loaded)
+  assert.equal(loaded.filename, 'anexo.txt')
+  assert.equal(loaded.content.toString('utf8'), 'conteúdo de teste')
+  assert.equal(store.getArtifact('outra-conversa', artifact.id), null)
+  assert.equal(workspace?.artifacts.length, 1)
+  assert.equal(workspace?.artifacts[0].id, artifact.id)
+  store.close()
+})
+
+test('workspace rejects unsafe artifact metadata and oversized content', () => {
+  const store = new WorkspaceStore(':memory:')
+  const workspaceId = store.createWorkspace('Teste')
+  assert.throws(() => store.createArtifact(workspaceId, '../segredo.txt', 'text/plain', Buffer.from('x')))
+  assert.throws(() => store.createArtifact(workspaceId, 'arquivo', 'invalid', Buffer.from('x')))
+  assert.throws(() => store.createArtifact(workspaceId, 'vazio.txt', 'text/plain', Buffer.alloc(0)))
+  store.close()
+})

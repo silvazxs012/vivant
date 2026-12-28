@@ -82,3 +82,9 @@ test('plano intermediário combina múltiplos especialistas sem auditoria', () =
     plan.tasks.filter(task => task.agentId !== 'synthesis').length
   )
 })
+
+test('pedido de criação multimodal direciona o agente de mídia', () => {
+  const plan = buildExecutionPlan('Crie uma apresentação em PowerPoint com cinco slides.')
+  assert.equal(plan.taskType, 'media')
+  assert.ok(plan.tasks.some(task => task.agentId === 'media'))
+})

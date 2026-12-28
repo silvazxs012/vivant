@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { validateVideoEdit, validateVideoUpload, generateVideo, editVideo } from '../src/media/video.js'
+import { validateVideoEdit, validateVideoUpload, generateVideo, editVideo, addAudioToVideo } from '../src/media/video.js'
 import { writeFile } from 'node:fs/promises'
 
 test('video upload accepts only supported MIME types and bounded non-empty files', () => {
@@ -128,4 +128,19 @@ test('video editor supports audio mute and bounded speed changes', async () => {
   })
   assert.ok(speedArgs.includes('setpts=PTS/1.5'))
   assert.ok(speedArgs.includes('atempo=1.5'))
+})
+
+test('video and voice artifacts can be combined into one MP4', async () => {
+  const video = { type: 'video/mp4', size: 1, arrayBuffer: async () => new Uint8Array([1]).buffer }
+  const audio = { type: 'audio/wav', size: 1, arrayBuffer: async () => new Uint8Array([2]).buffer }
+  let args: string[] = []
+  const result = await addAudioToVideo(video, audio, async received => {
+    args = received
+    await writeFile(received[received.length - 1], Buffer.from([0, 0, 0, 1]))
+  })
+  assert.ok(args.includes('0:v:0'))
+  assert.ok(args.includes('1:a:0'))
+  assert.ok(args.includes('-shortest'))
+  assert.equal(result.filename, 'vivant-video-com-narracao.mp4')
+  assert.equal(result.mimeType, 'video/mp4')
 })
