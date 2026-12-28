@@ -114,7 +114,7 @@ export function validOrthogonalPath(value: unknown): value is string {
 
 export async function searchOrthogonalApis(
   prompt: string,
-  limit = 8,
+  limit = 5,
   signal?: AbortSignal,
   fetchImpl: typeof fetch = fetch
 ): Promise<OrthogonalApiCandidate[]> {
@@ -144,11 +144,11 @@ export async function searchOrthogonalApis(
       validOrthogonalPath(item.path) &&
       typeof item.description === 'string' &&
       typeof item.method === 'string'
-    ).slice(0, 8).map(item => ({
+    ).slice(0, 4).map(item => ({
       ...(typeof item.id === 'string' ? { id: item.id } : {}),
       path: item.path!,
       method: item.method!.toUpperCase(),
-      description: item.description!.slice(0, 500),
+      description: item.description!.slice(0, 260),
       ...(typeof item.isPayable === 'boolean' ? { isPayable: item.isPayable } : {}),
       verified: item.verified === true,
       score: Math.max(0, Math.min(1, Number(item.score) || 0))
@@ -157,7 +157,7 @@ export async function searchOrthogonalApis(
     return [{
       name: api.name.slice(0, 120),
       slug: api.slug,
-      description: (api.description || '').slice(0, 500),
+      description: (api.description || '').slice(0, 260),
       verified: api.verified === true || endpoints.some(item => item.verified),
       endpoints
     }]
