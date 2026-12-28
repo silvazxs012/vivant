@@ -9,6 +9,7 @@ on:
   pull_request:
     branches:
       - master
+      - audit/security-and-consistency
 
 permissions:
   contents: read
