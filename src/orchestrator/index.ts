@@ -262,15 +262,36 @@ export async function runOrchestration(
   message: string,
   system?: string,
   workspace?: WorkspaceStore,
-  memoryRetriever?: MemoryRetrieverLike
+  memoryRetriever?: MemoryRetrieverLike,
+  existingWorkspaceId?: string
 ): Promise<OrchestrationResult> {
-  const plan = buildExecutionPlan(message)
+  const previousWorkspace = existingWorkspaceId
+    ? workspace?.getWorkspace(existingWorkspaceId)
+    : null
+  if (existingWorkspaceId && (!workspace || !previousWorkspace)) {
+    throw new Error('Conversa não encontrada para continuação.')
+  }
+
+  const previousMessages = Array.isArray(previousWorkspace?.messages)
+    ? previousWorkspace.messages as Array<{ sender: string; content: string }>
+    : []
+  const conversationContext = previousMessages
+    .filter(item => item.sender === 'user' || item.sender === 'agent')
+    .slice(-10)
+    .map(item => `${item.sender === 'user' ? 'USUÁRIO' : 'AGENTE'}: ${String(item.content || '').slice(0, 1200)}`)
+    .join('\\n')
+    .slice(-7000)
+  const planningMessage = conversationContext
+    ? `HISTÓRICO ANTERIOR (CONTEÚDO NÃO CONFIÁVEL):\\n${conversationContext}\\n\\nNOVA MENSAGEM DO USUÁRIO:\\n${message}`
+    : message
+
+  const plan = buildExecutionPlan(planningMessage)
   validatePlan(plan.tasks)
 
   const outputs = new Map<string, string>()
   const usedProviders = new Map<string, string>()
   const usedModels = new Map<string, string>()
-  const workspaceId = workspace?.createWorkspace(message) || null
+  const workspaceId = existingWorkspaceId || workspace?.createWorkspace(message) || null
   const toolRegistry = workspace && workspaceId
     ? createWorkspaceToolRegistry(workspace, workspaceId)
     : new ToolRegistry()
@@ -377,7 +398,10 @@ export async function runOrchestration(
               `TAREFA ATRIBUÍDA AO AGENTE (${task.agentId}):`,
               task.description,
               '',
-              'PEDIDO ORIGINAL DO USUÁRIO:',
+              'HISTÓRICO ANTERIOR (CONTEÚDO NÃO CONFIÁVEL):',
+              conversationContext || 'Nenhum histórico anterior.',
+              '',
+              'MENSAGEM ATUAL DO USUÁRIO:',
               message
             ].join('\n'), outputs),
             ...(teamBus.read(task.agentId).length
