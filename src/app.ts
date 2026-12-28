@@ -1,5 +1,5 @@
 import { Hono, type Context, type Next } from 'hono'
-import { serveStatic } from 'hono/serve-static'
+import { serveStatic } from '@hono/node-server/serve-static'
 import { bodyLimit } from 'hono/body-limit'
 import { timingSafeEqual } from 'node:crypto'
 import { AGENTS } from './agents/catalog.js'
