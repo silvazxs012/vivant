@@ -28,6 +28,7 @@ import { discoverPublicSkills, validateSkillSearchQuery } from './skills/discove
 import { analyzeMedia, generateImage } from './media/service.js'
 import { runBenchmarks } from './improvement/benchmarks.js'
 import { getBenchmarkStore } from './improvement/benchmark-store.js'
+import { getCapabilityCatalog } from './capabilities/catalog.js'
 
 export const app = new Hono()
 
@@ -700,6 +701,14 @@ app.get('/api/health', (c) => {
     status: 'ok',
     system: 'VIVANT',
     timestamp: new Date().toISOString()
+  })
+})
+
+app.get('/api/capabilities', (c) => {
+  const providers = getProviderStatus()
+  return c.json({
+    capabilities: getCapabilityCatalog(process.env, providers.configured),
+    generatedAt: new Date().toISOString()
   })
 })
 
