@@ -122,6 +122,18 @@
             <div class="media-result" id="media-image-analysis-result" aria-live="polite"></div>
           </section>
           <section class="media-card">
+            <h2>Transcrever e analisar áudio</h2>
+            <p>Gemini API · MP3, WAV, M4A, AAC, OGG, WebM ou FLAC · até 20 MB</p>
+            <form id="media-audio-form">
+              <label for="media-audio-file">Arquivo de áudio</label>
+              <input id="media-audio-file" name="file" type="file" accept="audio/mpeg,audio/wav,audio/x-wav,audio/mp4,audio/aac,audio/ogg,audio/webm,audio/flac" required>
+              <label for="media-audio-prompt">O que deseja fazer?</label>
+              <textarea id="media-audio-prompt" name="prompt" rows="3" maxlength="4000" required placeholder="Ex.: transcreva integralmente, identifique os falantes e resuma os pontos principais..."></textarea>
+              <button class="primary-button" type="submit">Transcrever áudio</button>
+            </form>
+            <div class="media-result" id="media-audio-result" aria-live="polite"></div>
+          </section>
+          <section class="media-card">
             <h2>Analisar vídeo</h2>
             <p>Gemini API · MP4, MPEG, MOV ou WebM · até 18 MB</p>
             <form id="media-video-form">
