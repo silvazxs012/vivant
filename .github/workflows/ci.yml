@@ -1,4 +1,4 @@
-name: CI # Includes memory-management regression and authorization tests
+name: CI # Includes memory review concurrency regression
 
 on:
   push:
