@@ -254,7 +254,7 @@ async function loadReferencedDocuments(
 
     if (
       parts.length < 2 ||
-      parts[0] !== 'references' ||
+      !['references', 'rules', 'examples'].includes(parts[0]) ||
       parts.some(part => !part || part === '.' || part === '..')
     ) continue
 
@@ -810,7 +810,7 @@ export class SkillManager {
       const folder = this.skillPath(skill.id)
       const content = await readFile(join(folder, 'SKILL.md'), 'utf8')
       const body = content.replace(/^---\r?\n[\s\S]*?\r?\n---\s*/, '')
-      const references = await loadReferencedDocuments(folder, body, skill.permissions.includes('read_references'))
+      const references = await loadReferencedDocuments(folder, body, true)
 
       instructions.push(
         `\n\nSKILL ATIVA: ${skill.name}\n` +
