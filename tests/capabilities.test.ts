@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { getCapabilityCatalog } from '../src/capabilities/catalog.js'
+import { app } from '../src/app.js'
 
 test('catalog reports implemented, configured and planned capabilities separately', () => {
   const catalog = getCapabilityCatalog({}, false)
@@ -26,4 +27,12 @@ test('catalog enables only capabilities whose provider credentials are configure
   assert.equal(byId.get('image.analyze')?.status, 'available')
   assert.equal(byId.get('video.analyze')?.status, 'available')
   assert.equal(byId.get('video.edit')?.status, 'planned')
+})
+
+test('capability catalog API exposes current readiness without credentials', async () => {
+  const response = await app.request('/api/capabilities')
+  assert.equal(response.status, 200)
+  const data = await response.json() as { capabilities: Array<{ id: string; status: string }> }
+  assert.ok(data.capabilities.some(item => item.id === 'video.generate' && item.status === 'planned'))
+  assert.ok(data.capabilities.some(item => item.id === 'skills.discover' && item.status === 'available'))
 })
