@@ -19,7 +19,7 @@ const EXPLICIT_PATTERNS: Array<{
   kind: Candidate['kind']
   tag: string
 }> = [
-  { pattern: /^(?:por favor\s*)?(?:lembre-se de que|lembre que|guarde que|salve na memoria que)\s+(.+)$/i, kind: 'semantic', tag: 'explicit-memory' },
+  { pattern: /^(?:por favor\s*)?(?:lembre se de que|lembre que|guarde que|salve na memoria que)\s+(.+)$/i, kind: 'semantic', tag: 'explicit-memory' },
   { pattern: /^(?:daqui pra frente|daqui em diante|a partir de agora),?\s+(.+)$/i, kind: 'procedural', tag: 'standing-instruction' },
   { pattern: /^(?:minha preferencia e|eu prefiro|prefiro)\s+(.+)$/i, kind: 'semantic', tag: 'preference' },
   { pattern: /^(?:meu projeto|estou desenvolvendo|estou trabalhando no projeto)\s+(.+)$/i, kind: 'semantic', tag: 'project-context' },
