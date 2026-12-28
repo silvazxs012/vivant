@@ -134,7 +134,7 @@ export async function getSelectedGitHubRepositoryIds(): Promise<number[]> {
 
 export async function saveGitHubRepositorySelection(ids: number[]): Promise<void> {
   if (!isValidRepositorySelection(ids)) {
-    throw new Error('Selecione de 1 a 100 repositórios válidos, sem duplicatas.')
+    throw new Error('Selecione até 100 repositórios válidos, sem duplicatas; lista vazia remove a seleção.')
   }
 
   const available = await listGitHubAppRepositories()
