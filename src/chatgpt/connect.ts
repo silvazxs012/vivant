@@ -173,7 +173,7 @@ try {
         throw new Error('A conta autenticada difere da conta selecionada; conexão anterior preservada.')
       }
 
-      const scopes = String(tokens.scope || '').split(/\\s+/).filter(Boolean)
+      const scopes = String(tokens.scope || '').split(/\s+/).filter(Boolean)
       if (!scopes.includes('chatgpt.tokens.use.direct')) {
         throw new Error(
           'A autorização não incluiu chatgpt.tokens.use.direct. ' +
