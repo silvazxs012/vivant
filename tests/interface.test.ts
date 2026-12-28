@@ -27,6 +27,10 @@ test('VIVANT workspace stylesheet is served with its design tokens', async () =>
   assert.ok(css.includes('--coral'))
   assert.ok(css.includes('prefers-reduced-motion'))
   assert.ok(css.includes('max-width:650px'))
+  assert.ok(css.includes('object-fit:contain'))
+  assert.ok(css.includes('border-radius:0!important'))
+  assert.ok(css.includes('background:transparent!important'))
+  assert.ok(css.includes('SF Pro Display'))
 })
 
 test('VIVANT workspace client script is served', async () => {
