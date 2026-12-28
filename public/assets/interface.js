@@ -27,7 +27,70 @@ function setEmpty(container,title,description){
 function safeDate(value){
   const date=new Date(value);return Number.isNaN(date.getTime())?'Data não disponível':date.toLocaleString('pt-BR');
 }
-function switchView(name){
+
+function appendInline(parent,source){
+  const tick=String.fromCharCode(96);
+  const pattern=new RegExp('(\\*\\*[^*]+\\*\\*|__[^_]+__|'+tick+'[^'+tick+']+'+tick+'|\\*[^*]+\\*|_[^_]+_|~~[^~]+~~|\\[[^\\]]+\\]\\(https?:\\/\\/[^)\\s]+\\))','g');
+  let cursor=0,match;
+  while((match=pattern.exec(source))){
+    if(match.index>cursor)parent.append(document.createTextNode(source.slice(cursor,match.index)));
+    const token=match[0];let node;
+    if(token.startsWith('**')||token.startsWith('__')){node=document.createElement('strong');node.textContent=token.slice(2,-2);}
+    else if(token.startsWith('~~')){node=document.createElement('del');node.textContent=token.slice(2,-2);}
+    else if(token.startsWith(tick)){node=document.createElement('code');node.textContent=token.slice(1,-1);}
+    else if(token.startsWith('*')||token.startsWith('_')){node=document.createElement('em');node.textContent=token.slice(1,-1);}
+    else{const parts=token.match(/^\\[([^\\]]+)\\]\\((https?:\\/\\/[^)\\s]+)\\)$/);node=document.createElement('a');node.textContent=parts[1];node.href=parts[2];node.target='_blank';node.rel='noopener noreferrer';}
+    parent.append(node);cursor=pattern.lastIndex;
+  }
+  if(cursor<source.length)parent.append(document.createTextNode(source.slice(cursor)));
+}
+function renderMarkdown(container,source){
+  container.replaceChildren();
+  const lines=String(source||'').replace(/\\r\\n?/g,'\\n').split('\\n');
+  let i=0;
+  const isTableRow=line=>line.trim().startsWith('|')&&line.trim().endsWith('|');
+  const cells=line=>line.trim().replace(/^\\||\\|$/g,'').split('|').map(value=>value.trim());
+  while(i<lines.length){
+    const line=lines[i],trim=line.trim();
+    if(!trim){i++;continue;}
+    if(/^\\x60\\x60\\x60/.test(trim)){
+      const code=[];i++;
+      while(i<lines.length&&!/^\\x60\\x60\\x60/.test(lines[i].trim()))code.push(lines[i++]);
+      if(i<lines.length)i++;
+      const pre=document.createElement('pre'),block=document.createElement('code');block.textContent=code.join('\\n');pre.append(block);container.append(pre);continue;
+    }
+    if(i+1<lines.length&&isTableRow(line)&&/^\\|?[\\s:|-]+\\|?$/.test(lines[i+1].trim())){
+      const table=document.createElement('table'),thead=document.createElement('thead'),tbody=document.createElement('tbody');
+      const header=document.createElement('tr');
+      cells(line).forEach(value=>{const th=document.createElement('th');appendInline(th,value);header.append(th);});
+      thead.append(header);i+=2;
+      while(i<lines.length&&isTableRow(lines[i])){
+        const tr=document.createElement('tr');
+        cells(lines[i]).forEach(value=>{const td=document.createElement('td');appendInline(td,value);tr.append(td);});
+        tbody.append(tr);i++;
+      }
+      table.append(thead,tbody);container.append(table);continue;
+    }
+    const heading=trim.match(/^(#{1,6})\\s+(.+)$/);
+    if(heading){const h=document.createElement('h'+heading[1].length);appendInline(h,heading[2]);container.append(h);i++;continue;}
+    if(/^([-*_])\\1\\1+\\s*$/.test(trim)){container.append(document.createElement('hr'));i++;continue;}
+    if(/^>\\s?/.test(trim)){
+      const quote=document.createElement('blockquote');
+      while(i<lines.length&&/^\\s*>/.test(lines[i])){const p=document.createElement('p');appendInline(p,lines[i].replace(/^\\s*>\\s?/,''));quote.append(p);i++;}
+      container.append(quote);continue;
+    }
+    const listMatch=trim.match(/^(\\s*)([-*+]|\\d+[.)])\\s+(.+)$/);
+    if(listMatch){
+      const ordered=/^\\d/.test(listMatch[2]),list=document.createElement(ordered?'ol':'ul');
+      while(i<lines.length){const item=lines[i].trim().match(/^([-*+]|\\d+[.)])\\s+(.+)$/);if(!item||/^\\d/.test(item[1])!==ordered)break;const li=document.createElement('li');appendInline(li,item[2]);list.append(li);i++;}
+      container.append(list);continue;
+    }
+    const paragraph=[trim];i++;
+    while(i<lines.length&&lines[i].trim()&&!/^(#{1,6}\\s|>\\s?|[-*+]\\s+|\\d+[.)]\\s+)/.test(lines[i].trim())&&!(i+1<lines.length&&isTableRow(lines[i])&&/^\\|?[\\s:|-]+\\|?$/.test(lines[i+1].trim()))){paragraph.push(lines[i].trim());i++;}
+    const p=document.createElement('p');appendInline(p,paragraph.join(' '));container.append(p);
+  }
+}
+\nfunction switchView(name){
   const labels={chat:'Conversar',agents:'Agentes',memory:'Memória',reviews:'Revisões'};
   if(!labels[name])return;
   $$('.view').forEach(view=>view.classList.toggle('active',view.id==='view-'+name));
@@ -89,7 +152,7 @@ function addMessage(role,text,label,meta=''){
   const wrap=$('#messages');const empty=wrap.querySelector('.empty-chat');if(empty)empty.remove();
   const node=document.createElement('article');node.className='message '+role;
   const tag=document.createElement('div');tag.className='message-label';tag.textContent=label;
-  const body=document.createElement('div');body.className='message-body';body.textContent=text;
+  const body=document.createElement('div');body.className='message-body';if(role==='assistant'&&label==='VIVANT'){body.classList.add('markdown-content');renderMarkdown(body,text);}else{body.textContent=text;}
   node.append(tag,body);
   if(meta){const footer=document.createElement('div');footer.className='message-meta';footer.textContent=meta;node.append(footer);}
   wrap.append(node);wrap.scrollTop=wrap.scrollHeight;return node;
