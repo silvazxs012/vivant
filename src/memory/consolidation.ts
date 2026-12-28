@@ -40,7 +40,7 @@ function normalize(value: string): string {
 
 function extractCandidate(message: string): Candidate | null {
   const normalized = message.trim().replace(/\s+/g, ' ')
-  if (!normalized || normalized.length > 20000 || BLOCKED_CONTENT.test(normalized)) {
+  if (!normalized || normalized.length > 20000 || BLOCKED_CONTENT.test(normalize(normalized))) {
     return null
   }
 
@@ -72,7 +72,7 @@ export function consolidateConversationMemory(
   message: string
 ): MemoryConsolidationResult {
   const trimmed = message.trim()
-  if (BLOCKED_CONTENT.test(trimmed)) {
+  if (BLOCKED_CONTENT.test(normalize(trimmed))) {
     return { saved: false, reason: 'sensitive_or_secret' }
   }
 
