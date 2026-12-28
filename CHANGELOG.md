@@ -1,17 +1,18 @@
 # Changelog
 
+## 0.4.0 — Orquestração, memória e segurança operacional
+- Orquestrador com plano de tarefas, dependências e execução paralela limitada.
+- Seis agentes especializados, incluindo auditoria e síntese.
+- Registro de ferramentas com validação, permissões, timeout e auditoria.
+- Workspace e memória persistentes em SQLite, com busca FTS5 e relações.
+- Gerenciamento de skills com validação de manifesto e permissões.
+- Registro ativo de provedores limitado a Groq e OpenRouter.
+- Servidor local por padrão, autenticação opcional por Bearer token e escrita de arquivos desativada por padrão.
+- Contexto de execução específico para cada agente especialista.
+
 ## 0.1.0 — Fundação
 - Estrutura inicial criada.
 - Servidor Hono configurado.
 - Rotas iniciais implementadas.
 - Testes automatizados adicionados.
 - Documentação inicial criada.
-
-## Etapa 3 — Agentes e orquestrador
-- Criado catálogo de seis agentes especializados.
-- Criado roteador de tarefas por categoria.
-- Criado orquestrador com auditoria e síntese final.
-- Integrada execução multiagente à rota POST /api/chat.
-- Criada rota GET /api/agents.
-- Atualizado modelo padrão Gemini para gemini-3.5-flash-lite.
-- A execução atual utiliza o provedor configurado; múltiplos provedores serão integrados nas próximas etapas.
