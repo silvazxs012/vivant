@@ -185,7 +185,7 @@ test('ChatGPT participa como último fallback sem alterar prioridades anteriores
   const ordered = orderProvidersForAgent(providers, 'programming')
   assert.deepEqual(
     ordered.map(provider => provider.name),
-    ['groq']
+    ['groq', 'chatgpt']
   )
 })
 
