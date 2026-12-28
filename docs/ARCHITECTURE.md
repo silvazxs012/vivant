@@ -34,3 +34,12 @@ integração existente com um fluxo completo: geração de imagens e análise de
 imagens/vídeos são integrações separadas; edição de imagem/vídeo, geração de
 vídeo, documentos e áudio permanecem planejados até haver implementação e
 testes funcionais próprios.
+
+
+## Edição de imagens
+
+A rota autenticada `POST /api/media/images/edit` recebe imagem PNG/JPEG/WebP
+e instrução textual, valida tipo e tamanho, e encaminha a edição para
+`/v1/images/edits` do provedor configurado em `OPENAI_API_KEY`.
+O resultado é retornado como imagem PNG em base64 para a interface. A operação
+depende de cota e disponibilidade do provedor; não altera o arquivo original.
