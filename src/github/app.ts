@@ -236,3 +236,75 @@ export async function discoverSelectedGitHubSkills(): Promise<GitHubSkillCandida
 
   return candidates
 }
+
+export async function fetchSelectedGitHubSkillFiles(
+  repositoryName: string,
+  manifestPath: string,
+  commit: string
+): Promise<{ repository: string; skillPath: string; commit: string; files: Record<string, string> }> {
+  const config = normalizeConfig()
+  if (!/^[a-zA-Z0-9_.-]+\/[a-zA-Z0-9_.-]+$/.test(repositoryName) ||
+      !/^[a-f0-9]{40,64}$/i.test(commit) ||
+      !manifestPath.endsWith('SKILL.md') ||
+      manifestPath.startsWith('/') ||
+      manifestPath.split('/').some(part => !part || part === '.' || part === '..')) {
+    throw new Error('Origem, caminho ou commit da skill inválido.')
+  }
+
+  const selectedIds = await getSelectedGitHubRepositoryIds()
+  const repositories = await listGitHubAppRepositories()
+  const repository = repositories.find(item =>
+    item.fullName === repositoryName && selectedIds.includes(item.id)
+  )
+  if (!repository) throw new Error('O repositório não está na seleção autorizada.')
+
+  const token = await createInstallationToken(config, [repository.id])
+  const [owner, name] = repositoryName.split('/')
+  const treeData = await requestJson<{
+    truncated?: boolean
+    tree?: Array<{ path?: string; type?: string; mode?: string; sha?: string }>
+  }>(`${API}/repos/${owner}/${name}/git/trees/${commit}?recursive=1`, token)
+
+  if (treeData.truncated) throw new Error('Árvore do commit está truncada; instalação recusada.')
+  const manifest = (treeData.tree || []).find(item =>
+    item.path === manifestPath && item.type === 'blob' && item.mode !== '120000'
+  )
+  if (!manifest) throw new Error('O SKILL.md não existe nesse commit.')
+
+  const skillPath = manifestPath.includes('/')
+    ? manifestPath.slice(0, manifestPath.lastIndexOf('/'))
+    : ''
+  const prefix = skillPath ? skillPath + '/' : ''
+  const allowed = (treeData.tree || []).filter(item => {
+    if (item.type !== 'blob' || item.mode === '120000' || typeof item.path !== 'string') return false
+    if (item.path === manifestPath) return true
+    return item.path.startsWith(prefix + 'references/') &&
+      item.path.endsWith('.md') &&
+      !item.path.split('/').some(part => !part || part === '.' || part === '..')
+  }).slice(0, 100)
+
+  const files: Record<string, string> = {}
+  let totalBytes = 0
+  for (const item of allowed) {
+    const path = item.path!
+    const relativePath = path === manifestPath
+      ? 'SKILL.md'
+      : path.slice((prefix + 'references/').length)
+        ? 'references/' + path.slice((prefix + 'references/').length)
+        : ''
+    if (!relativePath) continue
+    const encodedPath = path.split('/').map(encodeURIComponent).join('/')
+    const file = await requestJson<{ content?: string; encoding?: string }>(
+      `${API}/repos/${owner}/${name}/contents/${encodedPath}?ref=${commit}`,
+      token
+    )
+    if (file.encoding !== 'base64' || typeof file.content !== 'string') continue
+    const content = Buffer.from(file.content.replace(/\s/g, ''), 'base64').toString('utf8')
+    totalBytes += Buffer.byteLength(content, 'utf8')
+    if (totalBytes > 1024 * 1024) throw new Error('Arquivos da skill excedem 1 MB.')
+    files[relativePath] = content
+  }
+
+  if (!files['SKILL.md']) throw new Error('Não foi possível ler o manifesto da skill.')
+  return { repository: repositoryName, skillPath, commit, files }
+}
