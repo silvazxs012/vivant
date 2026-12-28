@@ -1,4 +1,4 @@
-import { chmod, mkdir, readFile, rename, writeFile } from 'node:fs/promises'
+import { chmod, mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises'
 import { dirname } from 'node:path'
 import { randomBytes } from 'node:crypto'
 import { decryptCredentials, encryptCredentials } from './security.js'
@@ -7,11 +7,18 @@ const CREDENTIALS_FILE = 'data/chatgpt.credentials.enc'
 const AUTO_UNLOCK_FILE = 'data/chatgpt.autounlock.key'
 
 async function writePrivateFile(path: string, content: string): Promise<void> {
-  await mkdir(dirname(path), { recursive: true, mode: 0o700 })
-  const temporary = `${path}.${process.pid}.tmp`
-  await writeFile(temporary, content, { encoding: 'utf8', mode: 0o600, flag: 'w' })
-  await chmod(temporary, 0o600)
-  await rename(temporary, path)
+  const directory = dirname(path)
+  await mkdir(directory, { recursive: true, mode: 0o700 })
+  await chmod(directory, 0o700)
+  const temporary = `${path}.${process.pid}.${randomBytes(8).toString('hex')}.tmp`
+  await writeFile(temporary, content, { encoding: 'utf8', mode: 0o600, flag: 'wx' })
+  try {
+    await chmod(temporary, 0o600)
+    await rename(temporary, path)
+  } catch (error) {
+    await rm(temporary, { force: true })
+    throw error
+  }
 }
 
 export async function readAutoUnlockKey(
