@@ -281,9 +281,9 @@ export async function runOrchestration(
     ? previousWorkspace.messages as Array<{ sender: string; content: string }>
     : []
   const conversationContext = previousMessages
-    .filter(item => item.sender === 'user' || item.sender === 'agent')
+    .filter(item => item.sender === 'user' || item.sender === 'agent' || item.sender === 'assistant')
     .slice(-10)
-    .map(item => `${item.sender === 'user' ? 'USUÁRIO' : 'AGENTE'}: ${String(item.content || '').slice(0, 1200)}`)
+    .map(item => `${item.sender === 'user' ? 'USUÁRIO' : item.sender === 'assistant' ? 'ASSISTENTE' : 'AGENTE'}: ${String(item.content || '').slice(0, 1200)}`)
     .join('\n')
     .slice(-7000)
   const planningMessage = conversationContext
