@@ -29,6 +29,7 @@ function safeDate(value){
 }
 
 function appendInline(parent,source){
+  source=String(source||'').split(/(`[^`]*`)/g).map((part,index)=>index%2?part:part.replace(/<br1?\\s*\\/?\\s*>/gi,'\\n')).join('');
   const tick=String.fromCharCode(96);
   const pattern=new RegExp('(\\*\\*[^*]+\\*\\*|__[^_]+__|'+tick+'[^'+tick+']+'+tick+'|\\*[^*]+\\*|_[^_]+_|~~[^~]+~~|\\[[^\\]]+\\]\\(https?:\\/\\/[^)\\s]+\\))','g');
   let cursor=0,match;
