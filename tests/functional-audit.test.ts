@@ -243,7 +243,7 @@ test('API exige Bearer token quando chave está configurada e limita corpo', asy
     const agents = await app.fetch(new Request('http://localhost/api/agents'))
     assert.equal(agents.status, 200)
     const payload = await agents.json() as { agents: Array<{ id: string }> }
-    assert.equal(payload.agents.length, 7
+    assert.equal(payload.agents.length, 7)
   } finally {
     for (const key of keys) {
       const value = previous.get(key)
