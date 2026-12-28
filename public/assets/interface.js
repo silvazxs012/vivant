@@ -159,6 +159,29 @@ function addMessage(role,text,label,meta=''){
   if(meta){const footer=document.createElement('div');footer.className='message-meta';footer.textContent=meta;node.append(footer);}
   wrap.append(node);wrap.scrollTop=wrap.scrollHeight;return node;
 }
+function addOutcomeFeedback(node,workspaceId){
+  if(!apiKey()||typeof workspaceId!=='string'||!workspaceId)return;
+  const controls=document.createElement('div');controls.className='outcome-feedback';
+  const label=document.createElement('span');label.textContent='Esta resposta ajudou?';
+  const positive=document.createElement('button');positive.type='button';positive.textContent='Sim';
+  const negative=document.createElement('button');negative.type='button';negative.textContent='Não';
+  const submit=async rating=>{
+    positive.disabled=true;negative.disabled=true;
+    try{
+      await api('/api/improvements/outcomes/'+encodeURIComponent(workspaceId)+'/feedback',{
+        method:'POST',body:JSON.stringify({rating})
+      });
+      label.textContent='Obrigado pela avaliação.';
+      controls.classList.add('submitted');
+    }catch(error){
+      label.textContent=error.message;
+      positive.disabled=false;negative.disabled=false;
+    }
+  };
+  positive.addEventListener('click',()=>submit(5));
+  negative.addEventListener('click',()=>submit(1));
+  controls.append(label,positive,negative);node.append(controls);
+}
 function resetChat(){
   $('#messages').replaceChildren();const empty=document.createElement('div');empty.className='empty-chat';
   const icon=document.createElement('div');icon.className='empty-symbol';icon.textContent='✳';
@@ -178,7 +201,7 @@ $('#chat-form').addEventListener('submit',async event=>{
     const result=await api('/api/chat',{method:'POST',body:JSON.stringify({message})});
     const responseText=typeof result.text==='string'&&result.text.trim()?result.text:'A execução terminou sem texto de resposta.';
     const meta=[result.provider,result.model].filter(Boolean).join(' · ');
-    addMessage('assistant',responseText,'VIVANT',meta);
+    const assistantMessage=addMessage('assistant',responseText,'VIVANT',meta);\n    addOutcomeFeedback(assistantMessage,result.workspaceId);
     const agentCount=Array.isArray(result.agents)?result.agents.length:0;
     $('#chat-state').textContent=agentCount+' agente(s) · '+(Number(result.executions)||0)+' execução(ões)';
     if(result.memory?.saved)notify('Conversa processada e memória atualizada.');
