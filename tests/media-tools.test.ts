@@ -16,7 +16,7 @@ test('multiagent media tools save generated documents as workspace artifacts', a
     assert.ok(tools.includes('documents.create'))
     assert.ok(tools.includes('audio.voice.generate'))
     assert.ok(tools.includes('video.generate'))
-    assert.ok(tools.includes('video.add_audio'))
+    assert.ok(tools.includes('video.addaudio'))
     assert.ok(tools.includes('media.analyze'))
     const result = await registry.execute('media', 'documents.create', {
       title: 'Relatório VIVANT',

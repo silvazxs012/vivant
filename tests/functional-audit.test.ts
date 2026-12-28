@@ -15,15 +15,16 @@ import { ToolRegistry } from '../src/tools/registry.js'
 import { registerProjectTools } from '../src/tools/project.js'
 import { app } from '../src/app.js'
 
-test('catálogo e roteador cobrem os quatro tipos de tarefa e agentes especiais', () => {
+test('catálogo e roteador cobrem os cinco tipos de tarefa e agentes especiais', () => {
   assert.deepEqual(
     AGENTS.map(agent => agent.id),
-    ['reasoning', 'research', 'programming', 'communication', 'audit', 'synthesis']
+    ['reasoning', 'research', 'programming', 'communication', 'media', 'audit', 'synthesis']
   )
   assert.equal(classifyTask('Implemente uma API em TypeScript'), 'programming')
   assert.equal(classifyTask('Pesquise fontes e dados atuais'), 'research')
   assert.equal(classifyTask('Escreva um roteiro de apresentação'), 'communication')
   assert.equal(classifyTask('Explique a lógica por trás do problema'), 'reasoning')
+  assert.equal(classifyTask('Crie um vídeo com narração'), 'media')
 })
 
 test('plano complexo tem dependências ordenadas, auditoria e síntese', () => {

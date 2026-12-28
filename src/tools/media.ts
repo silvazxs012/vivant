@@ -134,7 +134,7 @@ export function registerMediaTools(
   })
 
   registry.register({
-    name: 'video.add_audio',
+    name: 'video.addaudio',
     description: 'Combina um vídeo e uma narração/áudio anexados, exportando um MP4 final.',
     agents: ['media', 'reasoning', 'synthesis'],
     timeoutMs: 120000,

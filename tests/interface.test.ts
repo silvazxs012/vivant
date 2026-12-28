@@ -21,6 +21,7 @@ test('GET /app serves the complete VIVANT workspace', async () => {
   assert.ok(html.includes('id="skill-zip-form"'))
   assert.ok(html.includes('id="media-image-edit-form"'))
   assert.ok(html.includes('id="media-audio-form"'))
+  assert.ok(html.includes('id="chat-attachment"'))
 })
 
 test('VIVANT workspace stylesheet is served with its design tokens', async () => {
@@ -69,6 +70,8 @@ test('VIVANT workspace client script is served', async () => {
   assert.ok(script.includes("api('/api/skill-archives/import'"))
   assert.ok(script.includes("api('/api/media/images/edit'"))
   assert.ok(script.includes("'/api/media/analyze/audio'"))
+  assert.ok(script.includes("$('#chat-upload').addEventListener('click'"))
+  assert.ok(script.includes('/artifacts/upload'))
 })
 
 test('workspace reads the real agent catalog and provider status endpoints', async () => {
@@ -81,7 +84,7 @@ test('workspace reads the real agent catalog and provider status endpoints', asy
   assert.equal(models.status, 200)
   assert.equal(health.status, 200)
   const agentData = await agents.json()
-  assert.equal(agentData.agents.length, 6)
+  assert.equal(agentData.agents.length, 7)
   const modelData = await models.json()
   assert.equal(typeof modelData.configured, 'boolean')
   assert.ok(Array.isArray(modelData.providers))
