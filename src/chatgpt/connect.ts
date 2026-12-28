@@ -3,12 +3,21 @@ import { randomBytes, createHash, randomUUID } from 'node:crypto'
 import { createInterface } from 'node:readline/promises'
 import { stdin, stdout } from 'node:process'
 import { jwtVerify, createRemoteJWKSet } from 'jose'
-import { saveCredentials } from './security.js'
+import { chmod, mkdir, readFile, rename, writeFile } from 'node:fs/promises'
+import { dirname } from 'node:path'
+import {
+  saveCredentials,
+  readEncryptedCredentials,
+  decryptCredentials,
+  credentialsExist,
+  type ChatGPTCredentials
+} from './security.js'
 
 const PORT = 1455
 const REDIRECT = `http://127.0.0.1:${PORT}/auth/callback`
 const RESOURCE = 'https://api.openai.com/v1'
 const ISSUER = 'https://auth.openai.com'
+const HOST_FILE = 'data/chatgpt-host-id'
 const SCOPES = [
   'openid',
   'profile',
@@ -20,21 +29,53 @@ const SCOPES = [
 
 const rl = createInterface({ input: stdin, output: stdout })
 
+async function getStableHostId(): Promise<string> {
+  try {
+    const existing = (await readFile(HOST_FILE, 'utf8')).trim()
+    if (/^urn:uuid:[0-9a-f-]{36}$/i.test(existing)) return existing
+    throw new Error('Identificador local do host inválido.')
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error
+  }
+
+  const hostId = `urn:uuid:${randomUUID()}`
+  await mkdir(dirname(HOST_FILE), { recursive: true, mode: 0o700 })
+  const temporary = `${HOST_FILE}.${process.pid}.tmp`
+  await writeFile(temporary, hostId, { mode: 0o600, flag: 'wx' })
+  await chmod(temporary, 0o600)
+  await rename(temporary, HOST_FILE)
+  return hostId
+}
+
 try {
-  const password = await rl.question('Crie uma senha para proteger os tokens: ')
+  const hasCredentials = await credentialsExist()
+  const password = await rl.question(
+    hasCredentials
+      ? 'Digite a senha local para desbloquear sua conexão ChatGPT: '
+      : 'Crie uma senha local para proteger os tokens: '
+  )
   if (password.length < 12) {
     throw new Error('Use uma senha com pelo menos 12 caracteres.')
   }
 
-  const hostId = `urn:uuid:${randomUUID()}`
+  let previous: ChatGPTCredentials | null = null
+  if (hasCredentials) {
+    previous = decryptCredentials(await readEncryptedCredentials(), password)
+    if (!previous.client_id || !previous.subject) {
+      throw new Error('A conexão salva não contém uma identidade válida.')
+    }
+  }
+
+  const hostId = previous?.ext_agent_host_id || await getStableHostId()
   const state = randomBytes(32).toString('base64url')
   const nonce = randomBytes(32).toString('base64url')
   const verifier = randomBytes(32).toString('base64url')
   const challenge = createHash('sha256').update(verifier).digest('base64url')
+  const clientIdForAttempt = previous?.client_id || 'dynamic_agent_client'
 
   const authorization = new URL(`${ISSUER}/api/accounts/authorize`)
-  authorization.search = new URLSearchParams({
-    client_id: 'dynamic_agent_client',
+  const params: Record<string, string> = {
+    client_id: clientIdForAttempt,
     response_type: 'code',
     redirect_uri: REDIRECT,
     scope: SCOPES,
@@ -43,9 +84,15 @@ try {
     nonce,
     code_challenge: challenge,
     code_challenge_method: 'S256',
-    ext_agent_host_id: hostId,
-    agent_name_hint: 'VIVANT'
-  }).toString()
+    ext_agent_host_id: hostId
+  }
+  if (previous) {
+    params.id_token_hint = previous.id_token
+    if (previous.email) params.login_hint = previous.email
+  } else {
+    params.agent_name_hint = 'VIVANT'
+  }
+  authorization.search = new URLSearchParams(params).toString()
 
   const server = createServer(async (req, res) => {
     try {
@@ -62,16 +109,28 @@ try {
 
       const oauthError = url.searchParams.get('error')
       if (oauthError) {
-        res.writeHead(400).end(`Autorização recusada: ${oauthError}`)
+        res.writeHead(400).end('Autorização recusada. Você pode fechar esta página.')
         throw new Error(`OAuth recusado: ${oauthError}`)
       }
 
       const code = url.searchParams.get('code')
-      const clientId = url.searchParams.get('client_id')
+      const returnedClientId = url.searchParams.get('client_id')
+      if (!code) {
+        res.writeHead(400).end('Código de autorização ausente.')
+        throw new Error('O callback não forneceu um código de autorização.')
+      }
 
-      if (!code || !clientId || clientId === 'dynamic_agent_client') {
-        res.writeHead(400).end('Registro incompleto. Tente novamente.')
-        throw new Error('O callback não forneceu o client_id registrado.')
+      let issuedClientId: string
+      if (previous) {
+        if (returnedClientId && returnedClientId !== previous.client_id) {
+          throw new Error('O callback retornou outro client_id; conexão anterior preservada.')
+        }
+        issuedClientId = previous.client_id
+      } else {
+        if (!returnedClientId || returnedClientId === 'dynamic_agent_client') {
+          throw new Error('Registro dinâmico incompleto: client_id emitido ausente.')
+        }
+        issuedClientId = returnedClientId
       }
 
       const tokenResponse = await fetch(
@@ -81,7 +140,7 @@ try {
           headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
           body: new URLSearchParams({
             grant_type: 'authorization_code',
-            client_id: clientId,
+            client_id: issuedClientId,
             code,
             code_verifier: verifier,
             redirect_uri: REDIRECT,
@@ -90,9 +149,9 @@ try {
         }
       )
 
-      const tokens = await tokenResponse.json() as Record<string, any>
+      const tokens = await tokenResponse.json() as Record<string, unknown>
       if (!tokenResponse.ok) {
-        throw new Error(`Falha na troca OAuth: ${JSON.stringify(tokens)}`)
+        throw new Error(`Falha na troca OAuth: HTTP ${tokenResponse.status}`)
       }
 
       if (typeof tokens.id_token !== 'string') {
@@ -102,30 +161,32 @@ try {
       const jwks = createRemoteJWKSet(
         new URL(`${ISSUER}/.well-known/jwks.json`)
       )
-
       const verified = await jwtVerify(tokens.id_token, jwks, {
         issuer: ISSUER,
-        audience: clientId
+        audience: issuedClientId
       })
 
       if (verified.payload.nonce !== nonce) {
         throw new Error('Nonce inválido no ID token.')
       }
+      if (previous && verified.payload.sub !== previous.subject) {
+        throw new Error('A conta autenticada difere da conta selecionada; conexão anterior preservada.')
+      }
 
       const scopes = String(tokens.scope || '').split(/\s+/).filter(Boolean)
       if (!scopes.includes('chatgpt.tokens.use.direct')) {
         throw new Error(
-          'Sua autorização não incluiu chatgpt.tokens.use.direct. ' +
-          'Não será feita nenhuma chamada de IA.'
+          'A autorização não incluiu chatgpt.tokens.use.direct. ' +
+          'Nenhuma chamada de IA será realizada.'
         )
       }
-
-      if (!tokens.access_token || !tokens.refresh_token) {
+      if (typeof tokens.access_token !== 'string' ||
+          typeof tokens.refresh_token !== 'string') {
         throw new Error('Tokens de acesso ou renovação ausentes.')
       }
 
-      const credentials = {
-        client_id: clientId,
+      const credentials: ChatGPTCredentials = {
+        client_id: issuedClientId,
         ext_agent_host_id: hostId,
         access_token: tokens.access_token,
         refresh_token: tokens.refresh_token,
@@ -140,15 +201,15 @@ try {
       res.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8' })
       res.end('VIVANT conectada ao ChatGPT. Pode fechar esta página.')
 
-      console.log('\nConexão salva e criptografada.')
+      console.log('\nConexão salva localmente e criptografada.')
       console.log('Conta:', credentials.email || 'Conta autenticada')
       console.log('Permissão de uso do plano:', 'ATIVADA')
-      console.log('Nenhuma chamada de IA foi realizada.')
+      console.log('Host local estável preservado.')
       server.close()
       rl.close()
     } catch (error) {
-      res.writeHead(500).end('Falha na autenticação. Veja o terminal.')
-      console.error('\nErro:', error)
+      if (!res.headersSent) res.writeHead(500).end('Falha na autenticação. Veja o terminal.')
+      console.error('\nErro:', error instanceof Error ? error.message : 'Falha desconhecida.')
       server.close()
       rl.close()
     }
@@ -158,10 +219,10 @@ try {
     console.log('\n===== AUTENTICAÇÃO CHATGPT =====')
     console.log('Abra este endereço no navegador:')
     console.log('\n' + authorization.toString() + '\n')
-    console.log('Aguardando retorno do navegador em 127.0.0.1:' + PORT)
+    console.log('Aguardando retorno em 127.0.0.1:' + PORT)
   })
 } catch (error) {
-  console.error('\nNão foi possível iniciar:', error)
+  console.error('\nNão foi possível iniciar:', error instanceof Error ? error.message : 'Falha desconhecida.')
   rl.close()
   process.exitCode = 1
 }
