@@ -1,7 +1,7 @@
 import { Hono } from 'hono'
-import { ChatGPTProvider } from './providers/chatgpt.js'
+import { timingSafeEqual } from 'node:crypto'
 import { AGENTS } from './agents/catalog.js'
-import { runOrchestration, createFallbackProvider } from './orchestrator/index.js'
+import { runOrchestration } from './orchestrator/index.js'
 import {
   createProvidersFromEnv,
   getProviderStatus
@@ -11,6 +11,29 @@ import { MemoryRetriever } from './memory/retrieval.js'
 import { getMemoryStore } from './memory/store.js'
 
 export const app = new Hono()
+
+// Quando configurada, a chave protege a rota que consome provedores e ferramentas.
+app.use('/api/chat', async (c, next) => {
+  const expected = process.env.VIVANT_API_KEY?.trim()
+  if (!expected) return next()
+
+  const authorization = c.req.header('Authorization') || ''
+  const provided = authorization.startsWith('Bearer ')
+    ? authorization.slice(7).trim()
+    : ''
+  const actualBuffer = Buffer.from(provided)
+  const expectedBuffer = Buffer.from(expected)
+
+  if (
+    !provided ||
+    actualBuffer.length !== expectedBuffer.length ||
+    !timingSafeEqual(actualBuffer, expectedBuffer)
+  ) {
+    return c.json({ error: 'Não autorizado.' }, 401)
+  }
+
+  await next()
+})
 
 app.get('/', (c) => {
   return c.json({
