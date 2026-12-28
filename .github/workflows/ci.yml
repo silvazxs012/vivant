@@ -19,6 +19,7 @@ on:
       - feature/chatgpt-siwc-account-fix
       - feature/skills-document-only-install
       - feature/github-app-readonly-integration
+      - feature/multimodal-media-tools
   pull_request:
     branches:
       - master
@@ -35,6 +36,7 @@ on:
       - feature/full-height-chat-workspace
       - feature/chatgpt-siwc-account-fix
       - feature/skills-document-only-install
+      - feature/github-app-readonly-integration
 
 permissions:
   contents: read
