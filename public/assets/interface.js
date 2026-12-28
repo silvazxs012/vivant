@@ -1,7 +1,7 @@
 const $=selector=>document.querySelector(selector);
 const $$=selector=>[...document.querySelectorAll(selector)];
 const apiKey=()=>sessionStorage.getItem('vivant_api_key')||'';
-let toastTimer, searchTimer, memoryRequest=0, githubRepositories=[];
+let toastTimer, searchTimer, memoryRequest=0, githubRepositories=[], currentWorkspaceId=null;
 
 function notify(message){
   const el=$('#toast');el.textContent=message;el.classList.add('show');
@@ -185,6 +185,7 @@ function addOutcomeFeedback(node,workspaceId){
   controls.append(label,positive,negative);node.append(controls);
 }
 function resetChat(){
+  currentWorkspaceId=null;
   $('#messages').replaceChildren();const empty=document.createElement('div');empty.className='empty-chat';
   const icon=document.createElement('div');icon.className='empty-symbol';icon.textContent='✳';
   const title=document.createElement('strong');title.textContent='Comece uma conversa';
@@ -215,6 +216,7 @@ async function openWorkspaceHistory(id){
       const isUser=message.sender==='user';
       addMessage(isUser?'user':'assistant',message.content||'',isUser?'VOCÊ':(message.agent_id||'VIVANT'));
     });
+    currentWorkspaceId=id;
     $('#chat-state').textContent='Histórico · '+(data.workspace?.status||'conversa salva');
     $('#history-dialog').close();switchView('chat');
   }catch(error){notify(error.message);}
@@ -231,7 +233,8 @@ $('#chat-form').addEventListener('submit',async event=>{
   input.value='';addMessage('user',message,'VOCÊ');
   $('#send-button').disabled=true;$('#chat-state').textContent='Agentes trabalhando…';
   try{
-    const result=await api('/api/chat',{method:'POST',body:JSON.stringify({message})});
+    const result=await api('/api/chat',{method:'POST',body:JSON.stringify({message,...(currentWorkspaceId?{workspaceId:currentWorkspaceId}:{})})});
+    currentWorkspaceId=result.workspaceId||currentWorkspaceId;
     const responseText=typeof result.text==='string'&&result.text.trim()?result.text:'A execução terminou sem texto de resposta.';
     const meta=[result.provider,result.model].filter(Boolean).join(' · ');
     const assistantMessage=addMessage('assistant',responseText,'VIVANT',meta);

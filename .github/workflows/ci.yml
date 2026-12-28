@@ -26,6 +26,7 @@ on:
       - feature/private-skill-installation-review
       - feature/chat-workspace-history
       - feature/chatgpt-provider-activation
+      - feature/multi-turn-chat-workspaces
   pull_request:
     branches:
       - master
@@ -49,6 +50,7 @@ on:
       - feature/github-skill-discovery
       - feature/private-skill-installation-review
       - feature/chat-workspace-history
+      - feature/chatgpt-provider-activation
 
 permissions:
   contents: read

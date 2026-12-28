@@ -63,6 +63,132 @@ export async function generateImage(prompt: string): Promise<GeneratedImage> {
   return { mimeType: 'image/png', base64, model }
 }
 
+async function parseGeminiResponse(response: Response): Promise<{
+  candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>
+  file?: { name?: string; uri?: string; mimeType?: string; state?: string }
+  name?: string
+  uri?: string
+  mimeType?: string
+  state?: string
+}> {
+  const raw = await response.text()
+  try { return JSON.parse(raw) as Awaited<ReturnType<typeof parseGeminiResponse>> } catch {
+    throw new Error('O provedor Gemini retornou uma resposta inválida.')
+  }
+}
+
+async function analyzeVideoWithFilesApi(
+  file: { type: string; size: number; arrayBuffer(): Promise<ArrayBuffer> },
+  prompt: string,
+  apiKey: string,
+  model: string
+): Promise<MediaAnalysis> {
+  const bytes = Buffer.from(await file.arrayBuffer())
+  const start = await fetch('https://generativelanguage.googleapis.com/upload/v1beta/files', {
+    method: 'POST',
+    headers: {
+      'x-goog-api-key': apiKey,
+      'X-Goog-Upload-Protocol': 'resumable',
+      'X-Goog-Upload-Command': 'start',
+      'X-Goog-Upload-Header-Content-Length': String(bytes.length),
+      'X-Goog-Upload-Header-Content-Type': file.type,
+      'Content-Type': 'application/json'
+    },
+    body: JSON.stringify({ file: { displayName: 'VIVANT-video-analysis' } }),
+    signal: AbortSignal.timeout(60000)
+  })
+  if (!start.ok) throw new Error(`Falha ao iniciar upload de vídeo (HTTP ${start.status}).`)
+  const uploadUrl = start.headers.get('x-goog-upload-url')
+  if (!uploadUrl) throw new Error('Gemini não retornou a URL de upload resumível.')
+
+  const upload = await fetch(uploadUrl, {
+    method: 'POST',
+    headers: {
+      'Content-Length': String(bytes.length),
+      'X-Goog-Upload-Offset': '0',
+      'X-Goog-Upload-Command': 'upload, finalize',
+      'Content-Type': file.type
+    },
+    body: bytes,
+    signal: AbortSignal.timeout(120000)
+  })
+  if (!upload.ok) throw new Error(`Falha no upload de vídeo (HTTP ${upload.status}).`)
+  const uploaded = await parseGeminiResponse(upload)
+  const uploadedFile = uploaded.file || uploaded
+  const fileName = uploadedFile.name
+  if (!fileName || !uploadedFile.uri) {
+    throw new Error('Gemini não retornou os dados do arquivo enviado.')
+  }
+
+  try {
+    let current = uploadedFile
+    const deadline = Date.now() + 180000
+    while (current.state !== 'ACTIVE') {
+      if (current.state === 'FAILED') {
+        throw new Error('Gemini falhou ao processar o vídeo enviado.')
+      }
+      if (Date.now() >= deadline) {
+        throw new Error('O processamento do vídeo excedeu três minutos.')
+      }
+      await new Promise(resolve => setTimeout(resolve, 3000))
+      const statusResponse = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/${fileName}`,
+        {
+          headers: { 'x-goog-api-key': apiKey },
+          signal: AbortSignal.timeout(30000)
+        }
+      )
+      if (!statusResponse.ok) {
+        throw new Error(`Falha ao consultar processamento do vídeo (HTTP ${statusResponse.status}).`)
+      }
+      const status = await parseGeminiResponse(statusResponse)
+      current = status.file || status
+    }
+
+    const response = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,
+      {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-goog-api-key': apiKey
+        },
+        body: JSON.stringify({
+          contents: [{
+            role: 'user',
+            parts: [
+              { text: prompt.trim() },
+              { fileData: { fileUri: current.uri || uploadedFile.uri, mimeType: current.mimeType || file.type } }
+            ]
+          }],
+          generationConfig: { temperature: 0.2 }
+        }),
+        signal: AbortSignal.timeout(180000)
+      }
+    )
+    const data = await parseGeminiResponse(response)
+    if (!response.ok) {
+      throw new Error(`Falha na análise do vídeo (HTTP ${response.status}).`)
+    }
+    const text = data.candidates?.[0]?.content?.parts
+      ?.map(part => part.text || '')
+      .join('\n')
+      .trim()
+    if (!text) throw new Error('Gemini não retornou uma análise em texto.')
+    return { text, model }
+  } finally {
+    try {
+      await fetch(`https://generativelanguage.googleapis.com/v1beta/${fileName}`, {
+        method: 'DELETE',
+        headers: { 'x-goog-api-key': apiKey },
+        signal: AbortSignal.timeout(15000)
+      })
+    } catch {
+      // Gemini expires uploaded files automatically; deletion is best-effort.
+    }
+  }
+}
+
 export async function analyzeMedia(
   file: { type: string; size: number; arrayBuffer(): Promise<ArrayBuffer> },
   kind: 'image' | 'video',
@@ -77,7 +203,12 @@ export async function analyzeMedia(
 
   const apiKey = process.env.GEMINI_API_KEY?.trim()
   if (!apiKey) throw new Error('Configure GEMINI_API_KEY para análise multimodal.')
-  const model = process.env.GEMINI_MEDIA_MODEL?.trim() || 'gemini-3.5-flash-lite'
+  const model = process.env.GEMINI_MEDIA_MODEL?.trim() || 'gemini-3.8-flash'
+
+  if (kind === 'video') {
+    return analyzeVideoWithFilesApi(file, prompt, apiKey, model)
+  }
+
   const bytes = Buffer.from(await file.arrayBuffer())
   const response = await fetch(
     `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,
@@ -97,17 +228,11 @@ export async function analyzeMedia(
         }],
         generationConfig: { temperature: 0.2 }
       }),
-      signal: AbortSignal.timeout(kind === 'video' ? 180000 : 90000)
+      signal: AbortSignal.timeout(90000)
     }
   )
 
-  const raw = await response.text()
-  let data: {
-    candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>
-  }
-  try { data = JSON.parse(raw) as typeof data } catch {
-    throw new Error('O provedor multimodal retornou uma resposta inválida.')
-  }
+  const data = await parseGeminiResponse(response)
   if (!response.ok) {
     throw new Error(`Falha na análise multimodal (HTTP ${response.status}).`)
   }

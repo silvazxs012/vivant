@@ -320,7 +320,7 @@ app.get('/api/improvements/outcomes', (c) => {
   }
 })
 
-app.post('/api/improvements/outcomes/:workspaceId/feedback', async (c) => {
+app.post('/api/improvements/outcomes/:outcomeId/feedback', async (c) => {
   let body: Record<string, unknown>
   try { body = await c.req.json() } catch {
     return c.json({ error: 'JSON inválido.' }, 400)
@@ -330,7 +330,7 @@ app.post('/api/improvements/outcomes/:workspaceId/feedback', async (c) => {
     return c.json({ error: 'A avaliação deve ser 1 (não ajudou) ou 5 (ajudou).' }, 400)
   }
   try {
-    const outcome = getTaskOutcomeStore().rate(c.req.param('workspaceId'), body.rating)
+    const outcome = getTaskOutcomeStore().rate(c.req.param('outcomeId'), body.rating)
     return c.json({ outcome })
   } catch (error) {
     const message = error instanceof Error ? error.message : ''
@@ -654,7 +654,7 @@ app.get('/api/agents', (c) => {
 })
 
 app.post('/api/chat', async (c) => {
-  let body: { message?: unknown; system?: unknown }
+  let body: { message?: unknown; system?: unknown; workspaceId?: unknown }
 
   try {
     body = await c.req.json()
@@ -668,6 +668,12 @@ app.post('/api/chat', async (c) => {
 
   if (body.message.length > 20000) {
     return c.json({ error: 'Mensagem muito longa.' }, 400)
+  }
+
+  if (body.workspaceId !== undefined &&
+      (typeof body.workspaceId !== 'string' ||
+       !/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(body.workspaceId))) {
+    return c.json({ error: 'Identificador de conversa inválido.' }, 400)
   }
 
   if (typeof body.system === 'string' && body.system.length > 20000) {
@@ -691,7 +697,8 @@ app.post('/api/chat', async (c) => {
       body.message.trim(),
       typeof body.system === 'string' ? body.system : undefined,
       getWorkspaceStore(),
-      new MemoryRetriever(memoryStore)
+      new MemoryRetriever(memoryStore),
+      typeof body.workspaceId === 'string' ? body.workspaceId : undefined
     )
 
     // Persist only explicit, durable statements after a successful response.
@@ -709,9 +716,10 @@ app.post('/api/chat', async (c) => {
       // A memory failure must not invalidate a successful agent response.
     }
 
+    let outcomeId: string | null = null
     if (result.workspaceId) {
       try {
-        getTaskOutcomeStore().recordCompletedRun({
+        const outcome = getTaskOutcomeStore().recordCompletedRun({
           workspaceId: result.workspaceId,
           taskType: result.taskType,
           provider: result.provider || 'unknown',
@@ -719,12 +727,13 @@ app.post('/api/chat', async (c) => {
           executions: result.executions,
           durationMs: Date.now() - startedAt
         })
+        outcomeId = outcome.id
       } catch {
         // Telemetry must never turn a successful user response into a failure.
       }
     }
 
-    return c.json({ ...result, memory: memoryResult })
+    return c.json({ ...result, memory: memoryResult, outcomeId })
   } catch {
     return c.json({
       error: 'Falha durante a execução dos agentes.'
