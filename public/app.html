@@ -59,7 +59,7 @@
             <textarea id="chat-input" rows="1" maxlength="20000" placeholder="Escreva sua mensagem..." required></textarea>
             <div class="composer-bottom"><span>Enter para enviar <b>·</b> Shift + Enter para quebrar linha</span><input id="chat-attachment" type="file" hidden accept="image/jpeg,image/png,image/webp,video/mp4,video/mpeg,video/quicktime,video/webm,audio/mpeg,audio/wav,audio/mp4,audio/aac,audio/ogg,audio/webm,audio/flac,application/pdf,text/plain,text/markdown"><button class="text-button" id="chat-upload" type="button">Anexar arquivo</button><button class="send-button" id="send-button" type="submit" aria-label="Enviar mensagem">↑</button></div>
           </form>
-          <div class="privacy-note">As respostas dependem dos provedores configurados no servidor. A chave de acesso permanece nesta sessão do navegador.</div>
+          <div class="privacy-note">As respostas dependem dos provedores configurados no servidor. A chave de acesso pode ser lembrada neste navegador para evitar digitá-la novamente.</div>
         </div>
       </section>
       <section class="view" id="view-agents" aria-labelledby="agents-title">
@@ -333,11 +333,11 @@ Instruções claras e específicas para o agente."></textarea>
   <dialog id="settings-dialog" class="settings-dialog" aria-labelledby="settings-title">
     <form method="dialog" class="dialog-close"><button aria-label="Fechar">×</button></form>
     <div class="eyebrow">CONFIGURAÇÃO</div><h2 id="settings-title">Conexão e acesso</h2>
-    <p>Informe a chave configurada em <code>VIVANT_API_KEY</code> no servidor. Ela fica somente nesta sessão do navegador e não é enviada a terceiros.</p>
+    <p>Informe a chave configurada em <code>VIVANT_API_KEY</code> no servidor. Ao salvar, ela fica no armazenamento local deste navegador e é enviada somente à VIVANT local.</p>
     <label for="api-key">Chave de API</label><input id="api-key" type="password" autocomplete="off" placeholder="Cole sua chave de acesso">
-    <div class="dialog-actions"><button class="outline-button" id="clear-key" type="button">Remover chave</button><button class="primary-button" id="save-key" type="button">Salvar nesta sessão</button></div>
+    <div class="dialog-actions"><button class="outline-button" id="clear-key" type="button">Remover chave</button><button class="primary-button" id="save-key" type="button">Salvar neste navegador</button></div>
     <div class="connection-check" id="connection-check" aria-live="polite">A chave é necessária para consultar e administrar memórias.</div>
-    <p class="dialog-hint">Se a chave não estiver configurada no servidor, o chat pode funcionar sem ela, mas a gestão de memória permanece protegida.</p>
+    <p class="dialog-hint">A chave é armazenada neste navegador. Em aparelhos compartilhados, remova-a ao terminar. Se VIVANT_API_KEY não estiver configurada no servidor, as funções de gestão permanecem desativadas.</p>
   </dialog>
   <dialog id="history-dialog" class="settings-dialog history-dialog" aria-labelledby="history-title">
     <form method="dialog" class="dialog-close"><button aria-label="Fechar histórico">×</button></form>

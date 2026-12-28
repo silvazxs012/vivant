@@ -4,7 +4,7 @@ import {
   randomBytes,
   scryptSync
 } from 'node:crypto'
-import { chmod, mkdir, readFile, rename, writeFile } from 'node:fs/promises'
+import { chmod, mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises'
 import { dirname } from 'node:path'
 
 export interface ChatGPTCredentials {
@@ -71,14 +71,22 @@ export async function saveCredentials(
   value: ChatGPTCredentials,
   password: string
 ): Promise<void> {
-  await mkdir(dirname(FILE), { recursive: true, mode: 0o700 })
-  const temporary = `${FILE}.${process.pid}.tmp`
+  const directory = dirname(FILE)
+  await mkdir(directory, { recursive: true, mode: 0o700 })
+  await chmod(directory, 0o700)
+  const temporary = `${FILE}.${process.pid}.${randomBytes(8).toString('hex')}.tmp`
 
   await writeFile(temporary, encryptCredentials(value, password), {
+    flag: 'wx',
     mode: 0o600
   })
-  await chmod(temporary, 0o600)
-  await rename(temporary, FILE)
+  try {
+    await chmod(temporary, 0o600)
+    await rename(temporary, FILE)
+  } catch (error) {
+    await rm(temporary, { force: true })
+    throw error
+  }
 }
 
 export async function readEncryptedCredentials(): Promise<string> {

@@ -1,6 +1,6 @@
 const $=selector=>document.querySelector(selector);
 const $$=selector=>[...document.querySelectorAll(selector)];
-const apiKey=()=>sessionStorage.getItem('vivant_api_key')||'';
+const apiKey=()=>localStorage.getItem('vivant_api_key')||sessionStorage.getItem('vivant_api_key')||'';
 let toastTimer, searchTimer, memoryRequest=0, githubRepositories=[], currentWorkspaceId=null;
 
 function notify(message){
@@ -121,14 +121,14 @@ $('#avatar').addEventListener('click',openSettings);
 function openSettings(){$('#api-key').value=apiKey();$('#connection-check').textContent='A chave é necessária para consultar e administrar memórias.';$('#settings-dialog').showModal();}
 $('#save-key').addEventListener('click',async()=>{
   const value=$('#api-key').value.trim();
-  if(value)sessionStorage.setItem('vivant_api_key',value);else sessionStorage.removeItem('vivant_api_key');
-  $('#settings-dialog').close();notify('Chave salva somente nesta sessão.');
+  if(value){localStorage.setItem('vivant_api_key',value);sessionStorage.removeItem('vivant_api_key');}else{localStorage.removeItem('vivant_api_key');sessionStorage.removeItem('vivant_api_key');}
+  $('#settings-dialog').close();notify('Chave salva neste navegador.');
   await loadHealth();await checkMemoryAccess();
 });
 $('#clear-key').addEventListener('click',async()=>{
-  sessionStorage.removeItem('vivant_api_key');$('#api-key').value='';
-  $('#connection-check').textContent='Chave removida desta sessão.';
-  notify('Chave removida desta sessão.');await checkMemoryAccess();
+  localStorage.removeItem('vivant_api_key');sessionStorage.removeItem('vivant_api_key');$('#api-key').value='';
+  $('#connection-check').textContent='Chave removida deste navegador.';
+  notify('Chave removida deste navegador.');await checkMemoryAccess();
 });
 async function loadHealth(){
   try{await api('/api/health');$('#health-dot').classList.add('ok');$('#health-label').textContent='Sistema operacional';}
@@ -142,7 +142,7 @@ async function loadProviders(){
       indicator.className='provider-indicator ok';label.textContent=data.providers.length===1?'Provedor conectado':'Provedores conectados';
       detail.textContent=data.providers.map(provider=>provider.name).join(' · ');
     }else{
-      indicator.className='provider-indicator off';label.textContent='Nenhum provedor ativo';detail.textContent='Configure Groq ou OpenRouter no servidor';
+      indicator.className='provider-indicator off';label.textContent='Nenhum provedor ativo';detail.textContent='Conecte o ChatGPT ou configure Groq/OpenRouter no servidor';
     }
   }catch{indicator.className='provider-indicator off';label.textContent='Status indisponível';detail.textContent='Não foi possível consultar provedores';}
 }

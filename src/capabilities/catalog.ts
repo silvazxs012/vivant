@@ -52,7 +52,7 @@ export function getCapabilityCatalog(
       id: 'skills.discover',
       name: 'Find Skill',
       category: 'skills',
-      description: 'Pesquisar Skills públicas no GitHub e inspecionar manifests e alertas preliminares.',
+      description: 'Pesquisar Skills públicas e inspecionar Skills em repositórios privados selecionados no GitHub.',
       status: 'available',
       execution: 'external_provider',
       requirements: ['A pesquisa pública depende dos limites de taxa do GitHub.']
@@ -106,7 +106,7 @@ export function getCapabilityCatalog(
       id: 'video.generate',
       name: 'Geração de vídeos',
       category: 'video',
-      description: 'Gerar vídeos a partir de texto ou imagens usando um provedor de vídeo.',
+      description: 'Gerar vídeos a partir de uma descrição textual usando um provedor de vídeo.',
       status: videoGenerationReady ? 'available' : 'needs_configuration',
       execution: 'external_provider',
       requirements: videoGenerationReady ? [] : ['Configure REPLICATE_API_TOKEN e REPLICATE_VIDEO_MODEL.']
@@ -115,7 +115,7 @@ export function getCapabilityCatalog(
       id: 'video.edit',
       name: 'Edição de vídeos',
       category: 'video',
-      description: 'Cortar, unir, legendar, mixar áudio e exportar vídeos.',
+      description: 'Cortar, converter, remover áudio e ajustar a velocidade de vídeos; combinar vídeo e narração pelo agente.',
       status: videoEditingReady ? 'available' : 'needs_configuration',
       execution: 'native',
       requirements: videoEditingReady ? [] : ['Instale FFmpeg e configure FFMPEG_PATH.']
@@ -124,7 +124,7 @@ export function getCapabilityCatalog(
       id: 'documents.create',
       name: 'Documentos, apresentações e planilhas',
       category: 'documents',
-      description: 'Criar, editar e exportar documentos, PDFs, apresentações e planilhas.',
+      description: 'Criar e exportar documentos PDF, DOCX, apresentações PPTX e planilhas XLSX.',
       status: 'available',
       execution: 'native',
       requirements: ['Criação de PDF, DOCX, PPTX e XLSX; edição e leitura de documentos existentes ainda não estão implementadas.']
@@ -151,7 +151,7 @@ export function getCapabilityCatalog(
       id: 'audio.edit',
       name: 'Edição de áudio',
       category: 'audio',
-      description: 'Remover ruído, cortar, mixar e normalizar arquivos de áudio.',
+      description: 'Cortar, reduzir ruído, normalizar, ajustar velocidade e converter arquivos de áudio.',
       status: audioEditingReady ? 'available' : 'needs_configuration',
       execution: 'native',
       requirements: audioEditingReady ? [] : ['Instale FFmpeg e configure FFMPEG_PATH.']

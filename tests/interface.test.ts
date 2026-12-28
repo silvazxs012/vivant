@@ -48,6 +48,8 @@ test('VIVANT workspace client script is served', async () => {
   assert.equal(response.status, 200)
   assert.ok((response.headers.get('content-type') || '').includes('javascript'))
   const script = await response.text()
+  assert.ok(script.includes('localStorage.getItem(\'vivant_api_key\')'))
+  assert.ok(script.includes('localStorage.setItem(\'vivant_api_key\',value)'))
   assert.ok(script.includes('sessionStorage'))
   assert.ok(script.includes('loadProviders'))
   assert.ok(script.includes('resolveReview'))

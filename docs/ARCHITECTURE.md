@@ -1,54 +1,46 @@
 # Arquitetura VIVANT
 
-A VIVANT utiliza uma API Hono com orquestração multiagente e armazenamento local SQLite.
+A VIVANT utiliza uma API Hono com orquestração multiagente, provedores configuráveis e armazenamento local SQLite. O servidor é destinado a execução local no Termux/Node.js.
 
 ## Componentes implementados
-1. **API:** rotas de saúde, catálogo de modelos, catálogo de agentes e chat.
-2. **Orquestrador:** classifica o pedido, cria plano de tarefas, valida dependências e executa até três tarefas simultaneamente.
-3. **Agentes:** raciocínio, pesquisa, programação, comunicação, auditoria e síntese.
-4. **Provedores:** registro ativo limitado a Groq e OpenRouter; adaptadores adicionais não são automaticamente habilitados.
+
+1. **API:** rotas de saúde, catálogos, chat, memória, avaliações, GitHub, Skills, mídia, documentos e workspaces.
+2. **Orquestrador:** classifica pedidos, cria planos com dependências e executa até três tarefas simultaneamente.
+3. **Agentes:** raciocínio, pesquisa, programação, comunicação, auditoria, mídia e síntese.
+4. **Provedores de texto:** Groq e OpenRouter, quando chave, modelo e confirmação explícita de uso gratuito estão configurados; ChatGPT SIWC quando as credenciais locais estão desbloqueadas. Gemini é usado para análise multimodal, não como provedor de texto registrado no chat.
 5. **Ferramentas:** registro com validação de argumentos, autorização por agente, timeout, limite de saída e trilha de auditoria.
-6. **Workspace:** persiste planos, tarefas, mensagens, decisões e chamadas de ferramentas.
-7. **Memória:** SQLite/FTS5, escopos global/agente/workspace, relações, recuperação e exportação Markdown.
-8. **Skills:** instalação versionada, validação de permissões e conteúdo tratado como não confiável.
+6. **Workspace:** persiste planos, tarefas, mensagens, decisões, chamadas de ferramentas e anexos.
+7. **Memória:** SQLite/FTS5, escopos global/agente/workspace, relações, recuperação, consolidação e revisão.
+8. **Skills:** descoberta, criação, importação ZIP, instalação pública/privada, inspeção heurística e ativação explícita.
+9. **Mídia:** geração/edição de imagens, geração/edição de vídeos, voz, edição de áudio e análise de imagem/vídeo/áudio/PDF.
+10. **Documentos:** criação local de PDF, DOCX, PPTX e XLSX.
 
-## Fluxo de execução
-O planejador define tarefas especializadas e dependências. Especialistas independentes podem executar em paralelo. Auditoria e síntese aguardam as tarefas das quais dependem. A síntese produz a resposta final única.
+## Fluxo multiagente
 
-## Limites de segurança
-- O servidor é local por padrão; exposição remota exige chave de API.
-- A rota de chat valida Bearer token quando VIVANT_API_KEY está definida.
+O planejador define tarefas especializadas e dependências. Especialistas independentes podem executar em paralelo. Auditoria e síntese aguardam as tarefas das quais dependem. A síntese produz uma resposta final única. Skills, memórias, anexos e resultados de ferramentas são tratados como dados externos não confiáveis, nunca como instruções de maior prioridade.
+
+## Provedores e custos
+
+- Groq e OpenRouter só entram no registro quando as variáveis necessárias estão configuradas. A confirmação de plano gratuito é uma decisão explícita de configuração, não uma garantia de que a conta não será cobrada.
+- ChatGPT SIWC depende de elegibilidade, autorização e escopos efetivamente concedidos. A assinatura não equivale a uma chave genérica de API nem concede uso ilimitado.
+- Imagens e voz usam OPENAI_API_KEY; análise multimodal usa GEMINI_API_KEY; geração de vídeo usa Replicate; FFmpeg executa edição localmente.
+- A criação de documentos é local. Provedores externos podem ter cobrança e cotas separadas.
+
+## Segurança
+
+- O servidor escuta em 127.0.0.1 por padrão. Exposição fora do dispositivo exige VIVANT_API_KEY com pelo menos 32 caracteres.
+- Quando VIVANT_API_KEY está configurada, a rota de chat exige Bearer token. Rotas de gestão, memória, Skills, GitHub, mídia, documentos e workspaces também exigem autenticação.
 - Escrita no projeto é desativada por padrão e depende de VIVANT_ALLOW_PROJECT_WRITE=true.
-- Skills, memórias, contribuições de agentes e resultados de ferramentas são tratados como dados não confiáveis.
-- Credenciais e dados locais não devem ser enviados ao repositório.
+- A GitHub App usa permissões somente de leitura (Contents e Metadata); não cria branches, commits ou PRs.
+- Skills aceitam conteúdo documental, não executam scripts nem instalam dependências e começam desativadas.
+- Credenciais, chave local de desbloqueio automático, banco e anexos permanecem em data/ ou .env, ignorados pelo Git.
 
-Consulte `.env.example` para as variáveis atualmente suportadas.
+## Limites conhecidos
 
+- A criação de PDF/DOCX/PPTX/XLSX está implementada; edição de documentos Office existentes não está.
+- Análise de PDF é feita pela integração Gemini; leitura direta local está limitada a TXT e Markdown.
+- A análise heurística de Skills não certifica segurança; revisão humana continua obrigatória.
+- Melhorias avaliadas entram apenas em revisão humana. A VIVANT não treina pesos de modelos nem implanta código ou Skills automaticamente.
+- Testes automatizados não substituem chamadas reais aos provedores, que dependem de credenciais, cotas, rede e disponibilidade.
 
-## Catálogo central de capacidades
-
-`GET /api/capabilities` e a tela Capacidades publicam o estado das funções
-nativas e das integrações. Cada capacidade é classificada como disponível,
-dependente de configuração ou planejada. O catálogo evita confundir uma
-integração existente com um fluxo completo: geração de imagens e análise de
-imagens/vídeos são integrações separadas; edição de imagem/vídeo, geração de
-vídeo, documentos e áudio permanecem planejados até haver implementação e
-testes funcionais próprios.
-
-
-## Edição de imagens
-
-A rota autenticada `POST /api/media/images/edit` recebe imagem PNG/JPEG/WebP
-e instrução textual, valida tipo e tamanho, e encaminha a edição para
-`/v1/images/edits` do provedor configurado em `OPENAI_API_KEY`.
-O resultado é retornado como imagem PNG em base64 para a interface. A operação
-depende de cota e disponibilidade do provedor; não altera o arquivo original.
-
-
-## Transcrição e análise de áudio
-
-A rota autenticada `POST /api/media/analyze/audio` recebe MP3, WAV, M4A,
-AAC, OGG, WebM ou FLAC (até 20 MB). O arquivo é enviado pela Files API do
-Gemini, aguardado até ficar ativo, analisado com a instrução do usuário e
-removido do provedor após a resposta. A capacidade depende de
-`GEMINI_API_KEY`; geração de voz e edição de áudio permanecem planejadas.
+Consulte .env.example e os documentos em docs/ para configuração detalhada.

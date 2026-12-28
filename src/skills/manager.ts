@@ -388,7 +388,8 @@ export class SkillManager {
           ...process.env,
           ...this.gitEnvironment,
           GIT_TERMINAL_PROMPT: '0',
-          GIT_CONFIG_NOSYSTEM: '1'
+          GIT_CONFIG_NOSYSTEM: '1',
+          GIT_CONFIG_GLOBAL: '/dev/null'
         }
       })
 
@@ -414,7 +415,12 @@ export class SkillManager {
         throw new Error('O caminho informado não é uma pasta válida.')
       }
 
-      const content = await readFile(join(resolved, 'SKILL.md'), 'utf8')
+      const manifestPath = join(resolved, 'SKILL.md')
+      const manifestInfo = await lstat(manifestPath)
+      if (!manifestInfo.isFile() || manifestInfo.isSymbolicLink()) {
+        throw new Error('SKILL.md deve ser um arquivo regular, sem link simbólico.')
+      }
+      const content = await readFile(manifestPath, 'utf8')
       const metadata = parseSkill(content)
 
       const { stdout } = await exec(

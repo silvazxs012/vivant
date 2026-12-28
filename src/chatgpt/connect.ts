@@ -5,6 +5,7 @@ import { stdin, stdout } from 'node:process'
 import { jwtVerify, createRemoteJWKSet } from 'jose'
 import { chmod, mkdir, readFile, rename, writeFile } from 'node:fs/promises'
 import { dirname } from 'node:path'
+import { configureAutoUnlock } from './auto-unlock.js'
 import {
   saveCredentials,
   readEncryptedCredentials,
@@ -198,6 +199,7 @@ try {
       }
 
       await saveCredentials(credentials, password)
+      await configureAutoUnlock(password)
       res.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8' })
       res.end('VIVANT conectada ao ChatGPT. Pode fechar esta página.')
 
