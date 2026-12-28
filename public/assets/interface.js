@@ -409,6 +409,20 @@ async function loadInstalledSkills(){
       const title=document.createElement('h3');title.textContent=skill.name;
       const description=document.createElement('p');description.textContent=skill.description;
       const status=document.createElement('small');status.textContent='v'+(skill.version||'1.0.0')+' · '+(skill.category||'general')+' · '+(skill.enabled?'Ativada':'Desativada')+' · '+(skill.compatible?'compatível':'incompatível')+' · agentes: '+(skill.agents?.length?skill.agents.join(', '):'todos')+' · permissões: '+(skill.permissions?.length?skill.permissions.join(', '):'nenhuma')+' · origem: '+(skill.source?.commit||'local');
+      const review=document.createElement('details');review.className='skill-review';
+      const reviewSummary=document.createElement('summary');reviewSummary.textContent='Revisar SKILL.md e referências vinculadas';
+      const reviewContent=document.createElement('pre');reviewContent.textContent='Abra para carregar os documentos da Skill.';
+      review.append(reviewSummary,reviewContent);
+      review.addEventListener('toggle',async()=>{
+        if(!review.open||review.dataset.loaded==='true')return;
+        reviewContent.textContent='Carregando documentos…';
+        try{
+          const data=await api('/api/skills/'+encodeURIComponent(skill.id)+'/documents');
+          const docs=data.documents||{};
+          reviewContent.textContent=(docs.manifest||'SKILL.md ausente')+(docs.references?'\\n\\n'+docs.references:'\\n\\nNenhuma referência Markdown vinculada.');
+          review.dataset.loaded='true';
+        }catch(error){reviewContent.textContent='Falha ao ler documentos: '+error.message;}
+      });
       const actions=document.createElement('div');actions.className='candidate-actions';
       const toggle=document.createElement('button');toggle.type='button';toggle.className='tiny-button';toggle.textContent=skill.enabled?'Desativar':'Habilitar';
       toggle.disabled=!skill.compatible;
@@ -437,7 +451,7 @@ async function loadInstalledSkills(){
         try{await api('/api/skills/'+encodeURIComponent(skill.id),{method:'DELETE'});notify('Skill removida.');await loadInstalledSkills();}
         catch(error){notify(error.message);}
       });
-      actions.append(toggle,remove);card.append(title,description,status,actions);target.append(card);
+      actions.append(toggle,remove);card.append(title,description,status,review,actions);target.append(card);
     });
   }catch(error){setEmpty(target,'Não foi possível carregar skills',error.message);}
 }
