@@ -24,6 +24,8 @@ export function getCapabilityCatalog(
 ): CapabilityDescriptor[] {
   const imageReady = Boolean(env.OPENAI_API_KEY?.trim())
   const mediaReady = Boolean(env.GEMINI_API_KEY?.trim())
+  const videoGenerationReady = Boolean(env.REPLICATE_API_TOKEN?.trim() && env.REPLICATE_VIDEO_MODEL?.trim())
+  const videoEditingReady = Boolean(env.FFMPEG_PATH?.trim())
 
   return [
     {
@@ -103,18 +105,18 @@ export function getCapabilityCatalog(
       name: 'Geração de vídeos',
       category: 'video',
       description: 'Gerar vídeos a partir de texto ou imagens usando um provedor de vídeo.',
-      status: 'planned',
-      execution: 'planned',
-      requirements: ['Selecionar e integrar um provedor de geração de vídeo.']
+      status: videoGenerationReady ? 'available' : 'needs_configuration',
+      execution: 'external_provider',
+      requirements: videoGenerationReady ? [] : ['Configure REPLICATE_API_TOKEN e REPLICATE_VIDEO_MODEL.']
     },
     {
       id: 'video.edit',
       name: 'Edição de vídeos',
       category: 'video',
       description: 'Cortar, unir, legendar, mixar áudio e exportar vídeos.',
-      status: 'planned',
-      execution: 'planned',
-      requirements: ['Implementar pipeline de edição, por exemplo com FFmpeg.']
+      status: videoEditingReady ? 'available' : 'needs_configuration',
+      execution: 'native',
+      requirements: videoEditingReady ? [] : ['Instale FFmpeg e configure FFMPEG_PATH (ou disponibilize ffmpeg no PATH).']
     },
     {
       id: 'documents.create',

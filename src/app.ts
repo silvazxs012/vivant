@@ -28,6 +28,7 @@ import { inspectSkillDocuments } from './skills/security.js'
 import { extractSkillArchive } from './skills/archive.js'
 import { discoverPublicSkills, validateSkillSearchQuery } from './skills/discovery.js'
 import { analyzeMedia, generateImage, editImage } from './media/service.js'
+import { editVideo, generateVideo } from './media/video.js'
 import { runBenchmarks } from './improvement/benchmarks.js'
 import { getBenchmarkStore } from './improvement/benchmark-store.js'
 import { getCapabilityCatalog } from './capabilities/catalog.js'
@@ -638,6 +639,10 @@ app.use('/api/media/images/edit', bodyLimit({
   maxSize: 11 * 1024 * 1024,
   onError: c => c.json({ error: 'Arquivo de edição excede o limite de envio.' }, 413)
 }))
+app.use('/api/media/video/*', bodyLimit({
+  maxSize: 19 * 1024 * 1024,
+  onError: c => c.json({ error: 'Arquivo de vídeo excede 18 MB.' }, 413)
+}))
 app.use('/api/media/images/generate', bodyLimit({
   maxSize: 16 * 1024,
   onError: c => c.json({ error: 'Pedido de geração muito grande.' }, 413)
@@ -679,6 +684,40 @@ app.post('/api/media/images/edit', async (c) => {
     return c.json({
       error: error instanceof Error ? error.message : 'Não foi possível editar a imagem.'
     }, 400)
+  }
+})
+
+app.post('/api/media/video/generate', async (c) => {
+  let body: Record<string, unknown>
+  try { body = await c.req.json() } catch {
+    return c.json({ error: 'JSON inválido.' }, 400)
+  }
+  try {
+    const video = await generateVideo(body.prompt as string)
+    return c.json({ video })
+  } catch (error) {
+    const message = error instanceof Error ? error.message : 'Não foi possível gerar o vídeo.'
+    return c.json({ error: message }, message.startsWith('Configure ') ? 503 : 400)
+  }
+})
+
+app.post('/api/media/video/edit', async (c) => {
+  let body: Record<string, string | File>
+  try { body = await c.req.parseBody() as Record<string, string | File> } catch {
+    return c.json({ error: 'Formulário de edição inválido.' }, 400)
+  }
+  const file = body.file
+  let edit: unknown
+  try { edit = typeof body.edit === 'string' ? JSON.parse(body.edit) : undefined } catch {
+    return c.json({ error: 'Configuração de edição inválida.' }, 400)
+  }
+  if (!(file instanceof File)) return c.json({ error: 'Envie um arquivo de vídeo.' }, 400)
+  try {
+    const video = await editVideo(file, edit)
+    return c.json({ video })
+  } catch (error) {
+    const message = error instanceof Error ? error.message : 'Não foi possível editar o vídeo.'
+    return c.json({ error: message }, message.startsWith('FFmpeg não está instalado') ? 503 : 400)
   }
 })
 

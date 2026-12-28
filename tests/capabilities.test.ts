@@ -11,7 +11,7 @@ test('catalog reports implemented, configured and planned capabilities separatel
   assert.equal(byId.get('intelligence.chat')?.status, 'needs_configuration')
   assert.equal(byId.get('image.generate')?.status, 'needs_configuration')
   assert.equal(byId.get('image.edit')?.status, 'needs_configuration')
-  assert.equal(byId.get('video.generate')?.status, 'planned')
+  assert.equal(byId.get('video.generate')?.status, 'needs_configuration')
   assert.equal(byId.get('documents.create')?.status, 'planned')
   assert.equal(byId.get('audio.analyze')?.status, 'needs_configuration')
   assert.equal(byId.get('audio.generate')?.status, 'planned')
@@ -31,7 +31,7 @@ test('catalog enables only capabilities whose provider credentials are configure
   assert.equal(byId.get('image.analyze')?.status, 'available')
   assert.equal(byId.get('video.analyze')?.status, 'available')
   assert.equal(byId.get('audio.analyze')?.status, 'available')
-  assert.equal(byId.get('video.edit')?.status, 'planned')
+  assert.equal(byId.get('video.edit')?.status, 'needs_configuration')
 })
 
 test('capability catalog API exposes current readiness without credentials', async () => {
@@ -40,4 +40,15 @@ test('capability catalog API exposes current readiness without credentials', asy
   const data = await response.json() as { capabilities: Array<{ id: string; status: string }> }
   assert.ok(data.capabilities.some(item => item.id === 'video.generate' && item.status === 'planned'))
   assert.ok(data.capabilities.some(item => item.id === 'skills.discover' && item.status === 'available'))
+})
+
+test('video capabilities become available only with explicit provider and FFmpeg configuration', () => {
+  const catalog = getCapabilityCatalog({
+    REPLICATE_API_TOKEN: 'configured',
+    REPLICATE_VIDEO_MODEL: 'provider/video-model',
+    FFMPEG_PATH: '/usr/bin/ffmpeg'
+  }, true)
+  const byId = new Map(catalog.map(item => [item.id, item]))
+  assert.equal(byId.get('video.generate')?.status, 'available')
+  assert.equal(byId.get('video.edit')?.status, 'available')
 })
