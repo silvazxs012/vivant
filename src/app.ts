@@ -401,6 +401,10 @@ app.post('/api/github/skills/install', async (c) => {
 })
 
 app.use('/api/skills', memoryManagementAuth)
+app.use('/api/skills', bodyLimit({
+  maxSize: 40 * 1024,
+  onError: c => c.json({ error: 'Conteúdo da skill excede o limite de envio.' }, 413)
+}))
 app.use('/api/skills/*', memoryManagementAuth)
 app.use('/api/skills/*', bodyLimit({
   maxSize: 8 * 1024,
@@ -441,6 +445,27 @@ app.post('/api/skills/install-github', async (c) => {
   } catch (error) {
     return c.json({
       error: error instanceof Error ? error.message : 'Não foi possível instalar a skill.'
+    }, 400)
+  }
+})
+
+app.post('/api/skills', async (c) => {
+  let body: Record<string, unknown>
+  try { body = await c.req.json() } catch {
+    return c.json({ error: 'JSON inválido.' }, 400)
+  }
+  if (!body || typeof body !== 'object' || Array.isArray(body) ||
+      typeof body.content !== 'string' ||
+      body.content.length === 0 ||
+      Buffer.byteLength(body.content, 'utf8') > 30000) {
+    return c.json({ error: 'Informe o conteúdo SKILL.md com até 30 KB.' }, 400)
+  }
+  try {
+    const installed = await skillManager.createFromContent(body.content)
+    return c.json({ installed, reviewRequired: true }, 201)
+  } catch (error) {
+    return c.json({
+      error: error instanceof Error ? error.message : 'Não foi possível criar a skill.'
     }, 400)
   }
 })
