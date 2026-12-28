@@ -62,7 +62,7 @@ test('keeps the official weather Skill eligible when it documents that no API ke
         '|-------|-------------|',
         '| [weather](skills/orthogonal-weather) | Current weather and forecasts (no API key required) |',
         '| [weather-forecast](skills/orthogonal-weather-forecast) | Temperature, precipitation, wind, conditions |'
-      ].join('\\n'), { status: 200 })
+      ].join('\n'), { status: 200 })
     }
     if (url.includes('/orthogonal-weather-forecast/')) {
       return new Response([
@@ -72,9 +72,9 @@ test('keeps the official weather Skill eligible when it documents that no API ke
         '---',
         '',
         '# Weather forecast'
-      ].join('\\n'), { status: 200 })
+      ].join('\n'), { status: 200 })
     }
-    assert.match(url, /orthogonal-weather\\/SKILL\\.md$/)
+    assert.match(url, /orthogonal-weather\/SKILL\.md$/)
     return new Response([
       '---',
       'name: weather',
@@ -84,7 +84,7 @@ test('keeps the official weather Skill eligible when it documents that no API ke
       '# Weather',
       'Use free weather services. No API key required.',
       'Example: curl -s "https://wttr.in/London?format=3"'
-    ].join('\\n'), { status: 200 })
+    ].join('\n'), { status: 200 })
   }
 
   const results = await discoverOrthogonalSkills('weather forecast', fetchMock)
