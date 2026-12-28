@@ -78,7 +78,7 @@ export interface OrchestrationResult {
   plan: PlannedTask[]
 }
 
-const ALLOWED_FREE_PROVIDERS = new Set(['groq', 'openrouter'])
+const ALLOWED_PROVIDERS = new Set(['groq', 'openrouter', 'chatgpt'])
 
 const PROVIDER_PRIORITIES: Record<string, string[]> = {
   programming: ['groq', 'openrouter'],
@@ -95,7 +95,7 @@ export function orderProvidersForAgent(
 ): AIProvider[] {
   const priorities = PROVIDER_PRIORITIES[agentId] || []
   const allowed = providers.filter(provider =>
-    ALLOWED_FREE_PROVIDERS.has(provider.name)
+    ALLOWED_PROVIDERS.has(provider.name)
   )
   const ordered: AIProvider[] = []
 
@@ -130,7 +130,7 @@ function resolveProvider(
 
   if (!ordered.length) {
     throw new Error(
-      'Nenhum provedor gratuito autorizado disponível. Permitidos: Groq e OpenRouter.'
+      'Nenhum provedor autorizado disponível. Permitidos: Groq, OpenRouter e ChatGPT (SIWC).'
     )
   }
 
