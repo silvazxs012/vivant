@@ -23,6 +23,7 @@ Campos aceitos no frontmatter:
 |---|---|---|
 | name | Sim | Identificador em minúsculas e hífens |
 | description | Sim | Descrição da finalidade |
+| category | Não | Categoria controlada: general, development, research, writing, design, media, productivity, data ou other |
 | version | Não | Versão semântica, padrão 1.0.0 |
 | agents | Não | Agentes autorizados |
 | permissions | Não | Permissões declarativas reconhecidas |
@@ -139,3 +140,8 @@ O extrator aceita somente arquivos documentais Markdown, até 100 entradas,
 arquivos executáveis, entradas criptografadas, ZIP64, métodos desconhecidos,
 taxas de compressão excessivas e checksums incorretos. A Skill instalada
 permanece desativada.
+
+
+O campo opcional `category` é validado contra a lista controlada acima.
+Skills antigas sem categoria são tratadas como `general`. A biblioteca exibe
+categoria, versão, agentes autorizados e permissões declaradas.
