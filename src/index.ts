@@ -3,6 +3,8 @@ import { serve } from '@hono/node-server'
 import { app } from './app.js'
 import { unlockChatGPTProvider } from './providers/chatgpt.js'
 import { credentialsExist } from './chatgpt/security.js'
+import { createInterface } from 'node:readline/promises'
+import { stdin, stdout } from 'node:process'
 
 
 async function unlockChatGPTAtStartup(): Promise<void> {
@@ -14,11 +16,14 @@ async function unlockChatGPTAtStartup(): Promise<void> {
   }
 
   try {
-    const password = process.env.CHATGPT_PASSWORD || ''
-    if (!password) throw new Error('Senha vazia.')
+    if (!stdin.isTTY) throw new Error('Terminal interativo necessário para desbloquear credenciais locais.')
+    const rl = createInterface({ input: stdin, output: stdout })
+    let password = ''
+    try { password = await rl.question('Senha local para desbloquear a conexão ChatGPT: ') }
+    finally { rl.close() }
+    if (!password) throw new Error('Senha local vazia.')
     await unlockChatGPTProvider(password)
-    delete process.env.CHATGPT_PASSWORD
-    console.log('ChatGPT desbloqueado para a equipe VIVANT.')
+    console.log('ChatGPT conectado como provedor local da VIVANT.')
   } catch (error) {
     console.warn(
       'ChatGPT permanece bloqueado; os demais provedores continuam disponíveis.',
