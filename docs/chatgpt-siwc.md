@@ -18,7 +18,7 @@ Quando existem credenciais locais, a VIVANT detecta a conexão durante a inicial
 
 Nas próximas inicializações, o ChatGPT é desbloqueado automaticamente. CHATGPT_ENABLED não é mais necessário. A chave não é enviada ao GitHub nem armazenada no .env.
 
-A conveniência depende das permissões do sistema operacional: alguém com acesso à mesma conta e aos arquivos do dispositivo pode acessar a chave. Proteja o aparelho e não copie o arquivo de chave para outros dispositivos. Se a chave for removida ou ficar inválida, será necessário informar novamente a senha local para reconfigurar o desbloqueio.
+A conveniência depende das permissões do sistema operacional: alguém com acesso à mesma conta e aos arquivos do dispositivo pode acessar a chave. Proteja o aparelho e não copie o arquivo de chave para outros dispositivos. Se a chave for perdida ou corrompida depois da migração, a senha antiga não descriptografa os tokens já recriptografados. Nesse caso, reconecte a conta com npm run chatgpt:connect.
 
 ## Limites
 
