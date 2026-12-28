@@ -482,12 +482,21 @@ app.post('/api/skills/:id/update-github', async (c) => {
     return c.json({ error: 'Informe repository e path da origem.' }, 400)
   }
   try {
+    const existing = (await skillManager.list()).find(
+      skill => skill.id === c.req.param('id')
+    )
+    if (!existing) return c.json({ error: 'Skill não encontrada.' }, 404)
+    if (!existing.source ||
+        existing.source.repository !== body.repository ||
+        existing.source.path !== body.path) {
+      return c.json({ error: 'A origem informada não corresponde à instalação.' }, 409)
+    }
     const updated = await skillManager.updateFromGitHub(
       body.repository,
       body.path
     )
-    if (updated.id !== c.req.param('id')) {
-      return c.json({ error: 'A atualização não corresponde à Skill solicitada.' }, 409)
+    if (updated.id !== existing.id) {
+      return c.json({ error: 'A atualização alterou o identificador da Skill; a versão anterior foi preservada.' }, 409)
     }
     return c.json({ updated })
   } catch (error) {
