@@ -589,6 +589,24 @@ $('#media-image-form').addEventListener('submit',async event=>{
   }catch(error){target.textContent=error.message;}
   finally{button.disabled=false;button.textContent='Gerar imagem';}
 });
+$('#media-image-edit-form').addEventListener('submit',async event=>{
+  event.preventDefault();
+  const form=event.currentTarget,button=form.querySelector('button[type="submit']'),target=$('#media-image-edit-result');
+  const file=$('#media-image-edit-file').files?.[0];
+  if(!file){notify('Selecione uma imagem para editar.');return;}
+  if(file.size>10*1024*1024){notify('A imagem deve ter até 10 MB.');return;}
+  button.disabled=true;button.textContent='Editando…';target.textContent='Enviando imagem ao provedor…';
+  try{
+    const result=await api('/api/media/images/edit',{method:'POST',body:new FormData(form)});
+    if(!result.image?.base64||!result.image?.mimeType)throw new Error('Imagem editada inválida recebida do provedor.');
+    target.replaceChildren();
+    const image=document.createElement('img');image.className='generated-image';image.alt='Imagem editada pela VIVANT';
+    image.src='data:'+result.image.mimeType+';base64,'+result.image.base64;
+    const link=document.createElement('a');link.href=image.src;link.download='vivant-edited-image.png';link.textContent='Salvar imagem editada';
+    target.append(image,link);
+  }catch(error){target.textContent=error.message;}
+  finally{button.disabled=false;button.textContent='Editar imagem';}
+});
 $('#media-image-analysis-form').addEventListener('submit',event=>
   submitMediaAnalysis(event,'/api/media/analyze/image','media-image-analysis-result'));
 $('#media-video-form').addEventListener('submit',event=>
