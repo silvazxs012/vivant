@@ -3,6 +3,7 @@ import { getAgent } from '../agents/catalog.js'
 import { executeAgent } from '../agents/execute.js'
 import { skillManager } from '../skills/manager.js'
 import { registerAutonomousSkillTool } from '../skills/autonomous.js'
+import { registerOrthogonalTools } from '../orthogonal/tools.js'
 import { ToolRegistry, createWorkspaceToolRegistry } from '../tools/registry.js'
 import { TeamMessageBus, registerTeamTools } from '../tools/team.js'
 import { registerProjectTools } from '../tools/project.js'
@@ -319,6 +320,7 @@ export async function runOrchestration(
     ? createWorkspaceToolRegistry(workspace, workspaceId)
     : new ToolRegistry()
   registerAutonomousSkillTool(toolRegistry)
+  registerOrthogonalTools(toolRegistry)
 
   const teamBus = new TeamMessageBus()
   registerProjectTools(toolRegistry, {
