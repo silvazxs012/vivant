@@ -15,6 +15,7 @@ on:
       - feature/improvement-review-store
       - feature/task-outcome-telemetry
       - feature/benchmark-harness
+      - feature/full-height-chat-workspace
   pull_request:
     branches:
       - master
@@ -27,6 +28,7 @@ on:
       - feature/continuous-improvement-foundation
       - feature/improvement-review-store
       - feature/task-outcome-telemetry
+      - feature/benchmark-harness
 
 permissions:
   contents: read
