@@ -31,7 +31,7 @@ function safeDate(value){
 function appendInline(parent,source){
   source=String(source||'').split(/(`[^`]*`)/g).map((part,index)=>index%2?part:part.replace(/<br1?\s*\/?\s*>/gi,'\n')).join('');
   const tick=String.fromCharCode(96);
-  const pattern=new RegExp('(\\*\\*[^*]+\\*\\*|__[^_]+__|'+tick+'[^'+tick+']+'+tick+'|\\*[^*]+\\*|_[^_]+_|~~[^~]+~~|\\[[^\\]]+\\]\\(https?:\\/\\/[^)\\s]+\\))','g');
+  const pattern=new RegExp('(\\*\\*[^*]+\\*\\*|__[^_]+__|'+tick+'[^'+tick+']+'+tick+'|\\*[^*]+\\*|_[^_]+_|~~[^~]+~~|\\[[^\\]]+\\]\\((?:https?:\\/\\/|\\/(?!\\/))[^)\\s]+\\))','g');
   let cursor=0,match;
   while((match=pattern.exec(source))){
     if(match.index>cursor)parent.append(document.createTextNode(source.slice(cursor,match.index)));
@@ -40,7 +40,7 @@ function appendInline(parent,source){
     else if(token.startsWith('~~')){node=document.createElement('del');node.textContent=token.slice(2,-2);}
     else if(token.startsWith(tick)){node=document.createElement('code');node.textContent=token.slice(1,-1);}
     else if(token.startsWith('*')||token.startsWith('_')){node=document.createElement('em');node.textContent=token.slice(1,-1);}
-    else{const parts=token.match(/^\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)$/);node=document.createElement('a');node.textContent=parts[1];node.href=parts[2];node.target='_blank';node.rel='noopener noreferrer';}
+    else{const parts=token.match(/^\[([^\]]+)\]\(((?:https?:\/\/|\/(?!\/))[^)\s]+)\)$/);node=document.createElement('a');node.textContent=parts[1];node.href=parts[2];node.target='_blank';node.rel='noopener noreferrer';}
     parent.append(node);cursor=pattern.lastIndex;
   }
   if(cursor<source.length)parent.append(document.createTextNode(source.slice(cursor)));
@@ -94,7 +94,7 @@ function renderMarkdown(container,source){
 }
 
 function switchView(name){
-  const labels={chat:'Conversar',agents:'Agentes',memory:'Memória',reviews:'Revisões',media:'Mídia',github:'GitHub',improvement:'Aperfeiçoamento'};
+  const labels={chat:'Conversar',agents:'Agentes',capabilities:'Capacidades',memory:'Memória',reviews:'Revisões',media:'Mídia',github:'GitHub',improvement:'Aperfeiçoamento'};
   if(!labels[name])return;
   $$('.view').forEach(view=>view.classList.toggle('active',view.id==='view-'+name));
   $$('.nav-item').forEach(button=>{
@@ -102,7 +102,7 @@ function switchView(name){
     if(active)button.setAttribute('aria-current','page');else button.removeAttribute('aria-current');
   });
   $('#crumb-current').textContent=labels[name];closeMobileMenu();
-  if(name==='agents')loadAgents();if(name==='memory')loadMemories($('#memory-search').value.trim());if(name==='reviews')loadReviews();if(name==='github'){loadGitHubRepositories();loadInstalledSkills();}if(name==='improvement')loadImprovementBenchmarks();
+  if(name==='agents')loadAgents();if(name==='capabilities')loadCapabilities();if(name==='memory')loadMemories($('#memory-search').value.trim());if(name==='reviews')loadReviews();if(name==='github'){loadGitHubRepositories();loadInstalledSkills();}if(name==='improvement')loadImprovementBenchmarks();
 }
 function closeMobileMenu(){
   $('#sidebar').classList.remove('open');$('#mobile-scrim').classList.remove('show');
@@ -227,6 +227,28 @@ $('#history-open').addEventListener('click',()=>{
 $('#new-chat').addEventListener('click',()=>{
   if($('#messages').querySelector('.message')&&!confirm('Começar uma nova conversa? As mensagens desta tela serão apagadas.'))return;
   resetChat();$('#chat-input').focus();
+});
+$('#chat-upload').addEventListener('click',()=>$('#chat-attachment').click());
+$('#chat-attachment').addEventListener('change',async event=>{
+  const file=event.currentTarget.files?.[0];
+  if(!file)return;
+  const button=$('#chat-upload');button.disabled=true;button.textContent='Enviando…';
+  try{
+    if(file.size>20*1024*1024)throw new Error('O arquivo deve ter até 20 MB.');
+    if(!currentWorkspaceId){
+      const created=await api('/api/workspaces',{method:'POST',body:JSON.stringify({message:'Arquivos anexados pelo usuário'})});
+      currentWorkspaceId=created.workspaceId;
+    }
+    const form=new FormData();form.append('file',file);
+    const result=await api('/api/workspaces/'+encodeURIComponent(currentWorkspaceId)+'/artifacts/upload',{method:'POST',body:form});
+    const artifact=result.artifact;
+    const link=artifact.downloadUrl
+      ?'Arquivo anexado: ['+artifact.filename+']('+artifact.downloadUrl+')'
+      :'Arquivo anexado: '+artifact.filename+'. Configure VIVANT_API_KEY ou VIVANT_ARTIFACT_SIGNING_KEY para habilitar links.';
+    addMessage('assistant',link,'VIVANT');
+    notify('Arquivo anexado à conversa. Agora descreva o que deseja fazer com ele.');
+  }catch(error){notify(error.message);}
+  finally{button.disabled=false;button.textContent='Anexar arquivo';event.currentTarget.value='';}
 });
 $('#chat-form').addEventListener('submit',async event=>{
   event.preventDefault();const input=$('#chat-input'),message=input.value.trim();if(!message||$('#send-button').disabled)return;
@@ -356,6 +378,24 @@ $('#run-benchmark').addEventListener('click',async()=>{
   }catch(error){$('#benchmark-status').textContent=error.message;notify(error.message);}
   finally{button.disabled=false;button.textContent='Executar benchmark';}
 });
+async function loadCapabilities(){
+  const target=$('#capability-grid');target.replaceChildren();
+  try{
+    const data=await api('/api/capabilities');
+    const capabilities=Array.isArray(data.capabilities)?data.capabilities:[];
+    const labels={available:'Disponível',needs_configuration:'Configuração necessária',planned:'Em desenvolvimento'};
+    const categories={intelligence:'Inteligência',skills:'Skills',development:'Desenvolvimento',image:'Imagem',video:'Vídeo',documents:'Documentos',audio:'Áudio'};
+    if(!capabilities.length){setEmpty(target,'Catálogo indisponível','Não foi possível carregar as capacidades.');return;}
+    capabilities.forEach(capability=>{
+      const card=document.createElement('article');card.className='benchmark-card installed-skill-card';
+      const title=document.createElement('h3');title.textContent=capability.name;
+      const description=document.createElement('p');description.textContent=capability.description;
+      const status=document.createElement('small');status.textContent=(categories[capability.category]||capability.category)+' · '+(labels[capability.status]||capability.status);
+      const requirements=document.createElement('p');requirements.textContent=capability.requirements?.length?capability.requirements.join(' '):'Requisitos atendidos.';
+      card.append(title,description,status,requirements);target.append(card);
+    });
+  }catch(error){setEmpty(target,'Não foi possível carregar capacidades',error.message);}
+}
 async function loadGitHubRepositories(){
   const list=$('#github-repositories'),status=$('#github-status');
   list.replaceChildren();const loading=document.createElement('div');loading.className='loading-card';loading.textContent='Consultando GitHub…';list.append(loading);
@@ -390,7 +430,25 @@ async function loadInstalledSkills(){
       const card=document.createElement('article');card.className='benchmark-card installed-skill-card';
       const title=document.createElement('h3');title.textContent=skill.name;
       const description=document.createElement('p');description.textContent=skill.description;
-      const status=document.createElement('small');status.textContent=(skill.enabled?'Ativada':'Desativada')+' · '+(skill.compatible?'compatível':'incompatível')+' · commit '+(skill.source?.commit||'local');
+      const status=document.createElement('small');status.textContent='v'+(skill.version||'1.0.0')+' · '+(skill.category||'general')+' · '+(skill.enabled?'Ativada':'Desativada')+' · '+(skill.compatible?'compatível':'incompatível')+' · agentes: '+(skill.agents?.length?skill.agents.join(', '):'todos')+' · permissões: '+(skill.permissions?.length?skill.permissions.join(', '):'nenhuma')+' · origem: '+(skill.source?.commit||'local');
+      const review=document.createElement('details');review.className='skill-review';
+      const reviewSummary=document.createElement('summary');reviewSummary.textContent='Revisar SKILL.md e referências vinculadas';
+      const reviewWarning=document.createElement('p');reviewWarning.className='review-reason';reviewWarning.textContent='A análise de segurança é executada ao abrir.';
+      const reviewContent=document.createElement('pre');reviewContent.textContent='Abra para carregar os documentos da Skill.';
+      review.append(reviewSummary,reviewWarning,reviewContent);
+      review.addEventListener('toggle',async()=>{
+        if(!review.open||review.dataset.loaded==='true')return;
+        reviewContent.textContent='Carregando documentos…';
+        try{
+          const data=await api('/api/skills/'+encodeURIComponent(skill.id)+'/documents');
+          const docs=data.documents||{},security=data.security||{};
+          const findings=Array.isArray(security.findings)?security.findings:[];
+          const level=security.riskLevel==='high'?'Risco alto':security.riskLevel==='review'?'Revisão necessária':'Nenhum padrão conhecido detectado';
+          reviewWarning.textContent=level+' · '+(findings.length?findings.map(item=>item.message).join(' '):'Sem alertas heurísticos conhecidos.')+' '+(security.disclaimer||'Revise todo o conteúdo antes de habilitar.');
+          reviewContent.textContent=(docs.manifest||'SKILL.md ausente')+(docs.references?'\n\n'+docs.references:'\n\nNenhuma referência Markdown vinculada.');
+          review.dataset.loaded='true';
+        }catch(error){reviewContent.textContent='Falha ao ler documentos: '+error.message;}
+      });
       const actions=document.createElement('div');actions.className='candidate-actions';
       const toggle=document.createElement('button');toggle.type='button';toggle.className='tiny-button';toggle.textContent=skill.enabled?'Desativar':'Habilitar';
       toggle.disabled=!skill.compatible;
@@ -401,13 +459,25 @@ async function loadInstalledSkills(){
         try{await api('/api/skills/'+encodeURIComponent(skill.id)+'/'+action,{method:'POST'});notify('Estado da skill atualizado.');await loadInstalledSkills();}
         catch(error){notify(error.message);toggle.disabled=false;}
       });
+      if(skill.source?.repository){
+        const update=document.createElement('button');update.type='button';update.className='tiny-button';update.textContent='Atualizar';
+        update.addEventListener('click',async()=>{
+          if(!confirm('Buscar a versão atual da mesma origem e atualizar esta Skill? O estado ativado/desativado será preservado.'))return;
+          update.disabled=true;
+          try{
+            await api('/api/skills/'+encodeURIComponent(skill.id)+'/update-github',{method:'POST',body:JSON.stringify({repository:skill.source.repository,path:skill.source.path||''})});
+            notify('Skill atualizada com segurança.');await loadInstalledSkills();
+          }catch(error){notify(error.message);update.disabled=false;}
+        });
+        actions.append(update);
+      }
       const remove=document.createElement('button');remove.type='button';remove.className='tiny-button danger';remove.textContent='Remover';
       remove.addEventListener('click',async()=>{
         if(!confirm('Remover permanentemente esta skill instalada?'))return;
         try{await api('/api/skills/'+encodeURIComponent(skill.id),{method:'DELETE'});notify('Skill removida.');await loadInstalledSkills();}
         catch(error){notify(error.message);}
       });
-      actions.append(toggle,remove);card.append(title,description,status,actions);target.append(card);
+      actions.append(toggle,remove);card.append(title,description,status,review,actions);target.append(card);
     });
   }catch(error){setEmpty(target,'Não foi possível carregar skills',error.message);}
 }
@@ -444,6 +514,77 @@ async function discoverGitHubSkills(){
   finally{button.disabled=false;button.textContent='Descobrir skills';}
 }
 
+$('#skill-zip-form').addEventListener('submit',async(event)=>{
+  event.preventDefault();
+  const input=$('#skill-zip-file'),file=input.files?.[0],button=$('#skill-zip-submit');
+  if(!file){notify('Selecione um arquivo ZIP.');return;}
+  if(file.size>5*1024*1024){notify('O arquivo ZIP deve ter até 5 MB.');return;}
+  const form=new FormData();form.append('file',file);
+  button.disabled=true;button.textContent='Verificando ZIP…';
+  try{
+    const result=await api('/api/skill-archives/import',{method:'POST',body:form});
+    notify('Skill '+result.installed.name+' importada e mantida desativada.');
+    input.value='';
+    await loadInstalledSkills();
+  }catch(error){notify(error.message);}
+  finally{button.disabled=false;button.textContent='Validar e importar ZIP';}
+});
+
+$('#skill-create-form').addEventListener('submit',async(event)=>{
+  event.preventDefault();
+  const content=$('#skill-editor-content').value;
+  const button=$('#skill-create-submit');
+  if(!content.trim()){notify('Escreva o conteúdo do SKILL.md.');return;}
+  if(!confirm('Validar e instalar esta Skill? Ela ficará desativada até sua revisão e habilitação manual.'))return;
+  button.disabled=true;button.textContent='Validando…';
+  try{
+    const result=await api('/api/skills',{method:'POST',body:JSON.stringify({content})});
+    notify('Skill '+result.installed.name+' criada e mantida desativada.');
+    $('#skill-editor-content').value='';
+    await loadInstalledSkills();
+  }catch(error){notify(error.message);}
+  finally{button.disabled=false;button.textContent='Validar e criar Skill';}
+});
+
+const publicSkillForm=$('#public-skill-search-form');
+publicSkillForm.addEventListener('submit',async(event)=>{
+  event.preventDefault();
+  const query=$('#public-skill-query').value.trim();
+  const button=$('#public-skill-search'),target=$('#public-skill-results');
+  button.disabled=true;button.textContent='Pesquisando…';
+  target.replaceChildren();
+  const loading=document.createElement('div');loading.className='loading-card';loading.textContent='Pesquisando repositórios públicos e verificando manifests…';target.append(loading);
+  try{
+    const data=await api('/api/skills/discover?q='+encodeURIComponent(query));
+    target.replaceChildren();
+    const skills=Array.isArray(data.skills)?data.skills:[];
+    if(!skills.length){setEmpty(target,'Nenhuma Skill encontrada','Tente termos diferentes ou mais específicos.');return;}
+    skills.forEach(skill=>{
+      const card=document.createElement('article');card.className='benchmark-card github-skill-card';
+      const title=document.createElement('h3');title.textContent=skill.name+' · '+skill.repository;
+      const description=document.createElement('p');description.textContent=skill.description;
+      const meta=document.createElement('small');meta.textContent='Versão '+skill.version+' · '+skill.stars+' estrelas · '+(skill.path||'raiz do repositório');
+      const source=document.createElement('a');source.href=skill.repositoryUrl;source.textContent='Abrir repositório no GitHub';source.target='_blank';source.rel='noopener noreferrer';
+      const warning=document.createElement('p');warning.textContent='Fonte pública não verificada. A instalação fica desativada e exige revisão manual.';
+      const risk=document.createElement('details'),summary=document.createElement('summary');summary.textContent='Verificação preliminar de segurança';
+      const riskText=document.createElement('p');riskText.textContent=skill.riskWarnings?.length?skill.riskWarnings.join(' '):'Nenhum padrão de risco conhecido foi detectado no SKILL.md. Isso não garante segurança.';
+      risk.append(summary,riskText);
+      const install=document.createElement('button');install.type='button';install.className='tiny-button';install.textContent='Instalar desativada';
+      install.addEventListener('click',async()=>{
+        if(!confirm('Instalar '+skill.name+' de '+skill.repository+'? O conteúdo é externo, não é executado durante a instalação e a Skill ficará desativada. Revise tudo antes de habilitar.'))return;
+        install.disabled=true;
+        try{
+          await api('/api/skills/install-github',{method:'POST',body:JSON.stringify({repository:skill.repositoryUrl,path:skill.path})});
+          notify('Skill instalada desativada. Revise o conteúdo antes de habilitar.');
+          await loadInstalledSkills();
+        }catch(error){notify(error.message);install.disabled=false;}
+      });
+      card.append(title,description,meta,source,warning,risk,install);target.append(card);
+    });
+  }catch(error){setEmpty(target,'Falha na pesquisa',error.message);}
+  finally{button.disabled=false;button.textContent='Pesquisar Skills';}
+});
+
 $('#github-save').addEventListener('click',async()=>{
   const ids=$('#github-repositories input[type="checkbox"]:checked').map(input=>Number(input.value));
   const button=$('#github-save');button.disabled=true;
@@ -467,7 +608,7 @@ async function submitMediaAnalysis(event,endpoint,resultId){
     const result=await api(endpoint,{method:'POST',body:new FormData(form)});
     showMediaText(target,result.text||'O provedor não retornou texto.');
   }catch(error){target.textContent=error.message;}
-  finally{button.disabled=false;button.textContent=endpoint.endsWith('/video')?'Analisar vídeo':'Analisar imagem';}
+  finally{button.disabled=false;button.textContent=endpoint.endsWith('/video')?'Analisar vídeo':endpoint.endsWith('/audio')?'Transcrever áudio':'Analisar imagem';}
 }
 $('#media-image-form').addEventListener('submit',async event=>{
   event.preventDefault();
@@ -488,10 +629,151 @@ $('#media-image-form').addEventListener('submit',async event=>{
   }catch(error){target.textContent=error.message;}
   finally{button.disabled=false;button.textContent='Gerar imagem';}
 });
+$('#media-image-edit-form').addEventListener('submit',async event=>{
+  event.preventDefault();
+  const form=event.currentTarget,button=form.querySelector('button[type="submit"]'),target=$('#media-image-edit-result');
+  const file=$('#media-image-edit-file').files?.[0];
+  if(!file){notify('Selecione uma imagem para editar.');return;}
+  if(file.size>10*1024*1024){notify('A imagem deve ter até 10 MB.');return;}
+  button.disabled=true;button.textContent='Editando…';target.textContent='Enviando imagem ao provedor…';
+  try{
+    const result=await api('/api/media/images/edit',{method:'POST',body:new FormData(form)});
+    if(!result.image?.base64||!result.image?.mimeType)throw new Error('Imagem editada inválida recebida do provedor.');
+    target.replaceChildren();
+    const image=document.createElement('img');image.className='generated-image';image.alt='Imagem editada pela VIVANT';
+    image.src='data:'+result.image.mimeType+';base64,'+result.image.base64;
+    const link=document.createElement('a');link.href=image.src;link.download='vivant-edited-image.png';link.textContent='Salvar imagem editada';
+    target.append(image,link);
+  }catch(error){target.textContent=error.message;}
+  finally{button.disabled=false;button.textContent='Editar imagem';}
+});
 $('#media-image-analysis-form').addEventListener('submit',event=>
   submitMediaAnalysis(event,'/api/media/analyze/image','media-image-analysis-result'));
+$('#media-audio-form').addEventListener('submit',event=>
+  submitMediaAnalysis(event,'/api/media/analyze/audio','media-audio-result'));
+$('#media-audio-edit-form').addEventListener('submit',async event=>{
+  event.preventDefault();
+  const form=event.currentTarget,button=form.querySelector('button[type="submit"]'),target=$('#media-audio-edit-result');
+  const file=$('#media-audio-edit-file').files?.[0];
+  if(!file){notify('Selecione um áudio para editar.');return;}
+  if(file.size>20*1024*1024){notify('O áudio deve ter até 20 MB.');return;}
+  const operation=$('#media-audio-edit-operation').value;
+  const edit=operation==='trim'
+    ?{operation,startSeconds:Number($('#media-audio-edit-start').value),durationSeconds:Number($('#media-audio-edit-duration').value)}
+    :operation==='speed'
+      ?{operation,speedFactor:Number($('#media-audio-edit-speed').value)}
+      :{operation};
+  if(operation==='trim'&&(!Number.isFinite(edit.startSeconds)||!Number.isFinite(edit.durationSeconds)||edit.startSeconds<0||edit.durationSeconds<=0||edit.startSeconds+edit.durationSeconds>600)){
+    notify('Informe um início e uma duração válidos, totalizando até 600 segundos.');return;
+  }
+  if(operation==='speed'&&(!Number.isFinite(edit.speedFactor)||edit.speedFactor<0.5||edit.speedFactor>2)){
+    notify('A velocidade deve ficar entre 0,5 e 2.');return;
+  }
+  const body=new FormData();body.append('file',file);body.append('edit',JSON.stringify(edit));
+  button.disabled=true;button.textContent='Editando…';target.textContent='Processando áudio com FFmpeg…';
+  try{
+    const result=await api('/api/media/audio/edit',{method:'POST',body});
+    const generated=result.audio;
+    if(!generated?.base64||generated.mimeType!=='audio/wav')throw new Error('Áudio editado inválido recebido do servidor.');
+    target.replaceChildren();
+    const audio=window.document.createElement('audio');audio.controls=true;audio.preload='metadata';
+    audio.src='data:audio/wav;base64,'+generated.base64;
+    const link=window.document.createElement('a');link.href=audio.src;
+    link.download=generated.filename||'vivant-audio-editado.wav';link.textContent='Baixar áudio editado';
+    target.append(audio,link);
+  }catch(error){target.textContent=error.message;}
+  finally{button.disabled=false;button.textContent='Editar áudio';}
+});
 $('#media-video-form').addEventListener('submit',event=>
   submitMediaAnalysis(event,'/api/media/analyze/video','media-video-result'));
+function showVideoDownload(target,video,label){
+  if(!video?.base64||video.mimeType!=='video/mp4')throw new Error('O provedor não retornou um MP4 válido.');
+  target.replaceChildren();
+  const link=document.createElement('a');
+  link.href='data:video/mp4;base64,'+video.base64;
+  link.download=video.filename||'vivant-video.mp4';
+  link.textContent=label;
+  target.append(link);
+}
+$('#media-voice-form').addEventListener('submit',async event=>{
+  event.preventDefault();
+  const button=event.currentTarget.querySelector('button[type="submit"]'),target=$('#media-voice-result');
+  button.disabled=true;button.textContent='Gerando voz…';target.textContent='Conectando ao modelo de voz…';
+  try{
+    const result=await api('/api/media/voice/generate',{method:'POST',body:JSON.stringify({
+      text:$('#media-voice-text').value.trim(),
+      voice:$('#media-voice-choice').value,
+      style:$('#media-voice-style').value.trim()
+    })});
+    const generated=result.voice;
+    if(!generated?.base64||generated.mimeType!=='audio/wav')throw new Error('Áudio de voz inválido recebido do provedor.');
+    target.replaceChildren();
+    const audio=window.document.createElement('audio');audio.controls=true;audio.preload='metadata';
+    audio.src='data:audio/wav;base64,'+generated.base64;
+    const link=window.document.createElement('a');link.href=audio.src;
+    link.download=generated.filename||'vivant-narracao.wav';link.textContent='Baixar narração WAV';
+    target.append(audio,link);
+    if(generated.transcript){const transcript=window.document.createElement('p');transcript.textContent='Transcrição retornada: '+generated.transcript;target.append(transcript);}
+  }catch(error){target.textContent=error.message;}
+  finally{button.disabled=false;button.textContent='Gerar narração';}
+});
+$('#document-create-form').addEventListener('submit',async event=>{
+  event.preventDefault();
+  const button=event.currentTarget.querySelector('button[type="submit"]'),target=$('#document-create-result');
+  button.disabled=true;button.textContent='Criando…';target.textContent='Montando o arquivo…';
+  try{
+    const result=await api('/api/documents/create',{method:'POST',body:JSON.stringify({
+      title:$('#document-title').value.trim(),
+      content:$('#document-content').value,
+      format:$('#document-format').value
+    })});
+    const fileResult=result.document;
+    if(!fileResult?.base64||!fileResult?.mimeType||!fileResult?.filename)throw new Error('Arquivo inválido recebido do servidor.');
+    target.replaceChildren();
+    const link=window.document.createElement('a');
+    link.href='data:'+fileResult.mimeType+';base64,'+fileResult.base64;
+    link.download=fileResult.filename;link.textContent='Baixar '+fileResult.filename;
+    target.append(link);
+  }catch(error){target.textContent=error.message;}
+  finally{button.disabled=false;button.textContent='Criar arquivo';}
+});
+$('#media-video-generate-form').addEventListener('submit',async event=>{
+  event.preventDefault();
+  const button=event.currentTarget.querySelector('button[type="submit"]');
+  const target=$('#media-video-generate-result');
+  button.disabled=true;button.textContent='Gerando…';target.textContent='Enviando solicitação ao provedor de vídeo…';
+  try{
+    const result=await api('/api/media/video/generate',{method:'POST',body:JSON.stringify({prompt:$('#media-video-generate-prompt').value.trim()})});
+    showVideoDownload(target,result.video,'Salvar vídeo gerado');
+  }catch(error){target.textContent=error.message;}
+  finally{button.disabled=false;button.textContent='Gerar vídeo';}
+});
+$('#media-video-edit-form').addEventListener('submit',async event=>{
+  event.preventDefault();
+  const form=event.currentTarget,button=form.querySelector('button[type="submit"]'),target=$('#media-video-edit-result');
+  const file=$('#media-video-edit-file').files?.[0];
+  if(!file){notify('Selecione um vídeo para editar.');return;}
+  if(file.size>18*1024*1024){notify('O vídeo deve ter até 18 MB.');return;}
+  const operation=$('#media-video-edit-operation').value;
+  const edit=operation==='trim'
+    ?{operation,startSeconds:Number($('#media-video-edit-start').value),durationSeconds:Number($('#media-video-edit-duration').value)}
+    :operation==='speed'
+      ?{operation,speedFactor:Number($('#media-video-edit-speed').value)}
+      :{operation};
+  if(operation==='trim'&&(!Number.isFinite(edit.startSeconds)||!Number.isFinite(edit.durationSeconds)||edit.startSeconds<0||edit.durationSeconds<=0||edit.startSeconds+edit.durationSeconds>600)){
+    notify('Informe um início e uma duração válidos, totalizando até 600 segundos.');return;
+  }
+  if(operation==='speed'&&(!Number.isFinite(edit.speedFactor)||edit.speedFactor<0.5||edit.speedFactor>2)){
+    notify('A velocidade deve ficar entre 0,5 e 2.');return;
+  }
+  const body=new FormData();body.append('file',file);body.append('edit',JSON.stringify(edit));
+  button.disabled=true;button.textContent='Editando…';target.textContent='Processando vídeo com FFmpeg…';
+  try{
+    const result=await api('/api/media/video/edit',{method:'POST',body});
+    showVideoDownload(target,result.video,'Salvar vídeo editado');
+  }catch(error){target.textContent=error.message;}
+  finally{button.disabled=false;button.textContent='Editar vídeo';}
+});
 $('#chat-input').addEventListener('keydown',event=>{
   if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();$('#chat-form').requestSubmit();}
 });

@@ -3,6 +3,7 @@ export type TaskType =
   | 'research'
   | 'communication'
   | 'reasoning'
+  | 'media'
 
 export function classifyTask(message: string): TaskType {
   const text = message.toLowerCase()
@@ -20,6 +21,11 @@ export function classifyTask(message: string): TaskType {
   }
 
   if (
+    /\b(vídeo|video|imagem|foto|documento|pdf|docx|word|pptx|powerpoint|planilha|xlsx|voz|narração|narracao|áudio|audio|mp3|wav|mídia|midia|anexo|anexado|anexada)\b/.test(text) ||
+    /\b(crie|criar|gere|gerar|monte|montar)\s+(?:uma\s+)?apresenta(?:ção|cao)\b/.test(text)
+  ) return 'media'
+
+  if (
     /\b(escreva|escrever|redija|redigir|texto|roteiro|história|historia|email|e-mail|publicação|publicacao|comunique)\b/.test(text)
   ) {
     return 'communication'
@@ -35,7 +41,8 @@ export function selectAgents(message: string): string[] {
     programming: 'programming',
     research: 'research',
     communication: 'communication',
-    reasoning: 'reasoning'
+    reasoning: 'reasoning',
+    media: 'media'
   }
 
   return [

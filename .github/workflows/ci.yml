@@ -27,6 +27,7 @@ on:
       - feature/chat-workspace-history
       - feature/chatgpt-provider-activation
       - feature/multi-turn-chat-workspaces
+      - feature/vivant-capabilities-skills-platform
   pull_request:
     branches:
       - master
@@ -52,6 +53,8 @@ on:
       - feature/chat-workspace-history
       - feature/chatgpt-provider-activation
       - feature/multi-turn-chat-workspaces
+      - feature/vivant-capabilities-skills-platform
+      - feature/improvement-comparison-workflow
 
 permissions:
   contents: read

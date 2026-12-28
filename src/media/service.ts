@@ -16,12 +16,16 @@ export function validateMediaPrompt(prompt: unknown): prompt is string {
 
 export function validateMediaFile(
   file: { type: string; size: number },
-  kind: 'image' | 'video'
+  kind: 'image' | 'video' | 'audio' | 'document'
 ): boolean {
   const allowed = kind === 'image'
     ? ['image/jpeg', 'image/png', 'image/webp']
-    : ['video/mp4', 'video/mpeg', 'video/quicktime', 'video/webm']
-  const maxBytes = kind === 'image' ? 10 * 1024 * 1024 : 18 * 1024 * 1024
+    : kind === 'video'
+      ? ['video/mp4', 'video/mpeg', 'video/quicktime', 'video/webm']
+      : kind === 'audio'
+        ? ['audio/mpeg', 'audio/wav', 'audio/x-wav', 'audio/mp4', 'audio/aac', 'audio/ogg', 'audio/webm', 'audio/flac']
+        : ['application/pdf']
+  const maxBytes = kind === 'image' ? 10 * 1024 * 1024 : kind === 'video' ? 18 * 1024 * 1024 : 20 * 1024 * 1024
   return allowed.includes(file.type) && file.size > 0 && file.size <= maxBytes
 }
 
@@ -63,6 +67,53 @@ export async function generateImage(prompt: string): Promise<GeneratedImage> {
   return { mimeType: 'image/png', base64, model }
 }
 
+export async function editImage(
+  file: { type: string; size: number; arrayBuffer(): Promise<ArrayBuffer> },
+  prompt: string,
+  fetchImpl: typeof fetch = fetch
+): Promise<GeneratedImage> {
+  if (!validateMediaPrompt(prompt)) {
+    throw new Error('Descreva a edição em até 4000 caracteres.')
+  }
+  if (!validateMediaFile(file, 'image')) {
+    throw new Error('Envie PNG, JPEG ou WebP de até 10 MB.')
+  }
+  const apiKey = process.env.OPENAI_API_KEY?.trim()
+  if (!apiKey) throw new Error('Configure OPENAI_API_KEY para edição de imagens.')
+  const model = process.env.OPENAI_IMAGE_MODEL?.trim() || 'gpt-image-2.5-flare'
+  const bytes = Buffer.from(await file.arrayBuffer())
+  const extension = file.type === 'image/jpeg' ? 'jpg' :
+    file.type === 'image/webp' ? 'webp' : 'png'
+  const form = new FormData()
+  form.append('model', model)
+  form.append('prompt', prompt.trim())
+  form.append('size', '1024x1024')
+  form.append('quality', 'medium')
+  form.append('output_format', 'png')
+  form.append('n', '1')
+  form.append('image', new Blob([bytes], { type: file.type }), `input.${extension}`)
+
+  const response = await fetchImpl('https://api.openai.com/v1/images/edits', {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${apiKey}` },
+    body: form,
+    signal: AbortSignal.timeout(120000)
+  })
+  const raw = await response.text()
+  let data: { data?: Array<{ b64_json?: string }> }
+  try { data = JSON.parse(raw) as typeof data } catch {
+    throw new Error('O provedor de edição retornou uma resposta inválida.')
+  }
+  if (!response.ok) {
+    throw new Error(`Falha no provedor de edição de imagens (HTTP ${response.status}).`)
+  }
+  const base64 = data.data?.[0]?.b64_json
+  if (typeof base64 !== 'string' || !base64) {
+    throw new Error('O provedor não retornou a imagem editada.')
+  }
+  return { mimeType: 'image/png', base64, model }
+}
+
 async function parseGeminiResponse(response: Response): Promise<{
   candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>
   file?: { name?: string; uri?: string; mimeType?: string; state?: string }
@@ -77,7 +128,7 @@ async function parseGeminiResponse(response: Response): Promise<{
   }
 }
 
-async function analyzeVideoWithFilesApi(
+async function analyzeMediaWithFilesApi(
   file: { type: string; size: number; arrayBuffer(): Promise<ArrayBuffer> },
   prompt: string,
   apiKey: string,
@@ -94,10 +145,10 @@ async function analyzeVideoWithFilesApi(
       'X-Goog-Upload-Header-Content-Type': file.type,
       'Content-Type': 'application/json'
     },
-    body: JSON.stringify({ file: { displayName: 'VIVANT-video-analysis' } }),
+    body: JSON.stringify({ file: { displayName: `VIVANT-${file.type.split('/')[0]}-analysis` } }),
     signal: AbortSignal.timeout(60000)
   })
-  if (!start.ok) throw new Error(`Falha ao iniciar upload de vídeo (HTTP ${start.status}).`)
+  if (!start.ok) throw new Error(`Falha ao iniciar upload de mídia (HTTP ${start.status}).`)
   const uploadUrl = start.headers.get('x-goog-upload-url')
   if (!uploadUrl) throw new Error('Gemini não retornou a URL de upload resumível.')
 
@@ -112,7 +163,7 @@ async function analyzeVideoWithFilesApi(
     body: bytes,
     signal: AbortSignal.timeout(120000)
   })
-  if (!upload.ok) throw new Error(`Falha no upload de vídeo (HTTP ${upload.status}).`)
+  if (!upload.ok) throw new Error(`Falha no upload de mídia (HTTP ${upload.status}).`)
   const uploaded = await parseGeminiResponse(upload)
   const uploadedFile = uploaded.file || uploaded
   const fileName = uploadedFile.name
@@ -125,10 +176,10 @@ async function analyzeVideoWithFilesApi(
     const deadline = Date.now() + 180000
     while (current.state !== 'ACTIVE') {
       if (current.state === 'FAILED') {
-        throw new Error('Gemini falhou ao processar o vídeo enviado.')
+        throw new Error('Gemini falhou ao processar a mídia enviada.')
       }
       if (Date.now() >= deadline) {
-        throw new Error('O processamento do vídeo excedeu três minutos.')
+        throw new Error('O processamento da mídia excedeu três minutos.')
       }
       await new Promise(resolve => setTimeout(resolve, 3000))
       const statusResponse = await fetch(
@@ -139,7 +190,7 @@ async function analyzeVideoWithFilesApi(
         }
       )
       if (!statusResponse.ok) {
-        throw new Error(`Falha ao consultar processamento do vídeo (HTTP ${statusResponse.status}).`)
+        throw new Error(`Falha ao consultar processamento do mídia (HTTP ${statusResponse.status}).`)
       }
       const status = await parseGeminiResponse(statusResponse)
       current = status.file || status
@@ -168,7 +219,7 @@ async function analyzeVideoWithFilesApi(
     )
     const data = await parseGeminiResponse(response)
     if (!response.ok) {
-      throw new Error(`Falha na análise do vídeo (HTTP ${response.status}).`)
+      throw new Error(`Falha na análise da mídia (HTTP ${response.status}).`)
     }
     const text = data.candidates?.[0]?.content?.parts
       ?.map(part => part.text || '')
@@ -191,22 +242,26 @@ async function analyzeVideoWithFilesApi(
 
 export async function analyzeMedia(
   file: { type: string; size: number; arrayBuffer(): Promise<ArrayBuffer> },
-  kind: 'image' | 'video',
+  kind: 'image' | 'video' | 'audio' | 'document',
   prompt: string
 ): Promise<MediaAnalysis> {
   if (!validateMediaPrompt(prompt)) throw new Error('Informe uma pergunta em até 4000 caracteres.')
   if (!validateMediaFile(file, kind)) {
     throw new Error(kind === 'image'
       ? 'Envie PNG, JPEG ou WebP de até 10 MB.'
-      : 'Envie MP4, MPEG, MOV ou WebM de até 18 MB.')
+      : kind === 'video'
+        ? 'Envie MP4, MPEG, MOV ou WebM de até 18 MB.'
+        : kind === 'audio'
+          ? 'Envie MP3, WAV, M4A, AAC, OGG, WebM ou FLAC de até 20 MB.'
+          : 'Envie um PDF de até 20 MB para análise.')
   }
 
   const apiKey = process.env.GEMINI_API_KEY?.trim()
   if (!apiKey) throw new Error('Configure GEMINI_API_KEY para análise multimodal.')
   const model = process.env.GEMINI_MEDIA_MODEL?.trim() || 'gemini-3.8-flash'
 
-  if (kind === 'video') {
-    return analyzeVideoWithFilesApi(file, prompt, apiKey, model)
+  if (kind !== 'image') {
+    return analyzeMediaWithFilesApi(file, prompt, apiKey, model)
   }
 
   const bytes = Buffer.from(await file.arrayBuffer())

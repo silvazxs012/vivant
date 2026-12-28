@@ -23,3 +23,32 @@ O planejador define tarefas especializadas e dependências. Especialistas indepe
 - Credenciais e dados locais não devem ser enviados ao repositório.
 
 Consulte `.env.example` para as variáveis atualmente suportadas.
+
+
+## Catálogo central de capacidades
+
+`GET /api/capabilities` e a tela Capacidades publicam o estado das funções
+nativas e das integrações. Cada capacidade é classificada como disponível,
+dependente de configuração ou planejada. O catálogo evita confundir uma
+integração existente com um fluxo completo: geração de imagens e análise de
+imagens/vídeos são integrações separadas; edição de imagem/vídeo, geração de
+vídeo, documentos e áudio permanecem planejados até haver implementação e
+testes funcionais próprios.
+
+
+## Edição de imagens
+
+A rota autenticada `POST /api/media/images/edit` recebe imagem PNG/JPEG/WebP
+e instrução textual, valida tipo e tamanho, e encaminha a edição para
+`/v1/images/edits` do provedor configurado em `OPENAI_API_KEY`.
+O resultado é retornado como imagem PNG em base64 para a interface. A operação
+depende de cota e disponibilidade do provedor; não altera o arquivo original.
+
+
+## Transcrição e análise de áudio
+
+A rota autenticada `POST /api/media/analyze/audio` recebe MP3, WAV, M4A,
+AAC, OGG, WebM ou FLAC (até 20 MB). O arquivo é enviado pela Files API do
+Gemini, aguardado até ficar ativo, analisado com a instrução do usuário e
+removido do provedor após a resposta. A capacidade depende de
+`GEMINI_API_KEY`; geração de voz e edição de áudio permanecem planejadas.

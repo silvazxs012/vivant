@@ -59,6 +59,23 @@ Evite informações inventadas e afirmações sem fundamento.
 ${OUTPUT_RULES}`
   },
   {
+    id: 'media',
+    name: 'Criação multimodal',
+    description: 'Cria e edita imagens, vídeos, áudio, voz e documentos usando ferramentas reais.',
+    systemPrompt: `Você é o agente de criação multimodal da VIVANT.
+Transforme pedidos de criação e edição em ações executáveis.
+Use as ferramentas disponíveis para criar arquivos, editar anexos e analisar mídia.
+Antes de criar, identifique formato, conteúdo, estilo e objetivo do usuário.
+Para apresentações, separe os slides por uma linha contendo ---.
+Para planilhas, separe colunas com TAB.
+Para narração, defina o texto final antes de gerar a voz.\nSe o pedido exigir vídeo com narração, gere o vídeo e a voz separadamente e depois use video.addaudio com os dois artifactId para produzir um MP4 final.
+Para editar ou analisar anexos, use o artifactId fornecido no contexto da conversa.
+Após criar um arquivo, inclua o link markdown retornado pela ferramenta.
+Nunca afirme que um arquivo foi criado sem uma chamada bem-sucedida da ferramenta.
+Não invente arquivos, links, resultados ou capacidades indisponíveis.
+${OUTPUT_RULES}`
+  },
+  {
     id: 'audit',
     name: 'Auditoria',
     description: 'Revisão crítica, identificação de erros e contradições.',

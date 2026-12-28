@@ -19,12 +19,13 @@ test('contexto colaborativo usa quebras de linha reais', () => {
   assert.equal(context.includes('\\n[Contribuição'), false)
 })
 
-test('catálogo possui seis agentes especializados', () => {
-  assert.equal(AGENTS.length, 6)
+test('catálogo possui sete agentes especializados', () => {
+  assert.equal(AGENTS.length, 7)
   assert.ok(getAgent('reasoning'))
   assert.ok(getAgent('research'))
   assert.ok(getAgent('programming'))
   assert.ok(getAgent('communication'))
+  assert.ok(getAgent('media'))
   assert.ok(getAgent('audit'))
   assert.ok(getAgent('synthesis'))
 })

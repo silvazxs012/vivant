@@ -23,6 +23,7 @@ Campos aceitos no frontmatter:
 |---|---|---|
 | name | Sim | Identificador em minúsculas e hífens |
 | description | Sim | Descrição da finalidade |
+| category | Não | Categoria controlada: general, development, research, writing, design, media, productivity, data ou other |
 | version | Não | Versão semântica, padrão 1.0.0 |
 | agents | Não | Agentes autorizados |
 | permissions | Não | Permissões declarativas reconhecidas |
@@ -90,3 +91,68 @@ Referências são conteúdo externo não confiável, assim como o SKILL.md.
 - Permissões efetivas integradas ao sistema de ferramentas.
 - Interface administrativa autenticada.
 - Atualização por branch ou tag escolhida.
+
+
+## Descoberta pública (Find Skill)
+
+A rota autenticada `GET /api/skills/discover?q=...` pesquisa repositórios
+públicos no GitHub, inspeciona árvores não truncadas e procura até três
+manifestos `SKILL.md` por repositório. A busca limita a oito repositórios e
+retorna até quinze candidatos, ordenados por estrelas.
+
+Cada resultado inclui repositório, caminho, versão, estrelas e alertas
+heurísticos encontrados no manifesto. A análise é preliminar: ausência de
+alertas não significa que a skill seja segura. A rota
+`POST /api/skills/install-github` instala a skill escolhida a partir do
+repositório público. A instalação continua desativada por padrão; o usuário
+deve revisar o conteúdo antes de habilitá-la.
+
+A descoberta usa a API pública do GitHub sem autenticação e está sujeita aos
+limites de taxa do GitHub. Resultados podem não aparecer se a API limitar
+requisições ou se o repositório tiver árvore truncada. Nenhum script ou
+dependência da skill é executado/instalado pela descoberta ou instalação.
+
+
+## Criação local
+
+O endpoint autenticado `POST /api/skills` recebe `{ "content": "..." }`
+com o manifesto e as instruções completas de `SKILL.md`. O conteúdo é
+validado com os mesmos limites de nome, versão, agentes, permissões e
+compatibilidade das skills importadas. A instalação é atômica por staging,
+não sobrescreve uma skill existente e começa desativada. O editor da interface
+usa esse endpoint; não executa código nem instala dependências.
+
+
+## Atualização pela interface
+
+Skills com origem GitHub registrada podem ser atualizadas pelo endpoint
+autenticado `POST /api/skills/:id/update-github`. A API exige que repositório
+e caminho correspondam exatamente à origem registrada, preserva o estado
+ativado/desativado e utiliza staging com restauração em caso de falha.
+
+
+## Importação ZIP
+
+O endpoint autenticado `POST /api/skill-archives/import` aceita um arquivo
+ZIP de até 5 MB com `SKILL.md` na raiz ou dentro de uma única pasta superior.
+O extrator aceita somente arquivos documentais Markdown, até 100 entradas,
+1 MB descompactado e 30 KB por documento. Rejeita traversal, links simbólicos,
+arquivos executáveis, entradas criptografadas, ZIP64, métodos desconhecidos,
+taxas de compressão excessivas e checksums incorretos. A Skill instalada
+permanece desativada.
+
+
+O campo opcional `category` é validado contra a lista controlada acima.
+Skills antigas sem categoria são tratadas como `general`. A biblioteca exibe
+categoria, versão, agentes autorizados e permissões declaradas.
+
+
+## Revisão heurística de segurança
+
+Ao abrir os documentos de uma Skill instalada, a interface também executa
+uma inspeção heurística sobre o manifesto e as referências vinculadas. Ela
+sinaliza padrões relacionados a execução remota de shell, comandos
+destrutivos, execução dinâmica, credenciais, prompt injection, transferência
+externa e arquivos sensíveis. O relatório distingue sinais de risco alto,
+itens para revisão e ausência de padrões conhecidos. Nenhuma dessas classes
+certifica segurança; toda Skill continua exigindo revisão humana.

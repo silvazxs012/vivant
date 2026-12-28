@@ -23,6 +23,7 @@
       <nav class="nav" aria-label="Navegação principal">
         <button class="nav-item active" data-view="chat" aria-current="page"><span class="nav-icon" aria-hidden="true">✳</span> Conversar</button>
         <button class="nav-item" data-view="agents"><span class="nav-icon" aria-hidden="true">◈</span> Agentes</button>
+        <button class="nav-item" data-view="capabilities"><span class="nav-icon" aria-hidden="true">✧</span> Capacidades</button>
         <button class="nav-item" data-view="memory"><span class="nav-icon" aria-hidden="true">⌘</span> Memória</button>
         <button class="nav-item" data-view="reviews"><span class="nav-icon" aria-hidden="true">◇</span> Revisões <span class="nav-count" id="review-count"></span></button>
         <button class="nav-item" data-view="media"><span class="nav-icon" aria-hidden="true">▧</span> Mídia</button>
@@ -56,15 +57,20 @@
           <form class="composer" id="chat-form">
             <label class="sr-only" for="chat-input">Sua mensagem</label>
             <textarea id="chat-input" rows="1" maxlength="20000" placeholder="Escreva sua mensagem..." required></textarea>
-            <div class="composer-bottom"><span>Enter para enviar <b>·</b> Shift + Enter para quebrar linha</span><button class="send-button" id="send-button" type="submit" aria-label="Enviar mensagem">↑</button></div>
+            <div class="composer-bottom"><span>Enter para enviar <b>·</b> Shift + Enter para quebrar linha</span><input id="chat-attachment" type="file" hidden accept="image/jpeg,image/png,image/webp,video/mp4,video/mpeg,video/quicktime,video/webm,audio/mpeg,audio/wav,audio/mp4,audio/aac,audio/ogg,audio/webm,audio/flac,application/pdf,text/plain,text/markdown"><button class="text-button" id="chat-upload" type="button">Anexar arquivo</button><button class="send-button" id="send-button" type="submit" aria-label="Enviar mensagem">↑</button></div>
           </form>
           <div class="privacy-note">As respostas dependem dos provedores configurados no servidor. A chave de acesso permanece nesta sessão do navegador.</div>
         </div>
       </section>
       <section class="view" id="view-agents" aria-labelledby="agents-title">
         <div class="page-heading"><div class="eyebrow">SUA EQUIPE</div><h1 id="agents-title">Agentes</h1><p>Especialistas que colaboram para executar cada tarefa.</p></div>
-        <div class="page-summary"><span class="summary-mark">◈</span><span><strong id="agent-total">6 especialistas</strong><small>Orquestração colaborativa · até 3 tarefas em paralelo</small></span></div>
+        <div class="page-summary"><span class="summary-mark">◈</span><span><strong id="agent-total">7 especialistas</strong><small>Orquestração colaborativa · até 3 tarefas em paralelo</small></span></div>
         <div class="agent-grid" id="agent-grid"><div class="loading-card">Carregando agentes...</div></div>
+      </section>
+      <section class="view" id="view-capabilities" aria-labelledby="capabilities-title">
+        <div class="page-heading"><div class="eyebrow">CATÁLOGO DE RECURSOS</div><h1 id="capabilities-title">Capacidades</h1><p>Veja o que a VIVANT já executa, o que depende de credenciais e o que ainda está em desenvolvimento.</p></div>
+        <div class="review-banner"><span>◇</span><div><strong>Disponibilidade transparente.</strong><small>Uma capacidade só aparece como disponível quando sua implementação e os requisitos locais estão presentes.</small></div></div>
+        <div class="agent-grid" id="capability-grid"><div class="loading-card">Carregando capacidades…</div></div>
       </section>
       <section class="view" id="view-memory" aria-labelledby="memory-title">
         <div class="page-heading"><div class="eyebrow">CONTEXTO PERSISTENTE</div><h1 id="memory-title">Memória</h1><p>Informações que a VIVANT pode recuperar para contextualizar novas conversas.</p></div>
@@ -79,7 +85,7 @@
         <div class="review-list" id="review-list"><div class="loading-card">Carregando revisões...</div></div>
       </section>
       <section class="view media-view" id="view-media" aria-labelledby="media-title">
-        <div class="page-heading"><div class="eyebrow">CRIAÇÃO E ANÁLISE MULTIMODAL</div><h1 id="media-title">Mídia</h1><p>Crie imagens e peça análises de imagens ou vídeos com provedores externos.</p></div>
+        <div class="page-heading"><div class="eyebrow">CRIAÇÃO E ANÁLISE MULTIMODAL</div><h1 id="media-title">Mídia</h1><p>Gere e edite imagens, analise imagens e vídeos e transcreva áudio com provedores externos.</p></div>
         <div class="media-grid">
           <section class="media-card">
             <h2>Gerar imagem</h2>
@@ -92,6 +98,18 @@
             <div class="media-result" id="media-image-result" aria-live="polite"></div>
           </section>
           <section class="media-card">
+            <h2>Editar imagem</h2>
+            <p>OpenAI Images API · PNG, JPEG ou WebP · até 10 MB · requer OPENAI_API_KEY</p>
+            <form id="media-image-edit-form">
+              <label for="media-image-edit-file">Imagem original</label>
+              <input id="media-image-edit-file" name="file" type="file" accept="image/jpeg,image/png,image/webp" required>
+              <label for="media-image-edit-prompt">Descreva as alterações</label>
+              <textarea id="media-image-edit-prompt" name="prompt" rows="4" maxlength="4000" required placeholder="Ex.: remova o fundo e preserve o objeto principal..."></textarea>
+              <button class="primary-button" type="submit">Editar imagem</button>
+            </form>
+            <div class="media-result" id="media-image-edit-result" aria-live="polite"></div>
+          </section>
+          <section class="media-card">
             <h2>Analisar imagem</h2>
             <p>Gemini API · JPEG, PNG ou WebP · até 10 MB</p>
             <form id="media-image-analysis-form">
@@ -102,6 +120,120 @@
               <button class="primary-button" type="submit">Analisar imagem</button>
             </form>
             <div class="media-result" id="media-image-analysis-result" aria-live="polite"></div>
+          </section>
+          <section class="media-card">
+            <h2>Transcrever e analisar áudio</h2>
+            <p>Gemini API · MP3, WAV, M4A, AAC, OGG, WebM ou FLAC · até 20 MB</p>
+            <form id="media-audio-form">
+              <label for="media-audio-file">Arquivo de áudio</label>
+              <input id="media-audio-file" name="file" type="file" accept="audio/mpeg,audio/wav,audio/x-wav,audio/mp4,audio/aac,audio/ogg,audio/webm,audio/flac" required>
+              <label for="media-audio-prompt">O que deseja fazer?</label>
+              <textarea id="media-audio-prompt" name="prompt" rows="3" maxlength="4000" required placeholder="Ex.: transcreva integralmente, identifique os falantes e resuma os pontos principais..."></textarea>
+              <button class="primary-button" type="submit">Transcrever áudio</button>
+            </form>
+            <div class="media-result" id="media-audio-result" aria-live="polite"></div>
+          </section>
+          <section class="media-card">
+            <h2>Gerar voz e narração</h2>
+            <p>OpenAI Realtime · voz gerada por IA · requer OPENAI_API_KEY</p>
+            <form id="media-voice-form">
+              <label for="media-voice-text">Texto para narrar</label>
+              <textarea id="media-voice-text" rows="5" maxlength="4000" required placeholder="Digite o texto que deseja transformar em voz..."></textarea>
+              <label for="media-voice-choice">Voz</label>
+              <select id="media-voice-choice">
+                <option value="marin">Marin · natural</option>
+                <option value="cedar">Cedar · natural</option>
+                <option value="alloy">Alloy</option>
+                <option value="ash">Ash</option>
+                <option value="ballad">Ballad</option>
+                <option value="coral">Coral</option>
+                <option value="echo">Echo</option>
+                <option value="sage">Sage</option>
+                <option value="shimmer">Shimmer</option>
+                <option value="verse">Verse</option>
+              </select>
+              <label for="media-voice-style">Direção de voz (opcional)</label>
+              <input id="media-voice-style" maxlength="400" placeholder="Ex.: tom calmo, acolhedor e profissional">
+              <button class="primary-button" type="submit">Gerar narração</button>
+            </form>
+            <div class="media-result" id="media-voice-result" aria-live="polite"></div>
+            <p class="section-footnote">A narração é sintetizada por inteligência artificial, não é uma gravação humana.</p>
+          </section>
+          <section class="media-card">
+            <h2>Criar documentos e apresentações</h2>
+            <p>Geração nativa · PDF, Word, PowerPoint e Excel</p>
+            <form id="document-create-form">
+              <label for="document-title">Título do arquivo</label>
+              <input id="document-title" maxlength="160" required placeholder="Ex.: Proposta comercial">
+              <label for="document-format">Formato</label>
+              <select id="document-format">
+                <option value="pdf">PDF</option>
+                <option value="docx">Word (DOCX)</option>
+                <option value="pptx">PowerPoint (PPTX)</option>
+                <option value="xlsx">Excel (XLSX)</option>
+              </select>
+              <label for="document-content">Conteúdo</label>
+              <textarea id="document-content" rows="7" maxlength="50000" required placeholder="Escreva o conteúdo. Para slides, separe cada slide com uma linha contendo ---; para planilhas, separe colunas com TAB."></textarea>
+              <button class="primary-button" type="submit">Criar arquivo</button>
+            </form>
+            <div class="media-result" id="document-create-result" aria-live="polite"></div>
+          </section>
+          <section class="media-card">
+            <h2>Gerar vídeo</h2>
+            <p>Replicate · requer REPLICATE_API_TOKEN e REPLICATE_VIDEO_MODEL configurados no servidor</p>
+            <form id="media-video-generate-form">
+              <label for="media-video-generate-prompt">Descreva o vídeo</label>
+              <textarea id="media-video-generate-prompt" rows="4" maxlength="4000" required placeholder="Ex.: plano cinematográfico de uma cidade futurista ao amanhecer..."></textarea>
+              <button class="primary-button" type="submit">Gerar vídeo</button>
+            </form>
+            <div class="media-result" id="media-video-generate-result" aria-live="polite"></div>
+          </section>
+          <section class="media-card">
+            <h2>Editar vídeo</h2>
+            <p>FFmpeg local · MP4, MPEG, MOV ou WebM · até 18 MB</p>
+            <form id="media-video-edit-form">
+              <label for="media-video-edit-file">Vídeo original</label>
+              <input id="media-video-edit-file" type="file" accept="video/mp4,video/mpeg,video/quicktime,video/webm" required>
+              <label for="media-video-edit-operation">Operação</label>
+              <select id="media-video-edit-operation">
+                <option value="trim">Cortar trecho</option>
+                <option value="transcode">Converter e otimizar para MP4</option>
+                <option value="mute">Remover o áudio</option>
+                <option value="speed">Ajustar velocidade</option>
+              </select>
+              <label for="media-video-edit-start">Início do corte (segundos)</label>
+              <input id="media-video-edit-start" type="number" min="0" max="599" step="0.1" value="0">
+              <label for="media-video-edit-duration">Duração do trecho (segundos)</label>
+              <input id="media-video-edit-duration" type="number" min="0.1" max="600" step="0.1" value="15">
+              <label for="media-video-edit-speed">Velocidade (0,5 a 2)</label>
+              <input id="media-video-edit-speed" type="number" min="0.5" max="2" step="0.1" value="1.25">
+              <button class="primary-button" type="submit">Editar vídeo</button>
+            </form>
+            <div class="media-result" id="media-video-edit-result" aria-live="polite"></div>
+          </section>
+          <section class="media-card">
+            <h2>Editar áudio</h2>
+            <p>FFmpeg local · MP3, WAV, M4A, AAC, OGG, WebM ou FLAC · até 20 MB</p>
+            <form id="media-audio-edit-form">
+              <label for="media-audio-edit-file">Áudio original</label>
+              <input id="media-audio-edit-file" type="file" accept="audio/mpeg,audio/wav,audio/x-wav,audio/mp4,audio/aac,audio/ogg,audio/webm,audio/flac" required>
+              <label for="media-audio-edit-operation">Operação</label>
+              <select id="media-audio-edit-operation">
+                <option value="denoise">Reduzir ruído</option>
+                <option value="normalize">Normalizar volume</option>
+                <option value="trim">Cortar trecho</option>
+                <option value="speed">Ajustar velocidade</option>
+                <option value="convert">Converter para WAV</option>
+              </select>
+              <label for="media-audio-edit-start">Início do corte (segundos)</label>
+              <input id="media-audio-edit-start" type="number" min="0" max="599" step="0.1" value="0">
+              <label for="media-audio-edit-duration">Duração do trecho (segundos)</label>
+              <input id="media-audio-edit-duration" type="number" min="0.1" max="600" step="0.1" value="30">
+              <label for="media-audio-edit-speed">Velocidade (0,5 a 2)</label>
+              <input id="media-audio-edit-speed" type="number" min="0.5" max="2" step="0.1" value="1.25">
+              <button class="primary-button" type="submit">Editar áudio</button>
+            </form>
+            <div class="media-result" id="media-audio-edit-result" aria-live="polite"></div>
           </section>
           <section class="media-card">
             <h2>Analisar vídeo</h2>
@@ -126,6 +258,33 @@
         <div class="dialog-actions"><button class="primary-button" id="github-save" type="button">Salvar seleção</button></div>
         <div class="dialog-actions"><button class="outline-button" id="github-discover-skills" type="button">Descobrir skills</button></div>
         <div class="github-skills" id="github-skills" aria-live="polite"></div>
+        <div class="page-heading"><div class="eyebrow">DESCOBERTA PÚBLICA</div><h2 class="subsection-title">Find Skill</h2><p>Pesquise Skills públicas no GitHub. Os resultados são externos e exigem revisão antes de habilitar.</p></div>
+        <form class="evaluation-form" id="public-skill-search-form">
+          <label for="public-skill-query">O que a VIVANT deve aprender a fazer?</label>
+          <input id="public-skill-query" name="query" maxlength="120" minlength="2" required placeholder="Ex.: edição de vídeo, pesquisa acadêmica, React">
+          <button class="primary-button" type="submit" id="public-skill-search">Pesquisar Skills</button>
+        </form>
+        <div class="github-skills" id="public-skill-results" aria-live="polite"></div>
+        <div class="page-heading"><div class="eyebrow">EDITOR LOCAL</div><h2 class="subsection-title">Criar Skill</h2><p>Escreva um manifesto SKILL.md. A VIVANT valida os campos e instala a Skill desativada.</p></div>
+        <form class="evaluation-form" id="skill-create-form">
+          <label for="skill-editor-content">Conteúdo SKILL.md</label>
+          <textarea id="skill-editor-content" rows="12" maxlength="30000" required placeholder="---
+name: minha-skill
+category: general
+description: Descreva o que esta Skill faz.
+version: 1.0.0
+agents: [reasoning]
+permissions: []
+
+Instruções claras e específicas para o agente."></textarea>
+          <button class="primary-button" type="submit" id="skill-create-submit">Validar e criar Skill</button>
+        </form>
+        <div class="page-heading"><div class="eyebrow">IMPORTAÇÃO LOCAL</div><h2 class="subsection-title">Importar ZIP</h2><p>O arquivo deve conter SKILL.md e, opcionalmente, referências Markdown. Scripts e dependências não são aceitos.</p></div>
+        <form class="evaluation-form" id="skill-zip-form">
+          <label for="skill-zip-file">Arquivo .zip (até 5 MB)</label>
+          <input id="skill-zip-file" type="file" accept=".zip,application/zip" required>
+          <button class="primary-button" type="submit" id="skill-zip-submit">Validar e importar ZIP</button>
+        </form>
         <div class="page-heading"><div class="eyebrow">SKILLS INSTALADAS</div><h2 class="subsection-title">Biblioteca de skills</h2><p>Skills novas entram desativadas. Revise o conteúdo antes de habilitar.</p></div>
         <div class="installed-skills" id="installed-skills"><div class="loading-card">Carregando skills…</div></div>
         <p class="section-footnote">Para conectar, crie e instale uma GitHub App com Contents: Read-only e Metadata: Read-only. Configure GITHUB_APP_ID, GITHUB_APP_INSTALLATION_ID e GITHUB_APP_PRIVATE_KEY no ambiente local.</p>

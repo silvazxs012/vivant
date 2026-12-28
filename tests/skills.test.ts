@@ -476,3 +476,157 @@ test('não carrega referências sem permissão read_references', async () => {
     await rm(root, { recursive: true, force: true })
   }
 })
+
+test('creates a skill from editor content and keeps it disabled until explicit approval', async () => {
+  const root = await mkdtemp(join(tmpdir(), 'vivant-skill-editor-'))
+  try {
+    const manager = new SkillManager(root)
+    const created = await manager.createFromContent(`---
+name: editor-created-skill
+category: writing
+description: Skill criada pelo editor local.
+version: 1.0.0
+agents: [communication]
+permissions: []
+---
+
+Organize textos com clareza e preserve os fatos fornecidos.
+`)
+    assert.equal(created.id, 'editor-created-skill')
+    assert.equal(created.category, 'writing')
+    assert.equal(created.enabled, false)
+    assert.equal(created.compatible, true)
+    const listed = await manager.list()
+    assert.equal(listed.length, 1)
+    assert.equal(listed[0].enabled, false)
+    await assert.rejects(
+      manager.createFromContent(`---
+name: editor-created-skill
+description: Duplicada.
+version: 1.0.0
+---
+
+Conteúdo duplicado.
+`),
+      /já está instalada/
+    )
+  } finally {
+    await rm(root, { recursive: true, force: true })
+  }
+})
+
+test('rejects editor skills requesting unsupported permissions', async () => {
+  const root = await mkdtemp(join(tmpdir(), 'vivant-skill-editor-invalid-'))
+  try {
+    const manager = new SkillManager(root)
+    await assert.rejects(
+      manager.createFromContent(`---
+name: unsafe-editor-skill
+description: Skill com permissão não autorizada.
+version: 1.0.0
+permissions: [execute_shell]
+---
+
+Não deve ser instalada.
+`),
+      /permissões não autorizadas/
+    )
+    assert.equal((await manager.list()).length, 0)
+  } finally {
+    await rm(root, { recursive: true, force: true })
+  }
+})
+
+test('installs validated ZIP document bundles disabled and preserves linked references', async () => {
+  const root = await mkdtemp(join(tmpdir(), 'vivant-skill-archive-'))
+  try {
+    const manager = new SkillManager(root)
+    const installed = await manager.installFromDocuments({
+      'SKILL.md': `---
+name: archive-imported-skill
+description: Skill importada de arquivo ZIP.
+version: 1.0.0
+agents: [research]
+permissions: [read_references]
+---
+
+Consulte o [guia](references/guide.md).
+`,
+      'references/guide.md': 'Guia de referência importado.'
+    })
+    assert.equal(installed.enabled, false)
+    await manager.enable(installed.id)
+    const instructions = await manager.getInstructionsForAgent('research')
+    assert.match(instructions, /Guia de referência importado/)
+  } finally {
+    await rm(root, { recursive: true, force: true })
+  }
+})
+
+test('rejects ZIP document bundles containing executable or unrelated files', async () => {
+  const root = await mkdtemp(join(tmpdir(), 'vivant-skill-archive-invalid-'))
+  try {
+    const manager = new SkillManager(root)
+    await assert.rejects(
+      manager.installFromDocuments({
+        'SKILL.md': `---
+name: archive-invalid-skill
+description: Skill inválida.
+version: 1.0.0
+---
+
+Conteúdo.
+`,
+        'install.sh': 'echo unsafe'
+      }),
+      /arquivos não permitidos/
+    )
+    assert.equal((await manager.list()).length, 0)
+  } finally {
+    await rm(root, { recursive: true, force: true })
+  }
+})
+
+test('rejects unknown skill categories', async () => {
+  const root = await mkdtemp(join(tmpdir(), 'vivant-skill-category-'))
+  try {
+    const manager = new SkillManager(root)
+    await assert.rejects(
+      manager.createFromContent(`---
+name: invalid-category-skill
+category: hacking
+description: Categoria não permitida.
+version: 1.0.0
+---
+
+Conteúdo.
+`),
+      /Categoria da skill inválida/
+    )
+    assert.equal((await manager.list()).length, 0)
+  } finally {
+    await rm(root, { recursive: true, force: true })
+  }
+})
+
+test('returns installed manifest and only explicitly linked references for review', async () => {
+  const { root, manager } = await fixture()
+  try {
+    const folder = join(root, 'test-skill')
+    const references = join(folder, 'references')
+    await mkdir(references)
+    const skillFile = join(folder, 'SKILL.md')
+    const { readFile } = await import('node:fs/promises')
+    const original = await readFile(skillFile, 'utf8')
+    await writeFile(skillFile, original + '\n\nConsulte [o guia](references/guide.md).')
+    await writeFile(join(references, 'guide.md'), 'Conteúdo de referência revisável.')
+    await writeFile(join(references, 'unlinked.md'), 'Conteúdo não vinculado.')
+
+    const documents = await manager.getDocuments('test-skill')
+    assert.match(documents.manifest, /test-skill/)
+    assert.match(documents.references, /Conteúdo de referência revisável/)
+    assert.doesNotMatch(documents.references, /Conteúdo não vinculado/)
+  } finally {
+    await rm(root, { recursive: true, force: true })
+  }
+})

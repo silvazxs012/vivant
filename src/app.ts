@@ -24,9 +24,18 @@ import {
   fetchSelectedGitHubSkillFiles
 } from './github/app.js'
 import { skillManager } from './skills/manager.js'
-import { analyzeMedia, generateImage } from './media/service.js'
+import { inspectSkillDocuments } from './skills/security.js'
+import { extractSkillArchive } from './skills/archive.js'
+import { discoverPublicSkills, validateSkillSearchQuery } from './skills/discovery.js'
+import { analyzeMedia, generateImage, editImage, validateMediaFile } from './media/service.js'
+import { editVideo, generateVideo } from './media/video.js'
+import { createDocument } from './documents/service.js'
+import { generateVoice } from './media/voice.js'
+import { editAudio } from './media/audio-edit.js'
+import { createArtifactDownloadUrl, verifyArtifactDownloadToken } from './artifacts/links.js'
 import { runBenchmarks } from './improvement/benchmarks.js'
 import { getBenchmarkStore } from './improvement/benchmark-store.js'
+import { getCapabilityCatalog } from './capabilities/catalog.js'
 
 export const app = new Hono()
 
@@ -399,12 +408,153 @@ app.post('/api/github/skills/install', async (c) => {
   }
 })
 
+app.use('/api/skill-archives/import', memoryManagementAuth)
+app.use('/api/skill-archives/import', bodyLimit({
+  maxSize: 5 * 1024 * 1024 + 64 * 1024,
+  onError: c => c.json({ error: 'O arquivo ZIP excede 5 MB.' }, 413)
+}))
+
+app.post('/api/skill-archives/import', async (c) => {
+  let body: Record<string, string | File>
+  try { body = await c.req.parseBody() as Record<string, string | File> } catch {
+    return c.json({ error: 'Formulário de importação inválido.' }, 400)
+  }
+  const file = body.file
+  if (!(file instanceof File) ||
+      !file.name.toLowerCase().endsWith('.zip') ||
+      (file.type && !['application/zip', 'application/x-zip-compressed', 'application/octet-stream'].includes(file.type))) {
+    return c.json({ error: 'Envie um arquivo ZIP válido.' }, 400)
+  }
+  try {
+    const documents = extractSkillArchive(new Uint8Array(await file.arrayBuffer()))
+    const installed = await skillManager.installFromDocuments(documents)
+    return c.json({ installed, reviewRequired: true }, 201)
+  } catch (error) {
+    return c.json({
+      error: error instanceof Error ? error.message : 'Não foi possível importar a skill.'
+    }, 400)
+  }
+})
+
 app.use('/api/skills', memoryManagementAuth)
+app.use('/api/skills', bodyLimit({
+  maxSize: 40 * 1024,
+  onError: c => c.json({ error: 'Conteúdo da skill excede o limite de envio.' }, 413)
+}))
 app.use('/api/skills/*', memoryManagementAuth)
 app.use('/api/skills/*', bodyLimit({
   maxSize: 8 * 1024,
   onError: c => c.json({ error: 'Corpo da requisição muito grande.' }, 413)
 }))
+
+app.get('/api/skills/discover', async (c) => {
+  const query = c.req.query('q')
+  if (!validateSkillSearchQuery(query)) {
+    return c.json({ error: 'Informe uma busca entre 2 e 120 caracteres.' }, 400)
+  }
+  try {
+    const skills = await discoverPublicSkills(query)
+    return c.json({ skills, count: skills.length, reviewRequired: true })
+  } catch (error) {
+    return c.json({
+      error: error instanceof Error ? error.message : 'Não foi possível pesquisar skills públicas.'
+    }, 502)
+  }
+})
+
+app.post('/api/skills/install-github', async (c) => {
+  let body: Record<string, unknown>
+  try { body = await c.req.json() } catch {
+    return c.json({ error: 'JSON inválido.' }, 400)
+  }
+  if (!body || typeof body !== 'object' || Array.isArray(body) ||
+      typeof body.repository !== 'string' ||
+      typeof body.path !== 'string') {
+    return c.json({ error: 'Informe repository e path.' }, 400)
+  }
+  try {
+    const installed = await skillManager.installFromGitHub(
+      body.repository,
+      body.path
+    )
+    return c.json({ installed, reviewRequired: true }, 201)
+  } catch (error) {
+    return c.json({
+      error: error instanceof Error ? error.message : 'Não foi possível instalar a skill.'
+    }, 400)
+  }
+})
+
+app.post('/api/skills', async (c) => {
+  let body: Record<string, unknown>
+  try { body = await c.req.json() } catch {
+    return c.json({ error: 'JSON inválido.' }, 400)
+  }
+  if (!body || typeof body !== 'object' || Array.isArray(body) ||
+      typeof body.content !== 'string' ||
+      body.content.length === 0 ||
+      Buffer.byteLength(body.content, 'utf8') > 30000) {
+    return c.json({ error: 'Informe o conteúdo SKILL.md com até 30 KB.' }, 400)
+  }
+  try {
+    const installed = await skillManager.createFromContent(body.content)
+    return c.json({ installed, reviewRequired: true }, 201)
+  } catch (error) {
+    return c.json({
+      error: error instanceof Error ? error.message : 'Não foi possível criar a skill.'
+    }, 400)
+  }
+})
+
+app.post('/api/skills/:id/update-github', async (c) => {
+  let body: Record<string, unknown>
+  try { body = await c.req.json() } catch {
+    return c.json({ error: 'JSON inválido.' }, 400)
+  }
+  if (!body || typeof body !== 'object' || Array.isArray(body) ||
+      typeof body.repository !== 'string' ||
+      typeof body.path !== 'string') {
+    return c.json({ error: 'Informe repository e path da origem.' }, 400)
+  }
+  try {
+    const existing = (await skillManager.list()).find(
+      skill => skill.id === c.req.param('id')
+    )
+    if (!existing) return c.json({ error: 'Skill não encontrada.' }, 404)
+    if (!existing.source ||
+        existing.source.repository !== body.repository ||
+        existing.source.path !== body.path) {
+      return c.json({ error: 'A origem informada não corresponde à instalação.' }, 409)
+    }
+    const updated = await skillManager.updateFromGitHub(
+      body.repository,
+      body.path
+    )
+    if (updated.id !== existing.id) {
+      return c.json({ error: 'A atualização alterou o identificador da Skill; a versão anterior foi preservada.' }, 409)
+    }
+    return c.json({ updated })
+  } catch (error) {
+    return c.json({
+      error: error instanceof Error ? error.message : 'Não foi possível atualizar a skill.'
+    }, 400)
+  }
+})
+
+app.get('/api/skills/:id/documents', async (c) => {
+  try {
+    const documents = await skillManager.getDocuments(c.req.param('id'))
+    const security = inspectSkillDocuments({
+      'SKILL.md': documents.manifest,
+      'linked-references.md': documents.references
+    })
+    return c.json({ documents, security, reviewRequired: true })
+  } catch (error) {
+    return c.json({
+      error: error instanceof Error ? error.message : 'Não foi possível ler os documentos da skill.'
+    }, 404)
+  }
+})
 
 app.get('/api/skills', async (c) => {
   try {
@@ -489,12 +639,20 @@ app.post('/api/github/repositories/selection', async (c) => {
 // Multimodal actions require local management auth and explicit provider credentials.
 app.use('/api/media', memoryManagementAuth)
 app.use('/api/media/*', memoryManagementAuth)
+app.use('/api/media/images/edit', bodyLimit({
+  maxSize: 11 * 1024 * 1024,
+  onError: c => c.json({ error: 'Arquivo de edição excede o limite de envio.' }, 413)
+}))
+app.use('/api/media/video/*', bodyLimit({
+  maxSize: 19 * 1024 * 1024,
+  onError: c => c.json({ error: 'Arquivo de vídeo excede 18 MB.' }, 413)
+}))
 app.use('/api/media/images/generate', bodyLimit({
   maxSize: 16 * 1024,
   onError: c => c.json({ error: 'Pedido de geração muito grande.' }, 413)
 }))
 app.use('/api/media/analyze/*', bodyLimit({
-  maxSize: 19 * 1024 * 1024,
+  maxSize: 22 * 1024 * 1024,
   onError: c => c.json({ error: 'Arquivo de mídia excede o limite de envio.' }, 413)
 }))
 
@@ -510,6 +668,130 @@ app.post('/api/media/images/generate', async (c) => {
     return c.json({
       error: error instanceof Error ? error.message : 'Não foi possível gerar a imagem.'
     }, 400)
+  }
+})
+
+app.post('/api/media/images/edit', async (c) => {
+  let body: Record<string, string | File>
+  try { body = await c.req.parseBody() as Record<string, string | File> } catch {
+    return c.json({ error: 'Formulário de edição inválido.' }, 400)
+  }
+  const file = body.file
+  const prompt = body.prompt
+  if (!(file instanceof File) || typeof prompt !== 'string') {
+    return c.json({ error: 'Envie uma imagem e descreva a edição.' }, 400)
+  }
+  try {
+    const result = await editImage(file, prompt)
+    return c.json({ image: result })
+  } catch (error) {
+    return c.json({
+      error: error instanceof Error ? error.message : 'Não foi possível editar a imagem.'
+    }, 400)
+  }
+})
+
+app.use('/api/documents', memoryManagementAuth)
+app.use('/api/documents/*', memoryManagementAuth)
+app.use('/api/documents/*', bodyLimit({
+  maxSize: 64 * 1024,
+  onError: c => c.json({ error: 'Pedido de documento excede o limite de 64 KB.' }, 413)
+}))
+
+app.post('/api/documents/create', async (c) => {
+  let body: Record<string, unknown>
+  try { body = await c.req.json() } catch {
+    return c.json({ error: 'JSON inválido.' }, 400)
+  }
+  if (!body || typeof body !== 'object' || Array.isArray(body) ||
+      Object.keys(body).some(key => !['title', 'content', 'format'].includes(key))) {
+    return c.json({ error: 'Informe somente title, content e format.' }, 400)
+  }
+  try {
+    const document = createDocument(body.title, body.content, body.format)
+    return c.json({ document })
+  } catch (error) {
+    return c.json({
+      error: error instanceof Error ? error.message : 'Não foi possível criar o documento.'
+    }, 400)
+  }
+})
+
+app.use('/api/media/voice/generate', bodyLimit({
+  maxSize: 12 * 1024,
+  onError: c => c.json({ error: 'Texto para narração excede o limite de 12 KB.' }, 413)
+}))
+
+app.use('/api/media/audio/edit', bodyLimit({
+  maxSize: 21 * 1024 * 1024,
+  onError: c => c.json({ error: 'Arquivo de áudio excede o limite de 20 MB.' }, 413)
+}))
+
+app.post('/api/media/audio/edit', async (c) => {
+  let body: Record<string, string | File>
+  try { body = await c.req.parseBody() as Record<string, string | File> } catch {
+    return c.json({ error: 'Formulário de edição de áudio inválido.' }, 400)
+  }
+  const file = body.file
+  let edit: unknown
+  try { edit = typeof body.edit === 'string' ? JSON.parse(body.edit) : undefined } catch {
+    return c.json({ error: 'Configuração de edição inválida.' }, 400)
+  }
+  if (!(file instanceof File)) return c.json({ error: 'Envie um arquivo de áudio.' }, 400)
+  try {
+    const audio = await editAudio(file, edit)
+    return c.json({ audio })
+  } catch (error) {
+    const message = error instanceof Error ? error.message : 'Não foi possível editar o áudio.'
+    return c.json({ error: message }, message.startsWith('FFmpeg não está instalado') ? 503 : 400)
+  }
+})
+
+app.post('/api/media/voice/generate', async (c) => {
+  let body: unknown
+  try { body = await c.req.json() } catch {
+    return c.json({ error: 'JSON inválido.' }, 400)
+  }
+  try {
+    const voice = await generateVoice(body)
+    return c.json({ voice })
+  } catch (error) {
+    const message = error instanceof Error ? error.message : 'Não foi possível gerar a voz.'
+    return c.json({ error: message }, message.startsWith('Configure ') ? 503 : 400)
+  }
+})
+
+app.post('/api/media/video/generate', async (c) => {
+  let body: Record<string, unknown>
+  try { body = await c.req.json() } catch {
+    return c.json({ error: 'JSON inválido.' }, 400)
+  }
+  try {
+    const video = await generateVideo(body.prompt as string)
+    return c.json({ video })
+  } catch (error) {
+    const message = error instanceof Error ? error.message : 'Não foi possível gerar o vídeo.'
+    return c.json({ error: message }, message.startsWith('Configure ') ? 503 : 400)
+  }
+})
+
+app.post('/api/media/video/edit', async (c) => {
+  let body: Record<string, string | File>
+  try { body = await c.req.parseBody() as Record<string, string | File> } catch {
+    return c.json({ error: 'Formulário de edição inválido.' }, 400)
+  }
+  const file = body.file
+  let edit: unknown
+  try { edit = typeof body.edit === 'string' ? JSON.parse(body.edit) : undefined } catch {
+    return c.json({ error: 'Configuração de edição inválida.' }, 400)
+  }
+  if (!(file instanceof File)) return c.json({ error: 'Envie um arquivo de vídeo.' }, 400)
+  try {
+    const video = await editVideo(file, edit)
+    return c.json({ video })
+  } catch (error) {
+    const message = error instanceof Error ? error.message : 'Não foi possível editar o vídeo.'
+    return c.json({ error: message }, message.startsWith('FFmpeg não está instalado') ? 503 : 400)
   }
 })
 
@@ -552,6 +834,27 @@ app.post('/api/media/analyze/video', async (c) => {
     }, 400)
   }
 })
+
+app.post('/api/media/analyze/audio', async (c) => {
+  let body: Record<string, string | File>
+  try { body = await c.req.parseBody() as Record<string, string | File> } catch {
+    return c.json({ error: 'Formulário de áudio inválido.' }, 400)
+  }
+  const file = body.file
+  const prompt = body.prompt
+  if (!(file instanceof File) || typeof prompt !== 'string') {
+    return c.json({ error: 'Envie um arquivo de áudio e uma instrução.' }, 400)
+  }
+  try {
+    const result = await analyzeMedia(file, 'audio', prompt)
+    return c.json(result)
+  } catch (error) {
+    return c.json({
+      error: error instanceof Error ? error.message : 'Não foi possível transcrever ou analisar o áudio.'
+    }, 400)
+  }
+})
+
 
 // Curated live benchmarks are explicit, authenticated provider calls.
 app.get('/api/improvements/benchmarks', (c) => {
@@ -614,6 +917,90 @@ app.post('/api/improvements/benchmarks/run', async (c) => {
 app.use('/api/workspaces', memoryManagementAuth)
 app.use('/api/workspaces/*', memoryManagementAuth)
 
+app.post('/api/workspaces', async (c) => {
+  let body: Record<string, unknown>
+  try { body = await c.req.json() } catch {
+    return c.json({ error: 'JSON inválido.' }, 400)
+  }
+  const message = body.message === undefined ? 'Arquivos anexados pelo usuário' : body.message
+  if (typeof message !== 'string' || !message.trim() || message.length > 20000 ||
+      Object.keys(body).some(key => key !== 'message')) {
+    return c.json({ error: 'Mensagem inicial inválida.' }, 400)
+  }
+  const workspaceId = getWorkspaceStore().createWorkspace(message.trim())
+  return c.json({ workspaceId }, 201)
+})
+
+app.use('/api/workspaces/:id/artifacts/upload', bodyLimit({
+  maxSize: 21 * 1024 * 1024,
+  onError: c => c.json({ error: 'O arquivo excede o limite de 20 MB.' }, 413)
+}))
+
+app.post('/api/workspaces/:id/artifacts/upload', async (c) => {
+  const workspaceId = c.req.param('id')
+  const store = getWorkspaceStore()
+  if (!store.getWorkspace(workspaceId)) return c.json({ error: 'Conversa não encontrada.' }, 404)
+  let body: Record<string, string | File>
+  try { body = await c.req.parseBody() as Record<string, string | File> } catch {
+    return c.json({ error: 'Formulário de upload inválido.' }, 400)
+  }
+  const file = body.file
+  if (!(file instanceof File)) return c.json({ error: 'Selecione um arquivo.' }, 400)
+  const allowedDocuments = [
+    'application/pdf',
+    'text/plain',
+    'text/markdown'
+  ]
+  const validMedia = validateMediaFile(file, 'image') ||
+    validateMediaFile(file, 'video') || validateMediaFile(file, 'audio')
+  if ((!validMedia && !allowedDocuments.includes(file.type)) ||
+      file.size <= 0 || file.size > 20 * 1024 * 1024) {
+    return c.json({ error: 'Formato não suportado ou arquivo maior que 20 MB.' }, 400)
+  }
+  try {
+    const bytes = Buffer.from(await file.arrayBuffer())
+    const filename = file.name.replace(/[\\/\r\n\u0000]/g, '_').slice(0, 160) || 'anexo'
+    const artifact = store.createArtifact(workspaceId, filename, file.type, bytes)
+    return c.json({
+      artifact: {
+        ...artifact,
+        downloadUrl: createArtifactDownloadUrl(workspaceId, artifact.id)
+      }
+    }, 201)
+  } catch (error) {
+    return c.json({
+      error: error instanceof Error ? error.message : 'Não foi possível armazenar o arquivo.'
+    }, 400)
+  }
+})
+
+app.delete('/api/workspaces/:id/artifacts/:artifactId', (c) => {
+  const deleted = getWorkspaceStore().deleteArtifact(
+    c.req.param('id'), c.req.param('artifactId')
+  )
+  if (!deleted) return c.json({ error: 'Arquivo não encontrado.' }, 404)
+  return c.json({ deleted: true })
+})
+
+app.get('/api/artifacts/:workspaceId/:artifactId', (c) => {
+  const workspaceId = c.req.param('workspaceId')
+  const artifactId = c.req.param('artifactId')
+  if (!verifyArtifactDownloadToken(
+    workspaceId, artifactId, c.req.query('expires'), c.req.query('token')
+  )) {
+    return c.json({ error: 'Link de download inválido ou expirado.' }, 403)
+  }
+  const artifact = getWorkspaceStore().getArtifact(workspaceId, artifactId)
+  if (!artifact) return c.json({ error: 'Arquivo não encontrado.' }, 404)
+  const filename = artifact.filename.replace(/["\\\r\n]/g, '_')
+  return c.body(artifact.content, 200, {
+    'Content-Type': artifact.mimeType,
+    'Content-Disposition': `attachment; filename="${filename}"`,
+    'Cache-Control': 'private, no-store',
+    'X-Content-Type-Options': 'nosniff'
+  })
+})
+
 app.get('/api/workspaces', (c) => {
   try {
     const limit = Number(c.req.query('limit') || 50)
@@ -636,6 +1023,14 @@ app.get('/api/health', (c) => {
     status: 'ok',
     system: 'VIVANT',
     timestamp: new Date().toISOString()
+  })
+})
+
+app.get('/api/capabilities', (c) => {
+  const providers = getProviderStatus()
+  return c.json({
+    capabilities: getCapabilityCatalog(process.env, providers.configured),
+    generatedAt: new Date().toISOString()
   })
 })
 

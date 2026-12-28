@@ -14,7 +14,10 @@ const MAX_FILES = 100
 const MAX_BYTES = 1024 * 1024
 const MAX_SKILL_SIZE = 30000
 
+export type SkillCategory = 'general' | 'development' | 'research' | 'writing' | 'design' | 'media' | 'productivity' | 'data' | 'other'
+
 export interface SkillMetadata {
+  category?: SkillCategory
   name: string
   description: string
   version: string
@@ -68,6 +71,9 @@ function parseSkill(content: string): SkillMetadata {
   const name = unquote(fields.name)
   const description = unquote(fields.description)
   const version = unquote(fields.version) || '1.0.0'
+  const category = (unquote(fields.category) || 'general') as SkillCategory
+  const allowedCategories: SkillCategory[] = ['general', 'development', 'research', 'writing', 'design', 'media', 'productivity', 'data', 'other']
+  if (!allowedCategories.includes(category)) throw new Error('Categoria da skill inválida.')
   const minVivantVersion = unquote(fields.minVivantVersion) || undefined
   const maxVivantVersion = unquote(fields.maxVivantVersion) || undefined
 
@@ -115,6 +121,7 @@ function parseSkill(content: string): SkillMetadata {
     name,
     description,
     version,
+    category,
     agents,
     permissions,
     minVivantVersion,
@@ -474,6 +481,7 @@ export class SkillManager {
           metadata.name !== validated.name ||
           metadata.description !== validated.description ||
           metadata.version !== validated.version ||
+          (metadata.category || 'general') !== validated.category ||
           JSON.stringify(metadata.agents) !== JSON.stringify(validated.agents) ||
           JSON.stringify(metadata.permissions) !== JSON.stringify(validated.permissions) ||
           metadata.enabled !== true && metadata.enabled !== false
@@ -737,6 +745,17 @@ export class SkillManager {
     }
   }
 
+  async getDocuments(id: string): Promise<{
+    manifest: string
+    references: string
+  }> {
+    const folder = this.skillPath(id)
+    const manifest = await readFile(join(folder, 'SKILL.md'), 'utf8')
+    parseSkill(manifest)
+    const references = await loadReferencedDocuments(folder, manifest, true)
+    return { manifest, references }
+  }
+
   async enable(id: string): Promise<void> {
     this.skillPath(id)
     const skill = (await this.list()).find(item => item.id === id)
@@ -814,6 +833,112 @@ export class SkillManager {
 
     return instructions.join('\n\n')
   }
+
+  async installFromDocuments(files: Record<string, string>): Promise<InstalledSkill> {
+    await this.ensureRoot()
+    if (!files || typeof files !== 'object' || Array.isArray(files)) {
+      throw new Error('Arquivos da skill inválidos.')
+    }
+    const entries = Object.entries(files)
+    if (entries.length < 1 || entries.length > MAX_FILES ||
+        !Object.hasOwn(files, 'SKILL.md')) {
+      throw new Error('O pacote deve conter SKILL.md e respeitar o limite de arquivos.')
+    }
+
+    let totalBytes = 0
+    for (const [path, content] of entries) {
+      if (!isAllowedSkillDocument(path) || typeof content !== 'string') {
+        throw new Error('O pacote contém arquivos não permitidos.')
+      }
+      totalBytes += Buffer.byteLength(content, 'utf8')
+      if (totalBytes > MAX_BYTES) throw new Error('Skill excede o limite de arquivos ou tamanho.')
+    }
+
+    const metadata = parseSkill(files['SKILL.md'])
+    const vivantVersion = await getVivantVersion()
+    if (!isSkillCompatible(metadata, vivantVersion)) {
+      throw new Error('Skill incompatível com a versão atual da VIVANT.')
+    }
+
+    const destination = this.skillPath(metadata.name)
+    try {
+      await lstat(destination)
+      throw new Error('Essa skill já está instalada. Remova-a ou atualize a origem existente.')
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error
+    }
+
+    const staging = this.skillPath(`staging-${randomUUID().replace(/-/g, '')}`)
+    try {
+      await mkdir(staging, { recursive: true })
+      for (const [path, content] of entries) {
+        const target = join(staging, ...path.split('/'))
+        await mkdir(dirname(target), { recursive: true })
+        await writeFile(target, content, { flag: 'wx', mode: 0o600 })
+      }
+      const now = new Date().toISOString()
+      const installed: InstalledSkill = {
+        ...metadata,
+        id: metadata.name,
+        enabled: false,
+        compatible: true,
+        installedAt: now,
+        updatedAt: now
+      }
+      await this.writeManifest(staging, installed)
+      await rename(staging, destination)
+      return installed
+    } catch (error) {
+      await rm(staging, { recursive: true, force: true })
+      throw error
+    }
+  }
+
+  async createFromContent(content: string): Promise<InstalledSkill> {
+    await this.ensureRoot()
+    if (typeof content !== 'string' || Buffer.byteLength(content, 'utf8') > MAX_SKILL_SIZE) {
+      throw new Error('O conteúdo da skill excede 30 KB ou é inválido.')
+    }
+
+    const metadata = parseSkill(content)
+    const vivantVersion = await getVivantVersion()
+    if (!isSkillCompatible(metadata, vivantVersion)) {
+      throw new Error('Skill incompatível com a versão atual da VIVANT.')
+    }
+
+    const destination = this.skillPath(metadata.name)
+    try {
+      await lstat(destination)
+      throw new Error('Essa skill já está instalada.')
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error
+    }
+
+    const staging = this.skillPath(`staging-${randomUUID().replace(/-/g, '')}`)
+    try {
+      await mkdir(staging, { recursive: true })
+      await writeFile(join(staging, 'SKILL.md'), content, {
+        flag: 'wx',
+        mode: 0o600
+      })
+      const now = new Date().toISOString()
+      const installed: InstalledSkill = {
+        ...metadata,
+        id: metadata.name,
+        enabled: false,
+        compatible: true,
+        installedAt: now,
+        updatedAt: now
+      }
+      await this.writeManifest(staging, installed)
+      await rename(staging, destination)
+      return installed
+    } catch (error) {
+      await rm(staging, { recursive: true, force: true })
+      throw error
+    }
+  }
+
 }
 
 export const skillManager = new SkillManager()
