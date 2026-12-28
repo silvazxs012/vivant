@@ -306,6 +306,29 @@ async function loadGitHubRepositories(){
   }catch(error){status.textContent=error.message;setEmpty(list,'Não foi possível carregar repositórios','Verifique a configuração local e a chave da VIVANT.');}
 }
 $('#github-refresh').addEventListener('click',loadGitHubRepositories);
+$('#github-discover-skills').addEventListener('click',discoverGitHubSkills);
+async function discoverGitHubSkills(){
+  const target=$('#github-skills'),button=$('#github-discover-skills');
+  button.disabled=true;button.textContent='Procurando…';
+  target.replaceChildren();const loading=document.createElement('div');loading.className='loading-card';loading.textContent='Inspecionando manifests nos repositórios selecionados…';target.append(loading);
+  try{
+    const data=await api('/api/github/skills');
+    target.replaceChildren();
+    const skills=Array.isArray(data.skills)?data.skills:[];
+    if(!skills.length){setEmpty(target,'Nenhuma skill encontrada','Não foram encontrados arquivos SKILL.md nos repositórios selecionados.');return;}
+    skills.forEach(skill=>{
+      const card=document.createElement('article');card.className='benchmark-card github-skill-card';
+      const title=document.createElement('h3');title.textContent=skill.repository+' · '+skill.path;
+      const pin=document.createElement('small');pin.textContent='Commit fixado: '+skill.commit+' · Blob: '+skill.blobSha;
+      const warning=document.createElement('p');warning.textContent='Conteúdo externo não confiável · revisão obrigatória · não instalado';
+      const details=document.createElement('details'),summary=document.createElement('summary');summary.textContent='Inspecionar SKILL.md';
+      const pre=document.createElement('pre');pre.textContent=skill.content||'Sem conteúdo textual';
+      details.append(summary,pre);card.append(title,pin,warning,details);target.append(card);
+    });
+  }catch(error){setEmpty(target,'Falha na descoberta',error.message);}
+  finally{button.disabled=false;button.textContent='Descobrir skills';}
+}
+
 $('#github-save').addEventListener('click',async()=>{
   const ids=$('#github-repositories input[type="checkbox"]:checked').map(input=>Number(input.value));
   const button=$('#github-save');button.disabled=true;

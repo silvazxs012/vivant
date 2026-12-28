@@ -25,3 +25,10 @@ Todas as rotas exigem a chave Bearer da VIVANT. O token de instalação é gerad
 ## Limites atuais
 
 A integração lista e seleciona repositórios; ela ainda não cria branches, commits ou PRs. A criação do GitHub App e sua instalação são ações que o proprietário precisa fazer na interface do GitHub. Nunca coloque a chave privada no repositório ou em mensagens.
+
+
+## Descoberta de skills em repositórios privados
+
+Depois de selecionar os repositórios, `GET /api/github/skills` procura arquivos `SKILL.md` nos trees dos repositórios selecionados. Cada resultado inclui o commit SHA e o blob SHA usados na leitura, além do conteúdo para inspeção humana. Árvores truncadas são rejeitadas em vez de serem tratadas como completas.
+
+A interface mostra o conteúdo como texto não confiável. A descoberta não instala nem ativa skills. A instalação privada e a revisão/aprovação antes de habilitar continuam separadas; scripts não são executados.

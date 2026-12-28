@@ -293,3 +293,8 @@ html,body{background:#08090b}body{background:#08090b;color:var(--sand)}
 .subsection-title{font:600 25px Manrope,sans-serif;letter-spacing:-.04em;margin:12px 0 8px}
 .candidate-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:13px}
 .candidate-card{border-color:rgba(131,189,181,.22)}
+
+.github-skills{display:grid;gap:10px;margin-top:14px}
+.github-skill-card details{margin-top:12px}
+.github-skill-card summary{font-size:10px;color:var(--coral-light);cursor:pointer}
+.github-skill-card pre{max-height:320px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;background:#141519;border:1px solid var(--line);border-radius:8px;padding:12px;color:#c9c6bf;font:10px/1.6 ui-monospace,monospace}

@@ -167,3 +167,72 @@ export function getGitHubAppStatus() {
     writesEnabled: false
   }
 }
+
+export interface GitHubSkillCandidate {
+  repository: string
+  path: string
+  commit: string
+  blobSha: string
+  content: string
+}
+
+export async function discoverSelectedGitHubSkills(): Promise<GitHubSkillCandidate[]> {
+  const config = normalizeConfig()
+  const selectedIds = await getSelectedGitHubRepositoryIds()
+  if (!selectedIds.length) throw new Error('Selecione ao menos um repositório antes de procurar skills.')
+
+  const repositories = await listGitHubAppRepositories()
+  const selected = repositories.filter(repository => selectedIds.includes(repository.id))
+  const token = await createInstallationToken(config, selectedIds)
+  const candidates: GitHubSkillCandidate[] = []
+
+  for (const repository of selected) {
+    const [owner, name] = repository.fullName.split('/')
+    const commitData = await requestJson<{ sha?: string }>(
+      `${API}/repos/${owner}/${name}/commits/${encodeURIComponent(repository.defaultBranch)}`,
+      token
+    )
+    const commit = commitData.sha || ''
+    if (!/^[a-f0-9]{40,64}$/i.test(commit)) {
+      throw new Error('GitHub retornou um commit inválido para um repositório selecionado.')
+    }
+
+    const treeData = await requestJson<{
+      truncated?: boolean
+      tree?: Array<{ path?: string; type?: string; sha?: string }>
+    }>(`${API}/repos/${owner}/${name}/git/trees/${commit}?recursive=1`, token)
+
+    if (treeData.truncated) {
+      throw new Error(`Árvore de ${repository.fullName} excedeu o limite de descoberta; não será tratada como completa.`)
+    }
+
+    const manifests = (treeData.tree || []).filter(item =>
+      item.type === 'blob' &&
+      typeof item.path === 'string' &&
+      (item.path === 'SKILL.md' || item.path.endsWith('/SKILL.md')) &&
+      typeof item.sha === 'string'
+    )
+
+    for (const manifest of manifests.slice(0, 25)) {
+      if (candidates.length >= 50) break
+      const path = manifest.path!
+      const encodedPath = path.split('/').map(encodeURIComponent).join('/')
+      const file = await requestJson<{ content?: string; encoding?: string }>(
+        `${API}/repos/${owner}/${name}/contents/${encodedPath}?ref=${commit}`,
+        token
+      )
+      if (file.encoding !== 'base64' || typeof file.content !== 'string') continue
+      const content = Buffer.from(file.content.replace(/\\s/g, ''), 'base64').toString('utf8')
+      if (Buffer.byteLength(content, 'utf8') > 30000) continue
+      candidates.push({
+        repository: repository.fullName,
+        path,
+        commit,
+        blobSha: manifest.sha!,
+        content
+      })
+    }
+  }
+
+  return candidates
+}
