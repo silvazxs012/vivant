@@ -212,3 +212,9 @@ test('uploads audio through Files API, transcribes it and deletes the remote fil
     else process.env.GEMINI_API_KEY = previousKey
   }
 })
+
+test('accepts bounded PDF documents for multimodal analysis', () => {
+  assert.equal(validateMediaFile({ type: 'application/pdf', size: 1024 }, 'document'), true)
+  assert.equal(validateMediaFile({ type: 'application/pdf', size: 21 * 1024 * 1024 }, 'document'), false)
+  assert.equal(validateMediaFile({ type: 'application/msword', size: 1024 }, 'document'), false)
+})

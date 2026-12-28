@@ -16,13 +16,15 @@ export function validateMediaPrompt(prompt: unknown): prompt is string {
 
 export function validateMediaFile(
   file: { type: string; size: number },
-  kind: 'image' | 'video' | 'audio'
+  kind: 'image' | 'video' | 'audio' | 'document'
 ): boolean {
   const allowed = kind === 'image'
     ? ['image/jpeg', 'image/png', 'image/webp']
     : kind === 'video'
       ? ['video/mp4', 'video/mpeg', 'video/quicktime', 'video/webm']
-      : ['audio/mpeg', 'audio/wav', 'audio/x-wav', 'audio/mp4', 'audio/aac', 'audio/ogg', 'audio/webm', 'audio/flac']
+      : kind === 'audio'
+        ? ['audio/mpeg', 'audio/wav', 'audio/x-wav', 'audio/mp4', 'audio/aac', 'audio/ogg', 'audio/webm', 'audio/flac']
+        : ['application/pdf']
   const maxBytes = kind === 'image' ? 10 * 1024 * 1024 : kind === 'video' ? 18 * 1024 * 1024 : 20 * 1024 * 1024
   return allowed.includes(file.type) && file.size > 0 && file.size <= maxBytes
 }
@@ -240,7 +242,7 @@ async function analyzeMediaWithFilesApi(
 
 export async function analyzeMedia(
   file: { type: string; size: number; arrayBuffer(): Promise<ArrayBuffer> },
-  kind: 'image' | 'video' | 'audio',
+  kind: 'image' | 'video' | 'audio' | 'document',
   prompt: string
 ): Promise<MediaAnalysis> {
   if (!validateMediaPrompt(prompt)) throw new Error('Informe uma pergunta em até 4000 caracteres.')
@@ -249,7 +251,9 @@ export async function analyzeMedia(
       ? 'Envie PNG, JPEG ou WebP de até 10 MB.'
       : kind === 'video'
         ? 'Envie MP4, MPEG, MOV ou WebM de até 18 MB.'
-        : 'Envie MP3, WAV, M4A, AAC, OGG, WebM ou FLAC de até 20 MB.')
+        : kind === 'audio'
+          ? 'Envie MP3, WAV, M4A, AAC, OGG, WebM ou FLAC de até 20 MB.'
+          : 'Envie um PDF de até 20 MB para análise.')
   }
 
   const apiKey = process.env.GEMINI_API_KEY?.trim()

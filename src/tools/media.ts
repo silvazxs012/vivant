@@ -178,7 +178,8 @@ export function registerMediaTools(
       if (!artifact) throw new Error('Arquivo anexado não encontrado nesta conversa.')
       const kind = artifact.mimeType.startsWith('image/') ? 'image' :
         artifact.mimeType.startsWith('video/') ? 'video' :
-          artifact.mimeType.startsWith('audio/') ? 'audio' : null
+          artifact.mimeType.startsWith('audio/') ? 'audio' :
+            artifact.mimeType === 'application/pdf' ? 'document' : null
       if (!kind) throw new Error('A análise multimodal aceita imagem, vídeo ou áudio.')
       const result = await analyzeMedia(asFile(artifact), kind, input.prompt as string)
       return { analysis: result.text.slice(0, 5500), model: result.model, artifactId: artifact.id }
