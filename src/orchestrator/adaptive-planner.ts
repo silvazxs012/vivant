@@ -52,7 +52,7 @@ function parseSpecialists(text: string): Array<{ key: string; agentId: string; d
 }
 
 /**
- * Uses a model to understand complex work beyond keyword routing, but the model
+ * Uses a model to understand intermediate and complex work beyond keyword routing, but the model
  * can only select from a fixed set of specialists. The resulting graph is
  * rebuilt locally, validated, and falls back to deterministic planning on any
  * malformed, unsafe, unavailable or cancelled planning response.
