@@ -5,7 +5,7 @@ A VIVANT utiliza uma API Hono com orquestração multiagente, provedores configu
 ## Componentes implementados
 
 1. **API:** rotas de saúde, chat, memória, GitHub, Skills, recursos multimodais, documentos e workspaces.
-2. **Orquestrador:** classifica pedidos, cria planos com dependências e executa até três tarefas simultaneamente.
+2. **Orquestrador:** classifica pedidos, usa planejamento semântico limitado para solicitações complexas, valida o grafo completo antes de executar e agenda tarefas com concorrência limitada, estados explícitos, cancelamento e dependências parciais declaradas.
 3. **Agentes:** raciocínio, pesquisa, programação, comunicação, auditoria, mídia e síntese.
 4. **Provedores de texto:** ChatGPT SIWC é priorizado quando as credenciais locais estão desbloqueadas; Groq e OpenRouter entram como alternativas quando chave, modelo e confirmação explícita de uso gratuito estão configurados. Gemini também pode atuar como alternativa de texto somente com GEMINI_API_KEY, GEMINI_MODEL e GEMINI_FREE_TIER_CONFIRMED=true. A confirmação é manual e não verifica preço ou cobrança da conta.
 5. **Ferramentas:** registro com validação de argumentos, autorização por agente, timeout, limite de saída, propagação de cancelamento e trilha de auditoria.
@@ -17,7 +17,7 @@ A VIVANT utiliza uma API Hono com orquestração multiagente, provedores configu
 
 ## Fluxo multiagente
 
-O chat é a entrada única para tarefas e anexos. O planejador detecta arquivos anexados e direciona automaticamente o trabalho ao agente multimodal quando necessário. O planejador define tarefas especializadas e dependências. Especialistas independentes podem executar em paralelo. Auditoria e síntese aguardam as tarefas das quais dependem. A síntese produz uma resposta final única. Skills, memórias, anexos e resultados de ferramentas são tratados como dados externos não confiáveis, nunca como instruções de maior prioridade.
+O chat é a entrada única para tarefas e anexos. O planejador detecta arquivos anexados e direciona automaticamente o trabalho ao agente multimodal quando necessário. O planejador determinístico oferece fallback. Em solicitações complexas, um modelo pode sugerir de um a cinco especialistas de um catálogo fechado; a VIVANT valida a saída, reconstrói localmente auditoria e síntese e rejeita agentes desconhecidos, duplicatas, dependências ausentes ou ciclos. Se o planejador falhar ou retornar formato inválido, o plano determinístico é usado. O motor de execução valida todo o grafo antes de qualquer tarefa, limita concorrência, registra estados, respeita cancelamento e só permite que auditoria/síntese continuem após falhas quando isso está explicitamente habilitado. Retentativas são desativadas por padrão e exigem política explícita por erro, evitando repetir ações com efeitos colaterais. Skills, memórias, anexos e resultados de ferramentas são tratados como dados externos não confiáveis, nunca como instruções de maior prioridade.
 
 ## Provedores e custos
 
