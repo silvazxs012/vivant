@@ -220,6 +220,7 @@ export function createFallbackProvider(
           actualModel = candidate.model
           return result
         } catch (error) {
+          if (options.signal?.aborted) throw error
           lastError = error
         }
       }
