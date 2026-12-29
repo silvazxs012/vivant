@@ -625,3 +625,10 @@ button:active{transform:translateY(1px)}
 @media(prefers-reduced-motion:reduce){
   *,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;transition-duration:.01ms!important}
 }
+
+/* Mobile drawer follows the existing JS state classes. */
+@media(max-width:760px){
+  .sidebar{left:0!important;transform:translateX(-105%)}
+  .sidebar.open{left:0!important;transform:translateX(0)}
+  .mobile-scrim.show{display:block;opacity:1;pointer-events:auto}
+}
