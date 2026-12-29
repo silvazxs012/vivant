@@ -23,11 +23,10 @@ test('uses semantic specialist selection for complex requests and adds audit plu
   assert.equal(called, true)
   assert.equal(plan.complexity, 'complex')
   assert.deepEqual(plan.tasks.map(task => task.agentId), [
-    'research', 'programming', 'media', 'audit', 'synthesis'
+    'research', 'programming', 'media', 'audit', 'synthesis', 'audit', 'synthesis'
   ])
-  assert.deepEqual(plan.tasks.at(-1)?.dependsOn, [
-    'research', 'programming', 'media', 'audit'
-  ])
+  assert.deepEqual(plan.tasks.at(-2)?.dependsOn, ['synthesis'])
+  assert.deepEqual(plan.tasks.at(-1)?.dependsOn, ['final-review'])
 })
 
 test('uses semantic planning for intermediate multi-domain requests without overbuilding', async () => {
