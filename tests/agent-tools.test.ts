@@ -404,3 +404,45 @@ test('registry aborta a operação quando o timeout é atingido', async () => {
   )
   assert.equal(aborted, true)
 })
+
+
+test('agent cancellation aborts an active tool execution', async () => {
+  const controller = new AbortController()
+  let toolStarted = false
+  let toolAborted = false
+  const registry = new ToolRegistry()
+
+  registry.register({
+    name: 'test.long-running',
+    description: 'Verifica cancelamento externo durante uma ferramenta.',
+    agents: ['reasoning'],
+    timeoutMs: 5000,
+    validate: (value): value is Record<string, unknown> =>
+      typeof value === 'object' && value !== null &&
+      !Array.isArray(value) && Object.keys(value).length === 0,
+    execute: (_input, signal) => new Promise((_, reject) => {
+      toolStarted = true
+      signal?.addEventListener('abort', () => {
+        toolAborted = true
+        reject(signal.reason)
+      }, { once: true })
+    })
+  })
+
+  const mock = mockProvider([toolCall('test.long-running', {})])
+  const execution = executeAgent({
+    provider: mock.provider,
+    message: 'Execute a ferramenta.',
+    tools: registry,
+    signal: controller.signal
+  }, 'reasoning', 'Raciocínio', 'Você é um agente.')
+
+  for (let attempt = 0; attempt < 20 && !toolStarted; attempt++) {
+    await new Promise(resolve => setTimeout(resolve, 0))
+  }
+  assert.equal(toolStarted, true)
+  controller.abort(new Error('Execução cancelada pelo usuário.'))
+
+  await assert.rejects(execution, /Execução cancelada/)
+  assert.equal(toolAborted, true)
+})
