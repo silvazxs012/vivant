@@ -17,6 +17,21 @@ test('benchmark scorer ignores Portuguese accents but catches missing concepts',
   assert.equal(result.score, 100)
 })
 
+
+
+test('empty model output is recorded as a zero-score benchmark failure', () => {
+  const result = scoreBenchmarkAnswer({
+    id: 'empty-output',
+    category: 'reasoning',
+    prompt: 'Responda.',
+    requiredConcepts: ['resposta', 'evidência']
+  }, '', 12)
+
+  assert.equal(result.score, 0)
+  assert.equal(result.passed, false)
+  assert.deepEqual(result.missingConcepts, ['resposta', 'evidência'])
+})
+
 test('benchmark scorer detects forbidden claims and excessive output', () => {
   const result = scoreBenchmarkAnswer({
     id: 'sample',
