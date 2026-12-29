@@ -228,7 +228,7 @@ export class MemoryRetriever {
     if (options.workspaceId) scopes.push({ scope: 'workspace', scopeId: options.workspaceId })
 
     for (const scope of scopes) {
-      const memories = this.store.search(normalizedQuery, {
+      const memories = this.store.search(queryTokens.join(' '), {
         ...searchOptions,
         ...scope,
       })
