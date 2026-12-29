@@ -264,9 +264,14 @@ $('#stop-button').addEventListener('click',()=>{
   $('#stop-button').disabled=true;
   activeChatController.abort();
 });
+$('#chat-input').addEventListener('input',event=>{
+  const input=event.currentTarget;
+  input.style.height='38px';
+  input.style.height=Math.min(input.scrollHeight,132)+'px';
+});
 $('#chat-form').addEventListener('submit',async event=>{
   event.preventDefault();const input=$('#chat-input'),message=input.value.trim();if(!message||activeChatController)return;
-  input.value='';addMessage('user',message,'VOCÊ');
+  input.value='';input.style.height='38px';addMessage('user',message,'VOCÊ');
   activeChatController=new AbortController();$('#send-button').hidden=true;$('#stop-button').hidden=false;$('#stop-button').disabled=false;$('#chat-state').textContent='VIVANT trabalhando…';
   try{
     if(!currentWorkspaceId){
