@@ -66,3 +66,51 @@ test('benchmark timeout aborts the provider signal and rejects a stuck request',
   )
   assert.equal(aborted, true)
 })
+
+
+test('benchmark runner removes both cancellation listeners after each case', async () => {
+  const controller = new AbortController()
+  const signal = controller.signal
+  const originalAdd = signal.addEventListener.bind(signal)
+  const originalRemove = signal.removeEventListener.bind(signal)
+  let added = 0
+  let removed = 0
+
+  signal.addEventListener = ((type, listener, options) => {
+    if (type === 'abort' && listener) added++
+    return originalAdd(type, listener, options)
+  }) as typeof signal.addEventListener
+  signal.removeEventListener = ((type, listener, options) => {
+    if (type === 'abort' && listener) removed++
+    return originalRemove(type, listener, options)
+  }) as typeof signal.removeEventListener
+
+  await runBenchmarks('mock-model', async () => 'Resposta com conteúdo suficiente.')
+  assert.equal(added, 0)
+  assert.equal(removed, 0)
+
+  await runBenchmarks('mock-model', async () => 'Resposta com conteúdo suficiente.', { signal })
+  assert.equal(added, CORE_BENCHMARKS.length * 2)
+  assert.equal(removed, added)
+})
+
+test('benchmark runner catches cancellation during listener registration', async () => {
+  const controller = new AbortController()
+  const signal = controller.signal
+  const originalAdd = signal.addEventListener.bind(signal)
+  let generated = false
+
+  signal.addEventListener = ((type, listener, options) => {
+    if (type === 'abort' && !signal.aborted) controller.abort()
+    return originalAdd(type, listener, options)
+  }) as typeof signal.addEventListener
+
+  await assert.rejects(
+    () => runBenchmarks('mock-model', async () => {
+      generated = true
+      return 'should not run'
+    }, { signal, timeoutMs: 5000 }),
+    /cancelado/
+  )
+  assert.equal(generated, false)
+})
