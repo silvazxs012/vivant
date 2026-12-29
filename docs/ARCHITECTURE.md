@@ -5,10 +5,10 @@ A VIVANT utiliza uma API Hono com orquestração multiagente, provedores configu
 ## Componentes implementados
 
 1. **API:** rotas de saúde, chat, memória, GitHub, Skills, recursos multimodais, documentos e workspaces.
-2. **Orquestrador:** classifica pedidos, usa planejamento semântico limitado para solicitações complexas, valida o grafo completo antes de executar e agenda tarefas com concorrência limitada, estados explícitos, cancelamento e dependências parciais declaradas.
+2. **Orquestrador:** classifica pedidos, usa planejamento semântico limitado para solicitações intermediárias e complexas, valida o grafo completo antes de executar e agenda tarefas com concorrência limitada, estados explícitos, cancelamento e dependências parciais declaradas.
 3. **Agentes:** raciocínio, pesquisa, programação, comunicação, auditoria, mídia e síntese.
 4. **Provedores de texto:** ChatGPT SIWC é priorizado quando as credenciais locais estão desbloqueadas; Groq e OpenRouter entram como alternativas quando chave, modelo e confirmação explícita de uso gratuito estão configurados. Gemini também pode atuar como alternativa de texto somente com GEMINI_API_KEY, GEMINI_MODEL e GEMINI_FREE_TIER_CONFIRMED=true. A confirmação é manual e não verifica preço ou cobrança da conta.
-5. **Ferramentas:** registro com validação de argumentos, autorização por agente, timeout, limite de saída, propagação de cancelamento e trilha de auditoria.
+5. **Ferramentas:** registro com validação de argumentos, autorização por agente, timeout, limite de saída, propagação de cancelamento e trilha de auditoria. Ferramentas de projeto criam snapshots antes de sobrescrever arquivos e oferecem histórico/reversão com verificação de hash para evitar apagar edições posteriores.
 6. **Workspace:** persiste planos, tarefas, mensagens, decisões, chamadas de ferramentas e anexos.
 7. **Memória:** SQLite/FTS5, escopos global/agente/workspace, relações, recuperação, consolidação e revisão.
 8. **Skills:** Find Skill unificado para busca pública/privada, instalação documental, inspeção heurística e ativação automática conservadora.
@@ -30,7 +30,7 @@ O chat é a entrada única para tarefas e anexos. O planejador detecta arquivos 
 
 - O servidor escuta em 127.0.0.1 por padrão. Exposição fora do dispositivo exige VIVANT_API_KEY com pelo menos 32 caracteres.
 - Em acesso same-origin pelo loopback, a interface local não exige chave no navegador. Instâncias expostas fora do dispositivo exigem VIVANT_API_KEY; chamadas externas não recebem a exceção local.
-- Escrita no projeto é desativada por padrão e depende de VIVANT_ALLOW_PROJECT_WRITE=true.
+- Escrita no projeto é desativada por padrão e depende de VIVANT_ALLOW_PROJECT_WRITE=true. Cada gravação autorizada cria um snapshot recuperável; rollback só é aceito se o arquivo ainda corresponder exatamente à versão gravada pela VIVANT. Snapshots ficam em data/project-history ou no diretório definido por VIVANT_PROJECT_HISTORY_DIR.
 - A GitHub App usa permissões somente de leitura (Contents e Metadata); não cria branches, commits ou PRs.
 - Skills aceitam conteúdo documental, não executam scripts nem instalam dependências. Só são ativadas automaticamente quando a análise heurística não encontra sinais de risco; alertas mantêm a Skill desativada.
 - Credenciais, chave local de desbloqueio automático, banco e anexos permanecem em data/ ou .env, ignorados pelo Git.
