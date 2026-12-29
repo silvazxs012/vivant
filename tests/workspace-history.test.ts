@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { WorkspaceStore } from '../src/workspace/store.js'
+import { WorkspaceStore, buildWorkspaceConversationContext } from '../src/workspace/store.js'
 
 test('lists recent workspaces without exposing conversation messages', () => {
   const store = new WorkspaceStore(':memory:')
@@ -45,4 +45,18 @@ test('keeps multiple conversations isolated and restores each message history', 
   } finally {
     store.close()
   }
+})
+
+
+test('restores user and assistant turns but excludes internal agent messages', () => {
+  const context = buildWorkspaceConversationContext([
+    { sender: 'user', content: 'Crie uma oferta.' },
+    { sender: 'agent', agent_id: 'research', content: 'Nota interna da pesquisa.' },
+    { sender: 'assistant', agent_id: 'synthesis', content: 'Aqui está a oferta completa.' }
+  ])
+
+  assert.match(context, /USUÁRIO: Crie uma oferta\\./)
+  assert.match(context, /VIVANT: Aqui está a oferta completa\\./)
+  assert.doesNotMatch(context, /Nota interna da pesquisa/)
+  assert.doesNotMatch(context, /AGENTE research/)
 })
