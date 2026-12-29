@@ -102,11 +102,11 @@ test('does not expose prepared or other-project snapshots in history', async () 
 test('rejects traversal, protected paths and symbolic links', async () => {
   const f = await fixture()
   try {
-    await assert.rejects(f.manager.prepare('../outside', 'x'), /Caminho inválido/)
+    await assert.rejects(f.manager.prepare('../outside', 'x'), /Caminho protegido/)
     await assert.rejects(f.manager.prepare('data/secret.txt', 'x'), /Caminho protegido/)
     await writeFile(join(f.temporary, 'outside.txt'), 'private')
     await symlink(join(f.temporary, 'outside.txt'), join(f.project, 'linked.txt'))
-    await assert.rejects(f.manager.prepare('linked.txt', 'replace'), /link simbólico/)
+    await assert.rejects(f.manager.prepare('linked.txt', 'replace'), /Links simbólicos/)
   } finally {
     await rm(f.temporary, { recursive: true, force: true })
   }
