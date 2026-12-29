@@ -1075,6 +1075,26 @@ app.get('/api/workspaces', (c) => {
   }
 })
 
+app.patch('/api/workspaces/:id', async (c) => {
+  let body: Record<string, unknown>
+  try { body = await c.req.json() } catch {
+    return c.json({ error: 'JSON inválido.' }, 400)
+  }
+  if (!body || typeof body !== 'object' || Array.isArray(body) ||
+      Object.keys(body).length !== 1 || typeof body.pinned !== 'boolean') {
+    return c.json({ error: 'Informe somente pinned como booleano.' }, 400)
+  }
+  const updated = getWorkspaceStore().setPinned(c.req.param('id'), body.pinned)
+  if (!updated) return c.json({ error: 'Conversa não encontrada.' }, 404)
+  return c.json({ updated: true, pinned: body.pinned })
+})
+
+app.delete('/api/workspaces/:id', (c) => {
+  const deleted = getWorkspaceStore().deleteWorkspace(c.req.param('id'))
+  if (!deleted) return c.json({ error: 'Conversa não encontrada.' }, 404)
+  return c.json({ deleted: true })
+})
+
 app.get('/api/workspaces/:id', (c) => {
   const workspace = getWorkspaceStore().getWorkspace(c.req.param('id'))
   if (!workspace) return c.json({ error: 'Conversa não encontrada.' }, 404)
