@@ -15,7 +15,7 @@ concurrency:
 
 jobs:
   validate:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
@@ -44,6 +44,5 @@ jobs:
           name: vivant-lab-evidence
           path: |
             artifacts/lab/
-            /tmp/vivant-lab-server.log
           if-no-files-found: ignore
           retention-days: 7
