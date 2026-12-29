@@ -90,11 +90,6 @@ export class ProjectHistory {
     return { root, target }
   }
 
-  private snapshotPath(id: string): string {
-    if (!/^[0-9a-f-]{36}$/i.test(id)) throw new Error('Identificador de snapshot inválido.')
-    return join(this.historyRoot, `${id}.json`)
-  }
-
   private async readSnapshot(id: string): Promise<SnapshotRecord> {
     const root = await this.ensureHistoryRoot()
     const file = join(root, `${id}.json`)
