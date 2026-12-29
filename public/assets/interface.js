@@ -206,7 +206,7 @@ async function loadWorkspaceHistory(){
       const button=document.createElement('button');button.type='button';button.className='conversation-item';
       button.title=workspace.original_message||'Conversa sem título';
       const title=document.createElement('span');title.className='conversation-title';title.textContent=(workspace.original_message||'Nova conversa').replace(/\s+/g,' ').slice(0,72);
-      const status=document.createElement('span');status.className='conversation-status';status.textContent=workspace.status==='failed'?'Falhou':workspace.status==='completed'?'Concluída':'Em andamento';
+      const status=document.createElement('span');status.className='conversation-status';status.textContent=workspace.status==='failed'?'Falhou':workspace.status==='cancelled'?'Interrompida':workspace.status==='completed'?'Concluída':'Em andamento';
       button.append(title,status);button.addEventListener('click',()=>openWorkspaceHistory(workspace.id));
       const actions=document.createElement('div');actions.className='conversation-actions';
       const pin=document.createElement('button');pin.type='button';pin.className='conversation-action';pin.title=Number(workspace.pinned)?'Desafixar conversa':'Fixar conversa';pin.setAttribute('aria-label',pin.title);pin.textContent=Number(workspace.pinned)?'◆':'◇';
