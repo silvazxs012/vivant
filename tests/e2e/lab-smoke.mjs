@@ -65,18 +65,21 @@ try {
   const row = page.locator('.conversation-row').filter({ hasText: 'Lab test conversation' })
   await row.waitFor({ state: 'visible' })
   await row.getByRole('button', { name: 'Fixar conversa' }).click()
+  await row.getByRole('button', { name: 'Desafixar conversa' }).waitFor()
   const pinned = await page.request.get(baseURL + '/api/workspaces?limit=100', { headers: originHeaders })
   const pinnedRows = await pinned.json()
   if (!pinnedRows.workspaces.some(item => item.id === workspace.workspaceId && Number(item.pinned) === 1)) {
     throw new Error('Fixar conversa não persistiu.')
   }
   await row.getByRole('button', { name: 'Desafixar conversa' }).click()
+  await row.getByRole('button', { name: 'Fixar conversa' }).waitFor()
   const unpinned = await page.request.get(baseURL + '/api/workspaces?limit=100', { headers: originHeaders })
   const unpinnedRows = await unpinned.json()
   if (!unpinnedRows.workspaces.some(item => item.id === workspace.workspaceId && Number(item.pinned) === 0)) {
     throw new Error('Desafixar conversa não persistiu.')
   }
   await row.getByRole('button', { name: 'Fixar conversa' }).click()
+  await row.getByRole('button', { name: 'Desafixar conversa' }).waitFor()
   page.once('dialog', dialog => dialog.accept())
   await row.getByRole('button', { name: 'Apagar conversa' }).click()
   const deleted = await page.request.get(baseURL + '/api/workspaces/' + workspace.workspaceId, { headers: originHeaders })
