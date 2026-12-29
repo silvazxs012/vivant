@@ -31,7 +31,7 @@ test('persists and lists benchmark run results', () => {
   }
 })
 
-test('rejects inconsistent benchmark totals and invalid limits', () => {
+test('rejects inconsistent totals, malformed timestamps and invalid limits', () => {
   const store = new BenchmarkStore(':memory:')
   try {
     assert.throws(() => store.save({
@@ -49,6 +49,54 @@ test('rejects inconsistent benchmark totals and invalid limits', () => {
   }
 })
 
+test('rejects aggregate scores that do not match individual case scores', () => {
+  const store = new BenchmarkStore(':memory:')
+  try {
+    assert.throws(() => store.save({
+      model: 'model',
+      startedAt: '2026-12-28T00:00:00.000Z',
+      completedAt: '2026-12-28T00:00:01.000Z',
+      results: [
+        { caseId: 'a', category: 'reasoning', score: 80, passed: false, missingConcepts: [], forbiddenClaims: [], durationMs: 10 },
+        { caseId: 'b', category: 'writing', score: 80, passed: false, missingConcepts: [], forbiddenClaims: [], durationMs: 10 }
+      ],
+      score: 99,
+      passed: 0,
+      failed: 2
+    }), /totais/)
+  } finally {
+    store.close()
+  }
+})
+
+test('rejects duplicate case IDs and inconsistent pass flags', () => {
+  const store = new BenchmarkStore(':memory:')
+  try {
+    const duplicate = {
+      caseId: 'same', category: 'reasoning' as const, score: 80,
+      passed: false, missingConcepts: [], forbiddenClaims: [], durationMs: 10
+    }
+    assert.throws(() => store.save({
+      model: 'model',
+      startedAt: '2026-12-28T00:00:00.000Z',
+      completedAt: '2026-12-28T00:00:01.000Z',
+      results: [duplicate, { ...duplicate }],
+      score: 80, passed: 0, failed: 2
+    }), /inválido/)
+    assert.throws(() => store.save({
+      model: 'model',
+      startedAt: '2026-12-28T00:00:00.000Z',
+      completedAt: '2026-12-28T00:00:01.000Z',
+      results: [{
+        caseId: 'case-1', category: 'reasoning', score: 100,
+        passed: false, missingConcepts: [], forbiddenClaims: [], durationMs: 10
+      }],
+      score: 100, passed: 0, failed: 1
+    }), /inválido/)
+  } finally {
+    store.close()
+  }
+})
 
 test('compares paired benchmark runs and calculates 50 percent error reduction', () => {
   const store = new BenchmarkStore(':memory:')
