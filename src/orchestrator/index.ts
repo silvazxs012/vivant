@@ -629,11 +629,23 @@ export async function runOrchestration(
       task => task.agentId === 'synthesis'
     )
 
-    const resultTask = synthesis || finalTask
+    const synthesisSucceeded = Boolean(synthesis && outputs.has(synthesis.key))
+    const resultTask = synthesisSucceeded
+      ? synthesis
+      : [...plan.tasks].reverse().find(task =>
+          outputs.has(task.key) && task.agentId !== 'audit'
+        ) || finalTask
 
-    const finalText = resultTask
+    const finalTextBase = resultTask
       ? outputs.get(resultTask.key) || ''
       : ''
+    const finalText = finalTextBase && synthesis && !synthesisSucceeded
+      ? `${finalTextBase}\\n\\nAviso: a síntese final não pôde ser concluída. Esta é a melhor contribuição disponível e pode estar incompleta.`
+      : finalTextBase
+
+    if (!finalText.trim()) {
+      throw new Error('Nenhum agente conseguiu produzir uma resposta utilizável. Consulte os detalhes técnicos do erro.')
+    }
 
     const finalProvider = resultTask
       ? usedProviders.get(resultTask.key) || ''
@@ -656,7 +668,7 @@ export async function runOrchestration(
         synthesis
           ? 'Execução paralela concluída e resultados consolidados'
           : 'Resposta direta concluída sem etapas adicionais',
-        `${plan.reasoning} Limite de concorrência: ${MAX_PARALLEL_TASKS}.`
+        `${plan.reasoning} Limite de concorrência: ${MAX_PARALLEL_TASKS}. ${failedTasks.size ? `${failedTasks.size} tarefa(s) falharam; a síntese recebeu os avisos e continuou com os resultados disponíveis.` : 'Todas as tarefas foram concluídas.'}`
       )
 
       workspace!.completeWorkspace(workspaceId)
