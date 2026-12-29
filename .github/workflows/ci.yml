@@ -36,8 +36,6 @@ on:
       - master
   pull_request:
     branches:
-      - feature/vivant-omnis-generation
-      - feature/muse-puter-provider
       - audit/functional-validation
       - audit/security-and-consistency
       - feature/apple-inspired-interface
