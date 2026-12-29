@@ -202,11 +202,18 @@ async function loadWorkspaceHistory(){
     list.replaceChildren();
     if(!workspaces.length){const empty=document.createElement('div');empty.className='conversation-loading';empty.textContent='Suas conversas aparecerão aqui.';list.append(empty);return;}
     workspaces.forEach(workspace=>{
-      const button=document.createElement('button');button.type='button';button.className='conversation-item'+(workspace.id===currentWorkspaceId?' active':'');
+      const row=document.createElement('div');row.className='conversation-row'+(workspace.id===currentWorkspaceId?' active':'');
+      const button=document.createElement('button');button.type='button';button.className='conversation-item';
       button.title=workspace.original_message||'Conversa sem título';
       const title=document.createElement('span');title.className='conversation-title';title.textContent=(workspace.original_message||'Nova conversa').replace(/\s+/g,' ').slice(0,72);
       const status=document.createElement('span');status.className='conversation-status';status.textContent=workspace.status==='failed'?'Falhou':workspace.status==='completed'?'Concluída':'Em andamento';
-      button.append(title,status);button.addEventListener('click',()=>openWorkspaceHistory(workspace.id));list.append(button);
+      button.append(title,status);button.addEventListener('click',()=>openWorkspaceHistory(workspace.id));
+      const actions=document.createElement('div');actions.className='conversation-actions';
+      const pin=document.createElement('button');pin.type='button';pin.className='conversation-action';pin.title=Number(workspace.pinned)?'Desafixar conversa':'Fixar conversa';pin.setAttribute('aria-label',pin.title);pin.textContent=Number(workspace.pinned)?'◆':'◇';
+      pin.addEventListener('click',async()=>{pin.disabled=true;try{await api('/api/workspaces/'+encodeURIComponent(workspace.id),{method:'PATCH',body:JSON.stringify({pinned:!Number(workspace.pinned)})});await loadWorkspaceHistory();}catch(error){notify(error.message);}finally{pin.disabled=false;}});
+      const remove=document.createElement('button');remove.type='button';remove.className='conversation-action danger';remove.title='Apagar conversa';remove.setAttribute('aria-label','Apagar conversa');remove.textContent='×';
+      remove.addEventListener('click',async()=>{if(!confirm('Apagar esta conversa permanentemente?'))return;remove.disabled=true;try{await api('/api/workspaces/'+encodeURIComponent(workspace.id),{method:'DELETE'});if(currentWorkspaceId===workspace.id)resetChat();notify('Conversa apagada.');await loadWorkspaceHistory();}catch(error){notify(error.message);remove.disabled=false;}});
+      actions.append(pin,remove);row.append(button,actions);list.append(row);
     });
   }catch(error){
     list.replaceChildren();const empty=document.createElement('div');empty.className='conversation-loading';empty.textContent='Histórico indisponível: '+error.message;list.append(empty);
