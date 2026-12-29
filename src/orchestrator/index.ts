@@ -8,6 +8,7 @@ import { ToolRegistry, createWorkspaceToolRegistry } from '../tools/registry.js'
 import { TeamMessageBus, registerTeamTools } from '../tools/team.js'
 import { registerProjectTools } from '../tools/project.js'
 import { registerMediaTools } from '../tools/media.js'
+import { registerResearchTools } from '../tools/research.js'
 import { getTaskOutcomeStore } from '../improvement/outcomes.js'
 import { buildWorkspaceConversationContext, type WorkspaceStore } from '../workspace/store.js'
 import type { PlannedTask } from './planner.js'
@@ -310,6 +311,7 @@ export async function runOrchestration(
     return parseSemanticSkillRanking(ranking.text, candidates.length)
   })
   registerOrthogonalTools(toolRegistry)
+  registerResearchTools(toolRegistry)
 
   // Evaluate contextual Skills in parallel with independent agents. Only the
   // specialist that can use the result waits for discovery/installation.
