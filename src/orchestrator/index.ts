@@ -700,7 +700,8 @@ export async function runOrchestration(
     }
   } catch (error) {
     if (workspaceId) {
-      workspace!.failWorkspace(workspaceId)
+      if (signal?.aborted) workspace!.cancelWorkspace(workspaceId)
+      else workspace!.failWorkspace(workspaceId)
     }
     throw error
   }
