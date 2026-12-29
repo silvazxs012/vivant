@@ -65,8 +65,11 @@ test('audio editing forwards cancellation to the FFmpeg process runner', async (
   }
   const controller = new AbortController()
   let receivedSignal: AbortSignal | undefined
+  let markStarted!: () => void
+  const started = new Promise<void>(resolve => { markStarted = resolve })
   const pending = editAudio(file, { operation: 'convert' }, async (_args, _timeout, signal) => {
     receivedSignal = signal
+    markStarted()
     return await new Promise<void>((_resolve, reject) => {
       signal?.addEventListener('abort', () => reject(
         signal.reason instanceof Error ? signal.reason : new Error('cancelled')
@@ -74,7 +77,7 @@ test('audio editing forwards cancellation to the FFmpeg process runner', async (
     })
   }, controller.signal)
 
-  await new Promise(resolve => setTimeout(resolve, 0))
+  await started
   assert.ok(receivedSignal)
   controller.abort(new Error('edição de áudio cancelada'))
   await assert.rejects(pending, /edição de áudio cancelada/)
