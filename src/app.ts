@@ -830,7 +830,7 @@ app.post('/api/media/video/generate', async (c) => {
     return c.json({ error: 'JSON inválido.' }, 400)
   }
   try {
-    const video = await generateVideo(body.prompt as string)
+    const video = await generateVideo(body.prompt as string, fetch, c.req.raw.signal)
     return c.json({ video })
   } catch (error) {
     const message = error instanceof Error ? error.message : 'Não foi possível gerar o vídeo.'
