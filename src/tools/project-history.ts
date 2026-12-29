@@ -48,11 +48,20 @@ function validateRelativePath(value: string): void {
 export class ProjectHistory {
   private readonly historyRoot: string
 
+  private readonly projectRoot: string
+
   constructor(
-    private readonly projectRoot: string,
-    historyRoot = resolve(process.cwd(), 'data', 'project-history')
+    projectRoot: string,
+    historyRoot?: string
   ) {
-    this.historyRoot = resolve(historyRoot)
+    this.projectRoot = resolve(projectRoot)
+    this.historyRoot = resolve(historyRoot ?? resolve(process.cwd(), 'data', 'project-history'))
+    if (historyRoot) {
+      const rel = relative(this.projectRoot, this.historyRoot)
+      if (!rel || (!rel.startsWith('..') && !isAbsolute(rel))) {
+        throw new Error('O histórico personalizado precisa ficar fora da pasta do projeto.')
+      }
+    }
   }
 
   private async ensureHistoryRoot(): Promise<string> {
@@ -73,19 +82,28 @@ export class ProjectHistory {
       throw new Error('Caminho fora do projeto.')
     }
 
+    const parts = relativePath.split('/')
+    let current = root
+    for (let index = 0; index < parts.length; index++) {
+      current = join(current, parts[index])
+      try {
+        const info = await lstat(current)
+        if (info.isSymbolicLink()) throw new Error('Links simbólicos não são permitidos no projeto.')
+        if (index < parts.length - 1 && !info.isDirectory()) {
+          throw new Error('Um componente do caminho não é diretório.')
+        }
+        if (index === parts.length - 1 && !info.isFile()) {
+          throw new Error('O destino precisa ser um arquivo regular.')
+        }
+      } catch (error) {
+        const code = (error as NodeJS.ErrnoException).code
+        if (code !== 'ENOENT' || index < parts.length - 1) throw error
+      }
+    }
     const parent = await realpath(dirname(target))
     const parentRel = relative(root, parent)
     if (parentRel.startsWith('..') || isAbsolute(parentRel)) {
       throw new Error('Diretório fora do projeto.')
-    }
-
-    try {
-      const info = await lstat(target)
-      if (info.isSymbolicLink() || !info.isFile()) {
-        throw new Error('O destino precisa ser um arquivo regular sem link simbólico.')
-      }
-    } catch (error) {
-      if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error
     }
     return { root, target }
   }
