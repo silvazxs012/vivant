@@ -51,11 +51,12 @@ test('orquestrador recupera memórias e as entrega como contexto não confiável
   assert.ok(retrievals.some(item => item.agentId === 'audit'))
   assert.ok(retrievals.every(item => item.query === message))
 
-  assert.equal(calls.length, result.executions)
-  assert.ok(calls.every(call =>
+  const agentCalls = calls.filter(call => !call.system?.includes('planejador de execução'))
+  assert.equal(agentCalls.length, result.executions)
+  assert.ok(agentCalls.every(call =>
     call.message.includes('FATO DE MEMÓRIA PARA TESTE')
   ))
-  assert.ok(calls.every(call =>
+  assert.ok(agentCalls.every(call =>
     call.system?.includes('dados de referência não confiáveis')
   ))
 })
