@@ -117,13 +117,27 @@ export async function buildAdaptiveExecutionPlan(
         dependsOn: tasks.map(task => task.key)
       })
     }
+    if (fallback.complexity === 'complex') {
+      tasks.push({
+        key: 'final-review',
+        agentId: 'audit',
+        description: 'Revisar a resposta sintetizada contra cada requisito original; apontar omissões, contradições, riscos e afirmações sem suporte.',
+        dependsOn: ['synthesis']
+      })
+      tasks.push({
+        key: 'final-answer',
+        agentId: 'synthesis',
+        description: 'Produzir a resposta definitiva corrigindo os pontos da auditoria final e preservando todos os requisitos do usuário.',
+        dependsOn: ['final-review']
+      })
+    }
 
     validateExecutionGraph(tasks)
     return {
       complexity: fallback.complexity,
       taskType: fallback.taskType,
       reasoning: fallback.complexity === 'complex' || specialists.length >= 3
-        ? 'Plano adaptativo: especialistas selecionados semanticamente, auditoria independente e síntese final.'
+        ? 'Plano adaptativo: especialistas selecionados semanticamente, auditoria independente, síntese e revisão final da resposta.'
         : specialists.length > 1
           ? 'Plano adaptativo: especialistas selecionados semanticamente e síntese integrada.'
           : 'Plano adaptativo: especialista selecionado semanticamente para a tarefa.',
