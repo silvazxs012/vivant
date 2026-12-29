@@ -124,3 +124,22 @@ test('plano intermediário com três especialistas inclui auditoria independente
   assert.ok(synthesis)
   assert.ok(synthesis.dependsOn.includes('audit'))
 })
+
+
+test('logo, illustration, cover and infographic requests route to the media agent', () => {
+  const prompts = [
+    'Crie uma logo minimalista para uma cafeteria.',
+    'Desenhe uma ilustração de uma floresta futurista.',
+    'Faça uma capa para meu ebook.',
+    'Gere um infográfico sobre energia solar.',
+    'Crie um banner promocional para uma loja.'
+  ]
+
+  for (const prompt of prompts) {
+    const plan = buildExecutionPlan(prompt)
+    assert.ok(
+      plan.tasks.some(task => task.agentId === 'media'),
+      `O pedido deveria usar o agente de mídia: ${prompt}`
+    )
+  }
+})
