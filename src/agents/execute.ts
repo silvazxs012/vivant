@@ -323,7 +323,8 @@ export async function executeAgent(
           : `Você ainda pode executar ferramentas, respeitando o limite total de ${MAX_TOOL_CALLS}.`
       ].join('\n'),
       temperature: 0.3,
-      maxTokens: responseTokenLimit
+      maxTokens: responseTokenLimit,
+      signal: context.signal
     })
 
     request = context.tools
