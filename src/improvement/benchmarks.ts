@@ -133,8 +133,11 @@ export async function runBenchmarks(
       if (options.signal?.aborted) externalAbort()
     })
     try {
+      const generation = controller.signal.aborted
+        ? Promise.reject<string>(new Error('Benchmark cancelado.'))
+        : generate(testCase.prompt, controller.signal)
       const answer = await Promise.race([
-        generate(testCase.prompt, controller.signal),
+        generation,
         timeout,
         cancelled
       ])
