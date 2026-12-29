@@ -17,8 +17,7 @@ export class GeminiProvider implements AIProvider {
   async generate(options: GenerateOptions): Promise<GenerateResult> {
     const url =
       `https://generativelanguage.googleapis.com/v1beta/models/` +
-      `${encodeURIComponent(this.model)}:generateContent` +
-
+      `${encodeURIComponent(this.model)}:generateContent`
 
     const response = await this.request(url, {
       method: 'POST',
