@@ -96,7 +96,8 @@ export class ProjectHistory {
   }
 
   private async readSnapshot(id: string): Promise<SnapshotRecord> {
-    const file = this.snapshotPath(id)
+    const root = await this.ensureHistoryRoot()
+    const file = join(root, `${id}.json`)
     const info = await lstat(file)
     if (!info.isFile() || info.isSymbolicLink() || info.size > MAX_BACKUP_BYTES * 2) {
       throw new Error('Snapshot inválido ou inacessível.')
@@ -158,7 +159,33 @@ export class ProjectHistory {
   }
 
   async discard(id: string): Promise<void> {
-    await rm(this.snapshotPath(id), { force: true })
+    const root = await this.ensureHistoryRoot()
+    await rm(join(root, `${id}.json`), { force: true })
+  }
+
+  async abortPrepared(id: string): Promise<void> {
+    const record = await this.readSnapshot(id)
+    if (record.status !== 'prepared') throw new Error('Snapshot não está aguardando confirmação.')
+    const { root, target } = await this.resolveTarget(record.path)
+    if (root !== record.root) throw new Error('O snapshot pertence a outro projeto.')
+    const current = await readFile(target)
+    if (hash(current) !== record.nextHash) {
+      throw new Error('Conflito: o arquivo mudou antes da confirmação. Backup preservado.')
+    }
+    if (record.existed && record.previousContent !== null) {
+      const previous = Buffer.from(record.previousContent, 'base64')
+      if (hash(previous) !== record.previousHash) throw new Error('Backup corrompido; restauração bloqueada.')
+      const temporary = `${target}.vivant-abort-${randomUUID()}.tmp`
+      try {
+        await writeFile(temporary, previous, { flag: 'wx', mode: 0o600 })
+        await rename(temporary, target)
+      } finally {
+        await rm(temporary, { force: true })
+      }
+    } else {
+      await unlink(target)
+    }
+    await this.discard(id)
   }
 
   async list(relativePath?: string): Promise<ProjectSnapshotSummary[]> {
