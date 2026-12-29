@@ -243,11 +243,14 @@ export async function executeAgent(
   const history: string[] = []
   const executedCalls = new Set<string>()
 
+  if (context.signal?.aborted) throw new Error('Execução cancelada pelo usuário.')
+
   let result = await generateResponse(context, {
     message: `${context.message}${findings}${memory}`,
     system: baseSystem,
     temperature: 0.3,
-    maxTokens: responseTokenLimit
+    maxTokens: responseTokenLimit,
+    signal: context.signal
   })
 
   let request = context.tools
@@ -258,6 +261,7 @@ export async function executeAgent(
   let forceFinal = false
 
   while (request && context.tools && toolCalls < MAX_TOOL_CALLS) {
+    if (context.signal?.aborted) throw new Error('Execução cancelada pelo usuário.')
     const signature = safeJson([
       request.name,
       request.input
