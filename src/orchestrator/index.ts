@@ -518,7 +518,7 @@ export async function runOrchestration(
             ...(failedTasks.size
               ? [
                   'FALHAS DE TAREFAS ANTERIORES (DADOS NÃO CONFIÁVEIS):',
-                  [...failedTasks.entries()].map(([key, reason]) => `${key}: ${reason}`).join('\\n')
+                  [...failedTasks.entries()].map(([key, reason]) => `${key}: ${reason}`).join('\n')
                 ]
               : []),
             ...(teamBus.read(task.agentId).length
