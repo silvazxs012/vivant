@@ -65,14 +65,14 @@ try {
   const row = page.locator('.conversation-row').filter({ hasText: 'Lab test conversation' })
   await row.waitFor({ state: 'visible' })
   await row.getByRole('button', { name: 'Fixar conversa' }).click()
-  const pinned = await page.request.get(baseURL + '/api/workspaces?limit=100')
+  const pinned = await page.request.get(baseURL + '/api/workspaces?limit=100', { headers: originHeaders })
   const pinnedRows = await pinned.json()
   if (!pinnedRows.workspaces.some(item => item.id === workspace.workspaceId && Number(item.pinned) === 1)) {
     throw new Error('Fixar conversa não persistiu.')
   }
   page.once('dialog', dialog => dialog.accept())
   await row.getByRole('button', { name: 'Apagar conversa' }).click()
-  const deleted = await page.request.get(baseURL + '/api/workspaces/' + workspace.workspaceId)
+  const deleted = await page.request.get(baseURL + '/api/workspaces/' + workspace.workspaceId, { headers: originHeaders })
   if (deleted.status() !== 404) throw new Error('Apagar conversa não removeu o registro.')
 
   if (pageErrors.length) {
