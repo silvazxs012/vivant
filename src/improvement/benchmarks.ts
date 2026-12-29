@@ -108,9 +108,11 @@ export function scoreBenchmarkAnswer(
   answer: string,
   durationMs: number
 ): BenchmarkResult {
-  if (!answer.trim() || !Number.isFinite(durationMs) || durationMs < 0) {
+  if (typeof answer !== 'string' || !Number.isFinite(durationMs) || durationMs < 0) {
     throw new Error('Resposta ou duração inválida.')
   }
+  // Empty model output is a valid benchmark failure, not a reason to discard
+  // the entire run and lose the evidence.
   const normalized = normalize(answer)
   const missingConcepts = testCase.requiredConcepts.filter(
     concept => !normalized.includes(normalize(concept))
