@@ -55,8 +55,8 @@ test('restores user and assistant turns but excludes internal agent messages', (
     { sender: 'assistant', agent_id: 'synthesis', content: 'Aqui está a oferta completa.' }
   ])
 
-  assert.match(context, /USUÁRIO: Crie uma oferta\\./)
-  assert.match(context, /VIVANT: Aqui está a oferta completa\\./)
+  assert.match(context, /USUÁRIO: Crie uma oferta\./)
+  assert.match(context, /VIVANT: Aqui está a oferta completa\./)
   assert.doesNotMatch(context, /Nota interna da pesquisa/)
   assert.doesNotMatch(context, /AGENTE research/)
 })
