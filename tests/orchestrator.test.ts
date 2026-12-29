@@ -477,3 +477,40 @@ test('content creation prompts require real deliverables and forbid fabricated f
   assert.match(synthesis, /se nenhuma ferramenta tiver criado o arquivo/)
   assert.match(synthesis, /preços em reais/)
 })
+
+
+test('continues with available agent results when one specialist fails', async () => {
+  let synthesisSawFailure = false
+  const provider: AIProvider = {
+    name: 'partial-result-test',
+    model: 'partial-result-model',
+    async generate(options): Promise<GenerateResult> {
+      const system = options.system || ''
+      if (system.includes('agente de pesquisa')) {
+        throw new Error('Falha simulada de pesquisa')
+      }
+      if (system.includes('sintetizador central')) {
+        synthesisSawFailure = options.message.includes('Falha simulada de pesquisa')
+        return {
+          text: 'Produto final criado com as contribuições disponíveis e ressalva sobre a pesquisa.',
+          provider: this.name,
+          model: this.model
+        }
+      }
+      return {
+        text: 'Conteúdo utilizável produzido pelo especialista.',
+        provider: this.name,
+        model: this.model
+      }
+    }
+  }
+
+  const result = await runOrchestration(
+    provider,
+    'Crie um produto digital low ticket completo com pesquisa de mercado, conteúdo e estratégia de vendas.'
+  )
+
+  assert.equal(synthesisSawFailure, true)
+  assert.match(result.text, /Produto final criado/)
+  assert.ok(result.executions >= 2)
+})
