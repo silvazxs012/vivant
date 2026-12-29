@@ -725,7 +725,7 @@ app.post('/api/media/images/generate', async (c) => {
     return c.json({ error: 'JSON inválido.' }, 400)
   }
   try {
-    const result = await generateImage(body.prompt as string)
+    const result = await generateImage(body.prompt as string, c.req.raw.signal)
     return c.json({ image: result })
   } catch (error) {
     return c.json({
@@ -745,7 +745,7 @@ app.post('/api/media/images/edit', async (c) => {
     return c.json({ error: 'Envie uma imagem e descreva a edição.' }, 400)
   }
   try {
-    const result = await editImage(file, prompt)
+    const result = await editImage(file, prompt, fetch, c.req.raw.signal)
     return c.json({ image: result })
   } catch (error) {
     return c.json({
@@ -869,7 +869,7 @@ app.post('/api/media/analyze/image', async (c) => {
     return c.json({ error: 'Envie um arquivo e uma pergunta.' }, 400)
   }
   try {
-    const result = await analyzeMedia(file, 'image', prompt)
+    const result = await analyzeMedia(file, 'image', prompt, c.req.raw.signal)
     return c.json(result)
   } catch (error) {
     return c.json({
@@ -889,7 +889,7 @@ app.post('/api/media/analyze/video', async (c) => {
     return c.json({ error: 'Envie um vídeo e uma pergunta.' }, 400)
   }
   try {
-    const result = await analyzeMedia(file, 'video', prompt)
+    const result = await analyzeMedia(file, 'video', prompt, c.req.raw.signal)
     return c.json(result)
   } catch (error) {
     return c.json({
@@ -909,7 +909,7 @@ app.post('/api/media/analyze/audio', async (c) => {
     return c.json({ error: 'Envie um arquivo de áudio e uma instrução.' }, 400)
   }
   try {
-    const result = await analyzeMedia(file, 'audio', prompt)
+    const result = await analyzeMedia(file, 'audio', prompt, c.req.raw.signal)
     return c.json(result)
   } catch (error) {
     return c.json({
