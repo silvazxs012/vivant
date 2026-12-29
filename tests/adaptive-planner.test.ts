@@ -30,6 +30,23 @@ test('uses semantic specialist selection for complex requests and adds audit plu
   ])
 })
 
+test('uses semantic planning for intermediate multi-domain requests without overbuilding', async () => {
+  const plan = await buildAdaptiveExecutionPlan(
+    'Compare duas arquiteturas e recomende uma solução para um aplicativo com análise de dados.',
+    async () => JSON.stringify({
+      specialists: [
+        { agentId: 'reasoning', description: 'Comparar as arquiteturas e explicitar os critérios de decisão.' },
+        { agentId: 'programming', description: 'Avaliar viabilidade técnica e componentes de implementação.' }
+      ]
+    })
+  )
+
+  assert.equal(plan.complexity, 'intermediate')
+  assert.deepEqual(plan.tasks.map(task => task.agentId), [
+    'reasoning', 'programming', 'synthesis'
+  ])
+})
+
 test('does not invoke an adaptive model for simple or intermediate requests', async () => {
   let called = false
   const plan = await buildAdaptiveExecutionPlan('Explique fotossíntese.', async () => {
