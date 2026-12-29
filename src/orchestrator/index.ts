@@ -438,6 +438,7 @@ export async function runOrchestration(
 
   try {
     const pending = new Set(plan.tasks.map(task => task.key))
+    const failedTasks = new Map<string, string>()
 
     async function executeTask(task: PlannedTask): Promise<void> {
       const agent = getAgent(task.agentId)
@@ -447,7 +448,7 @@ export async function runOrchestration(
       }
 
       for (const dependency of task.dependsOn) {
-        if (!outputs.has(dependency)) {
+        if (!outputs.has(dependency) && !failedTasks.has(dependency)) {
           throw new Error(
             `Dependência ainda não concluída: ${dependency}`
           )
@@ -463,7 +464,11 @@ export async function runOrchestration(
       try {
         const dependencyResults = task.dependsOn.map(key => {
           const dependency = plan.tasks.find(item => item.key === key)
-          return `${dependency?.agentId || key}:\n${outputs.get(key) || ''}`
+          const output = outputs.get(key)
+          const failure = failedTasks.get(key)
+          return output
+            ? `${dependency?.agentId || key}:\\n${output}`
+            : `${dependency?.agentId || key}:\\nA tarefa falhou; continue usando as demais contribuições. Motivo: ${failure || 'resultado indisponível'}`
         })
 
         const avoidProviders = task.agentId === 'audit'
@@ -577,7 +582,9 @@ export async function runOrchestration(
       const ready = plan.tasks.filter(task =>
         pending.has(task.key) &&
         !running.has(task.key) &&
-        task.dependsOn.every(dependency => outputs.has(dependency))
+        task.dependsOn.every(dependency =>
+          outputs.has(dependency) || failedTasks.has(dependency)
+        )
       )
 
       // Preenche todas as vagas disponíveis sem esperar um lote inteiro.
@@ -603,8 +610,12 @@ export async function runOrchestration(
       running.delete(completed.key)
 
       if (!completed.ok) {
-        await Promise.all(running.values())
-        throw completed.error
+        const reason = completed.error instanceof Error
+          ? completed.error.message.slice(0, 500)
+          : 'Falha desconhecida na tarefa.'
+        failedTasks.set(completed.key, reason)
+        pending.delete(completed.key)
+        continue
       }
 
       pending.delete(completed.key)
