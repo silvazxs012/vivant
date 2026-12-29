@@ -432,3 +432,35 @@ test('roteamento adaptativo respeita feedback confiável antes das prioridades p
   const ordered = orderProvidersForAgent(providers, 'programming', ['openrouter'])
   assert.deepEqual(ordered.map(provider => provider.name), ['openrouter', 'groq', 'chatgpt'])
 })
+
+
+test('allocates larger output budgets to content creation and final synthesis', async () => {
+  const budgets = new Map<string, number>()
+  const provider: AIProvider = {
+    name: 'token-budget-test',
+    model: 'token-budget-model',
+    async generate(options): Promise<GenerateResult> {
+      const system = options.system || ''
+      const agent = system.includes('sintetizador central')
+        ? 'synthesis'
+        : system.includes('agente de comunicação')
+          ? 'communication'
+          : 'other'
+      budgets.set(agent, options.maxTokens || 0)
+      return {
+        text: agent === 'synthesis' ? 'Produto final completo.' : 'Contribuição concluída.',
+        provider: this.name,
+        model: this.model
+      }
+    }
+  }
+
+  const result = await runOrchestration(
+    provider,
+    'Crie um produto digital low ticket completo para vender em janeiro, com conteúdo, oferta e estratégia de vendas.'
+  )
+
+  assert.equal(result.text, 'Produto final completo.')
+  assert.equal(budgets.get('communication'), 5000)
+  assert.equal(budgets.get('synthesis'), 8192)
+})
