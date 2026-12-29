@@ -120,7 +120,7 @@ export async function deepResearch(
 
   const sources = [...unique.values()]
     .sort((a, b) => b.score - a.score)
-    .slice(0, 6)
+    .slice(0, 5)
 
   return {
     queries,
