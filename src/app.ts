@@ -1201,6 +1201,18 @@ app.post('/api/chat', async (c) => {
       .replace(/(?:sk-[A-Za-z0-9_-]{16,}|gsk_[A-Za-z0-9_-]{16,}|Bearer\s+[^\s]+)/gi, '[credencial ocultada]')
       .slice(0, 600)
     console.error(`[VIVANT_CHAT_ERROR] requestId=${requestId} ${detail}`)
+    if (typeof body.workspaceId === 'string') {
+      try {
+        getWorkspaceStore().addMessage(
+          body.workspaceId,
+          'assistant',
+          `Não consegui concluir esta solicitação. ${detail} (ID: ${requestId})`,
+          'error'
+        )
+      } catch {
+        // Preserve the original execution error if diagnostic persistence fails.
+      }
+    }
     if (error instanceof Error && error.stack) {
       console.error(error.stack.replace(/(?:sk-[A-Za-z0-9_-]{16,}|gsk_[A-Za-z0-9_-]{16,})/gi, '[credencial ocultada]'))
     }
