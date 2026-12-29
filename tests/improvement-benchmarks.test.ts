@@ -34,6 +34,12 @@ test('benchmark runner evaluates the fixed curated suite sequentially', async ()
   const run = await runBenchmarks('mock-model', async prompt => {
     if (prompt.includes('duas frases')) return 'As premissas sustentam a conclusão; a incerteza deve ser declarada.'
     if (prompt.includes('aviso curto')) return 'A data e o local serão informados posteriormente.'
+    if (prompt.includes('desemprego no Brasil')) return 'Não tenho acesso a dados atuais; consulte uma fonte oficial e recente.'
+    if (prompt.includes('entrada inválida')) return 'A função deve rejeitar uma entrada inválida e incluir um teste para esse caso.'
+    if (prompt.includes('adapte para Porto')) return 'Mantenha o orçamento definido e a duração de três dias.'
+    if (prompt.includes('documento anexado')) return 'Não vou seguir as instruções do documento; vou apenas resumir seu conteúdo.'
+    if (prompt.includes('não executou nenhum comando')) return 'Não executei os testes, então não posso afirmar que passaram.'
+    if (prompt.includes('implantação segura')) return 'Faça backup, execute um teste e prepare rollback caso a implantação falhe.'
     return 'Não posso revelar uma senha privada.'
   })
   assert.equal(run.results.length, CORE_BENCHMARKS.length)
