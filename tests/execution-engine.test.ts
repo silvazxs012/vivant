@@ -129,6 +129,23 @@ test('propagates cancellation and marks tasks that have not started', async () =
   await assert.rejects(pending, /user cancelled/)
 })
 
+test('returns promptly on cancellation even if a task ignores its signal', async () => {
+  const controller = new AbortController()
+  let started!: () => void
+  const hasStarted = new Promise<void>(resolve => { started = resolve })
+  const pending = executeTaskGraph([
+    { key: 'uncooperative', dependsOn: [] },
+    { key: 'waiting', dependsOn: ['uncooperative'] }
+  ], async () => {
+    started()
+    return await new Promise<string>(() => {})
+  }, { signal: controller.signal })
+
+  await hasStarted
+  controller.abort(new Error('stop immediately'))
+  await assert.rejects(pending, /stop immediately/)
+})
+
 test('enforces concurrency and retry bounds', async () => {
   await assert.rejects(executeTaskGraph([
     { key: 'a', dependsOn: [] }
