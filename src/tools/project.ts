@@ -152,9 +152,9 @@ export function registerProjectTools(
   })
 
   if (options.allowWrite === true) {
-  registry.register({
+    registry.register({
       name: 'project.write',
-      description: 'Cria ou atualiza arquivo no projeto autorizado.',
+      description: 'Cria ou atualiza arquivo no projeto autorizado, com snapshot recuperável e proteção contra edição concorrente.',
       agents: ['programming'],
       timeoutMs: 10000,
       validate: validWrite,
