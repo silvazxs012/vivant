@@ -117,7 +117,7 @@ jobs:
                 via: item.via
               }));
             }
-            fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY,
+            # CI also validates the contextual chat workspace branch.\n            fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY,
               "## Dependency audit\\n\\n" +
               "```json\\n" + JSON.stringify({summary, vulnerabilities: report.vulnerabilities ?? {}}, null, 2) + "\\n```\\n");
           '
