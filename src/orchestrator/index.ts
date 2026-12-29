@@ -76,6 +76,7 @@ export interface OrchestrationResult {
   provider: string
   model: string
   taskType: string
+  intentType: string
   complexity: string
   agents: string[]
   executions: number
@@ -693,7 +694,8 @@ export async function runOrchestration(
       text: finalText,
       provider: finalProvider,
       model: synthesisModel,
-      taskType: plan.taskType,
+      taskType: resultTask?.agentId || plan.taskType,
+      intentType: plan.taskType,
       complexity: plan.complexity,
       agents: [...new Set(plan.tasks.map(task => task.agentId))],
       executions: outputs.size,
