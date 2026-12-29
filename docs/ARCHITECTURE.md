@@ -8,7 +8,7 @@ A VIVANT utiliza uma API Hono com orquestração multiagente, provedores configu
 2. **Orquestrador:** classifica pedidos, cria planos com dependências e executa até três tarefas simultaneamente.
 3. **Agentes:** raciocínio, pesquisa, programação, comunicação, auditoria, mídia e síntese.
 4. **Provedores de texto:** Groq e OpenRouter, quando chave, modelo e confirmação explícita de uso gratuito estão configurados; ChatGPT SIWC quando as credenciais locais estão desbloqueadas. Gemini é usado para análise multimodal, não como provedor de texto registrado no chat.
-5. **Ferramentas:** registro com validação de argumentos, autorização por agente, timeout, limite de saída e trilha de auditoria.
+5. **Ferramentas:** registro com validação de argumentos, autorização por agente, timeout, limite de saída, propagação de cancelamento e trilha de auditoria.
 6. **Workspace:** persiste planos, tarefas, mensagens, decisões, chamadas de ferramentas e anexos.
 7. **Memória:** SQLite/FTS5, escopos global/agente/workspace, relações, recuperação, consolidação e revisão.
 8. **Skills:** Find Skill unificado para busca pública/privada, instalação documental, inspeção heurística e ativação automática conservadora.
@@ -41,6 +41,6 @@ O chat é a entrada única para tarefas e anexos. O planejador detecta arquivos 
 - Análise de PDF é feita pela integração Gemini; leitura direta local está limitada a TXT e Markdown.
 - A análise heurística de Skills não certifica segurança; qualquer alerta impede ativação automática. Os documentos e referências também são reavaliados imediatamente antes de cada uso; conteúdo alterado que gere alertas desativa a Skill.
 - O roteamento de provedores aprende com avaliações explícitas: exige pelo menos cinco avaliações por tipo de tarefa/provedor e média mínima 3/5. Não treina pesos de modelos nem altera código, prompts ou permissões de produção.
-- Testes automatizados não substituem chamadas reais aos provedores, que dependem de credenciais, cotas, rede e disponibilidade.
+- O cancelamento do chat é propagado aos provedores e às ferramentas compatíveis; uma operação externa que ignore AbortSignal pode continuar até seu próprio limite.\n- Testes automatizados não substituem chamadas reais aos provedores, que dependem de credenciais, cotas, rede e disponibilidade.
 
 Consulte .env.example e os documentos em docs/ para configuração detalhada.
