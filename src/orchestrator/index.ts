@@ -105,7 +105,7 @@ export function orderProvidersForAgent(
   // auxiliares. A escolha explícita do usuário continua tendo precedência.
   const staticPriorities = PROVIDER_PRIORITIES[agentId] || []
   const learnedFallbacks = learnedProviderOrder.filter(name =>
-    ALLOWED_PROVIDERS.has(name) && name !== 'chatgpt'
+    ALLOWED_PROVIDERS.has(name) && name !== 'chatgpt' && name !== 'muse-puter'
   )
   const priorities = [...new Set([
     ...(staticPriorities.includes('chatgpt') ? ['chatgpt'] : []),
