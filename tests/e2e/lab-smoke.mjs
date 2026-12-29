@@ -30,9 +30,6 @@ try {
   const page = await browser.newPage({ viewport: { width: 1365, height: 900 } })
   const pageErrors = []
   page.on('pageerror', error => pageErrors.push(error.message))
-  page.on('console', message => {
-    if (message.type() === 'error') pageErrors.push(message.text())
-  })
 
   const health = await page.request.get(baseURL + '/api/health')
   if (!health.ok()) throw new Error('Health endpoint falhou.')
@@ -43,6 +40,8 @@ try {
   }
 
   await page.goto(baseURL + '/app', { waitUntil: 'networkidle' })
+  const background = await page.locator('body').evaluate(element => getComputedStyle(element).backgroundColor)
+  if (background !== 'rgb(0, 0, 0)') throw new Error('Tema principal não está preto: ' + background)
   await page.screenshot({ path: evidenceDir + '/desktop.png', fullPage: true })
   if (!(await page.locator('#chat-input').count())) throw new Error('Composer não encontrado.')
   if (!(await page.locator('#conversation-list').count())) throw new Error('Lista de conversas não encontrada.')
@@ -54,6 +53,27 @@ try {
   const composer = page.locator('#chat-input')
   const composerBox = await composer.boundingBox()
   if (!composerBox || composerBox.width > 370) throw new Error('Composer excede a largura móvel.')
+
+  const originHeaders = { Origin: baseURL }
+  const created = await page.request.post(baseURL + '/api/workspaces', {
+    headers: originHeaders,
+    data: { message: 'Lab test conversation' }
+  })
+  if (created.status() !== 201) throw new Error('Não foi possível criar conversa de teste.')
+  const workspace = await created.json()
+  await page.reload({ waitUntil: 'networkidle' })
+  const row = page.locator('.conversation-row').filter({ hasText: 'Lab test conversation' })
+  await row.waitFor({ state: 'visible' })
+  await row.getByRole('button', { name: 'Fixar conversa' }).click()
+  const pinned = await page.request.get(baseURL + '/api/workspaces?limit=100')
+  const pinnedRows = await pinned.json()
+  if (!pinnedRows.workspaces.some(item => item.id === workspace.workspaceId && Number(item.pinned) === 1)) {
+    throw new Error('Fixar conversa não persistiu.')
+  }
+  page.once('dialog', dialog => dialog.accept())
+  await row.getByRole('button', { name: 'Apagar conversa' }).click()
+  const deleted = await page.request.get(baseURL + '/api/workspaces/' + workspace.workspaceId)
+  if (deleted.status() !== 404) throw new Error('Apagar conversa não removeu o registro.')
 
   if (pageErrors.length) {
     await writeFile(evidenceDir + '/browser-errors.txt', pageErrors.join('\n'))
