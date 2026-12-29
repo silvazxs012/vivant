@@ -71,8 +71,8 @@ export function registerMediaTools(
     agents: MEDIA_AGENTS,
     timeoutMs: 120000,
     validate: (input): input is Record<string, unknown> => validateVoiceRequest(input),
-    execute: async input => {
-      const audio = await generateVoice(input)
+    execute: async (input, signal) => {
+      const audio = await generateVoice(input, undefined, signal)
       return save(audio.filename, audio.mimeType, audio.base64)
     }
   })
