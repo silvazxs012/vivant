@@ -105,7 +105,7 @@ test('auditoria e síntese aguardam as dependências', async () => {
   )
 })
 
-test('falha de agente marca workspace como falho', async () => {
+test('falha de especialista preserva resultados e permite concluir com síntese parcial', async () => {
   const store = new WorkspaceStore(':memory:')
 
   const provider: AIProvider = {
@@ -121,7 +121,9 @@ test('falha de agente marca workspace como falho', async () => {
       await new Promise(resolve => setTimeout(resolve, 10))
 
       return {
-        text: 'Resultado de teste',
+        text: agent === 'synthesis'
+          ? 'Síntese parcial preservada.'
+          : 'Resultado de teste',
         provider: 'mock',
         model: 'mock'
       }
@@ -129,30 +131,27 @@ test('falha de agente marca workspace como falho', async () => {
   }
 
   let createdWorkspaceId = ''
-
   const originalCreate = store.createWorkspace.bind(store)
   store.createWorkspace = (message: string) => {
     createdWorkspaceId = originalCreate(message)
     return createdWorkspaceId
   }
 
-  await assert.rejects(
-    runOrchestration(
-      provider,
-      complexRequest(),
-      undefined,
-      store
-    ),
-    /Falha simulada de programação/
+  const result = await runOrchestration(
+    provider,
+    complexRequest(),
+    undefined,
+    store
   )
 
   assert.ok(createdWorkspaceId)
-
+  assert.match(result.text, /Síntese parcial preservada/)
   const saved = store.getWorkspace(createdWorkspaceId)
   assert.ok(saved)
-  assert.equal(saved.workspace.status, 'failed')
-  assert.ok(saved.tasks.some(
-    (task: any) => task.status === 'failed'
+  assert.equal(saved.workspace.status, 'completed')
+  assert.ok(saved.tasks.some((task: any) => task.status === 'failed'))
+  assert.ok(saved.tasks.some((task: any) =>
+    task.status === 'completed' && task.agent_id === 'synthesis'
   ))
 
   store.close()
