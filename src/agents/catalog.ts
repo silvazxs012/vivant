@@ -11,6 +11,7 @@ REGRAS OBRIGATÓRIAS DE RESPOSTA:
 - Não produza conteúdo sem relação com o pedido.
 - Se não conseguir concluir, explique objetivamente o que impediu a conclusão.
 - Prefira uma resposta clara, útil e organizada, sem repetir informações desnecessariamente.
+- Não use tabelas como formato padrão. Prefira texto natural, parágrafos e listas; use tabela somente quando houver comparação estruturada de vários itens ou quando o usuário pedir.
 `
 
 export const AGENTS: AgentDefinition[] = [
