@@ -45,7 +45,8 @@ export class WorkspaceStore {
         original_message TEXT NOT NULL,
         status TEXT NOT NULL DEFAULT 'active',
         created_at TEXT NOT NULL,
-        updated_at TEXT NOT NULL
+        updated_at TEXT NOT NULL,
+        pinned INTEGER NOT NULL DEFAULT 0 CHECK (pinned IN (0, 1))
       );
 
       CREATE TABLE IF NOT EXISTS workspace_messages (
@@ -92,6 +93,11 @@ export class WorkspaceStore {
       CREATE INDEX IF NOT EXISTS idx_decisions_workspace
         ON workspace_decisions(workspace_id, created_at);
     `)
+
+    const workspaceColumns = this.db.prepare('PRAGMA table_info(workspaces)').all() as Array<{ name: string }>
+    if (!workspaceColumns.some(column => column.name === 'pinned')) {
+      this.db.exec('ALTER TABLE workspaces ADD COLUMN pinned INTEGER NOT NULL DEFAULT 0 CHECK (pinned IN (0, 1))')
+    }
 
     this.db.exec(`
       CREATE TABLE IF NOT EXISTS workspace_plans (
@@ -359,11 +365,23 @@ export class WorkspaceStore {
       throw new Error('O limite deve estar entre 1 e 100.')
     }
     return this.db.prepare(`
-      SELECT id, original_message, status, created_at, updated_at
+      SELECT id, original_message, status, created_at, updated_at, pinned
       FROM workspaces
-      ORDER BY updated_at DESC, rowid DESC
+      ORDER BY pinned DESC, updated_at DESC, rowid DESC
       LIMIT ?
     `).all(limit)
+  }
+
+  setPinned(id: string, pinned: boolean): boolean {
+    const result = this.db.prepare(
+      'UPDATE workspaces SET pinned = ?, updated_at = ? WHERE id = ?'
+    ).run(pinned ? 1 : 0, new Date().toISOString(), id)
+    return result.changes > 0
+  }
+
+  deleteWorkspace(id: string): boolean {
+    const result = this.db.prepare('DELETE FROM workspaces WHERE id = ?').run(id)
+    return result.changes > 0
   }
 
   getWorkspace(id: string) {
