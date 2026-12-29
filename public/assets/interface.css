@@ -632,3 +632,7 @@ button:active{transform:translateY(1px)}
   .sidebar.open{left:0!important;transform:translateX(0)}
   .mobile-scrim.show{display:block;opacity:1;pointer-events:auto}
 }
+
+@media(max-width:760px){
+  #view-chat .composer textarea{font-size:16px}
+}
