@@ -1,7 +1,7 @@
 const $=selector=>document.querySelector(selector);
 const $$=selector=>[...document.querySelectorAll(selector)];
 const apiKey=()=>localStorage.getItem('vivant_api_key')||sessionStorage.getItem('vivant_api_key')||'';
-let toastTimer, searchTimer, memoryRequest=0, githubRepositories=[], currentWorkspaceId=null, activeChatController=null;
+let toastTimer, searchTimer, memoryRequest=0, githubRepositories=[], currentWorkspaceId=null, activeChatController=null, currentAttachments=[];
 
 function notify(message){
   const el=$('#toast');el.textContent=message;el.classList.add('show');
@@ -184,8 +184,39 @@ function addOutcomeFeedback(node,workspaceId){
   negative.addEventListener('click',()=>submit(1));
   controls.append(label,positive,negative);node.append(controls);
 }
+function renderChatAttachments(artifacts=currentAttachments){
+  currentAttachments=Array.isArray(artifacts)?artifacts.filter(item=>item&&typeof item.id==='string'):[];
+  const container=$('#chat-attachments');
+  if(!container)return;
+  container.replaceChildren();
+  currentAttachments.forEach(artifact=>{
+    const chip=document.createElement('div');chip.className='chat-attachment-chip';
+    const details=document.createElement('span');details.className='chat-attachment-details';
+    const name=document.createElement('strong');name.textContent=artifact.filename||'Arquivo anexado';
+    const size=document.createElement('small');
+    const bytes=Number(artifact.bytes)||0;
+    size.textContent=bytes>=1024*1024?(bytes/1024/1024).toFixed(1)+' MB':Math.max(1,Math.ceil(bytes/1024))+' KB';
+    details.append(name,size);
+    const remove=document.createElement('button');remove.type='button';remove.className='chat-attachment-remove';
+    remove.textContent='×';remove.setAttribute('aria-label','Remover '+(artifact.filename||'arquivo'));
+    remove.title='Remover arquivo da conversa';
+    remove.addEventListener('click',async()=>{
+      if(!currentWorkspaceId)return;
+      remove.disabled=true;
+      try{
+        await api('/api/workspaces/'+encodeURIComponent(currentWorkspaceId)+'/artifacts/'+encodeURIComponent(artifact.id),{method:'DELETE'});
+        renderChatAttachments(currentAttachments.filter(item=>item.id!==artifact.id));
+        notify('Arquivo removido da conversa.');
+      }catch(error){notify(error.message);remove.disabled=false;}
+    });
+    chip.append(details,remove);container.append(chip);
+  });
+  container.hidden=currentAttachments.length===0;
+}
 function resetChat(){
   currentWorkspaceId=null;
+  currentAttachments=[];
+  renderChatAttachments([]);
   $('#messages').replaceChildren();const empty=document.createElement('div');empty.className='empty-chat';
   const icon=document.createElement('div');icon.className='empty-symbol';icon.textContent='✳';
   const title=document.createElement('strong');title.textContent='Comece uma conversa';
@@ -230,6 +261,7 @@ async function openWorkspaceHistory(id){
         addMessage(isUser?'user':'assistant',message.content||'',isUser?'VOCÊ':'VIVANT',message.agent_id||'');
       });
     currentWorkspaceId=id;
+    renderChatAttachments(Array.isArray(data.artifacts)?data.artifacts:[]);
     $('#chat-state').textContent='Conversa · '+(data.workspace?.status||'salva');
     switchView('chat');await loadWorkspaceHistory();
   }catch(error){notify(error.message);}
@@ -248,13 +280,13 @@ $('#chat-attachment').addEventListener('change',async event=>{
     if(!currentWorkspaceId){
       const created=await api('/api/workspaces',{method:'POST',body:JSON.stringify({message:'Arquivos anexados pelo usuário'})});
       currentWorkspaceId=created.workspaceId;
+      loadWorkspaceHistory();
     }
     const form=new FormData();form.append('file',file);
     const result=await api('/api/workspaces/'+encodeURIComponent(currentWorkspaceId)+'/artifacts/upload',{method:'POST',body:form});
     const artifact=result.artifact;
-    const link='Arquivo anexado à conversa: '+artifact.filename+' ('+artifact.mimeType+'). Agora descreva o que deseja fazer com ele.';
-    addMessage('assistant',link,'VIVANT');
-    notify('Arquivo anexado à conversa. Agora descreva o que deseja fazer com ele.');
+    renderChatAttachments([...currentAttachments,artifact]);
+    notify('Arquivo anexado. Descreva no chat o que deseja fazer com ele.');
   }catch(error){notify(error.message);}
   finally{button.disabled=false;button.textContent='Anexar arquivo';event.currentTarget.value='';}
 });
