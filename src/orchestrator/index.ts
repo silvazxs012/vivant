@@ -83,16 +83,16 @@ export interface OrchestrationResult {
   plan: PlannedTask[]
 }
 
-const ALLOWED_PROVIDERS = new Set(['groq', 'openrouter', 'chatgpt'])
+const ALLOWED_PROVIDERS = new Set(['groq', 'openrouter', 'gemini', 'chatgpt'])
 
 const PROVIDER_PRIORITIES: Record<string, string[]> = {
-  programming: ['chatgpt', 'groq', 'openrouter'],
-  research: ['chatgpt', 'openrouter', 'groq'],
-  communication: ['chatgpt', 'groq', 'openrouter'],
-  reasoning: ['chatgpt', 'groq', 'openrouter'],
-  audit: ['openrouter', 'chatgpt', 'groq'],
-  synthesis: ['chatgpt', 'groq', 'openrouter'],
-  media: ['chatgpt', 'openrouter', 'groq']
+  programming: ['chatgpt', 'groq', 'gemini', 'openrouter'],
+  research: ['chatgpt', 'openrouter', 'gemini', 'groq'],
+  communication: ['chatgpt', 'groq', 'gemini', 'openrouter'],
+  reasoning: ['chatgpt', 'groq', 'gemini', 'openrouter'],
+  audit: ['openrouter', 'gemini', 'groq', 'chatgpt'],
+  synthesis: ['chatgpt', 'groq', 'gemini', 'openrouter'],
+  media: ['chatgpt', 'openrouter', 'gemini', 'groq']
 }
 
 export function orderProvidersForAgent(
