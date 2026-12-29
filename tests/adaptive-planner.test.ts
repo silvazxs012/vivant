@@ -26,7 +26,7 @@ test('uses semantic specialist selection for complex requests and adds audit plu
     'research', 'programming', 'media', 'audit', 'synthesis'
   ])
   assert.deepEqual(plan.tasks.at(-1)?.dependsOn, [
-    'specialist-1', 'specialist-2', 'specialist-3', 'audit'
+    'research', 'programming', 'media', 'audit'
   ])
 })
 
@@ -63,6 +63,13 @@ test('rejects unknown agents, duplicate agents and excessive specialists', async
     { specialists: [
       { key: 'research-one', agentId: 'research', description: 'Pesquisar fontes e dados confiáveis.', dependsOn: [] },
       { key: 'research-two', agentId: 'research', description: 'Pesquisar novamente o mesmo tema.', dependsOn: ['research-one'] }
+    ] },
+    { specialists: [
+      { key: 'first', agentId: 'research', description: 'Pesquisar fontes e dados confiáveis.', dependsOn: ['second'] },
+      { key: 'second', agentId: 'programming', description: 'Avaliar implementação técnica e arquitetura.', dependsOn: ['first'] }
+    ] },
+    { specialists: [
+      { key: 'first', agentId: 'research', description: 'Pesquisar fontes e dados confiáveis.', dependsOn: ['missing'] }
     ] },
     { specialists: Array.from({ length: 6 }, (_, index) => ({
       key: `specialist-${index}`,
