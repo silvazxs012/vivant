@@ -144,3 +144,47 @@ test('video and voice artifacts can be combined into one MP4', async () => {
   assert.equal(result.filename, 'vivant-video-com-narracao.mp4')
   assert.equal(result.mimeType, 'video/mp4')
 })
+
+
+test('cancels the remote Replicate prediction when video generation is interrupted', async () => {
+  const previousToken = process.env.REPLICATE_API_TOKEN
+  const previousModel = process.env.REPLICATE_VIDEO_MODEL
+  process.env.REPLICATE_API_TOKEN = 'test-cancel-token'
+  process.env.REPLICATE_VIDEO_MODEL = 'provider/video-model'
+  const controller = new AbortController()
+  const calls: Array<{ url: string; method?: string; prefer?: string }> = []
+  try {
+    const pending = generateVideo('A cinematic landscape', async (input, init) => {
+      const url = String(input)
+      const headers = init?.headers as Record<string, string> | undefined
+      calls.push({ url, method: init?.method, prefer: headers?.Prefer })
+      if (init?.method === 'POST' && url.endsWith('/predictions')) {
+        return new Response(JSON.stringify({
+          id: 'prediction-123',
+          status: 'starting',
+          urls: {
+            get: 'https://api.replicate.com/v1/predictions/prediction-123',
+            cancel: 'https://api.replicate.com/v1/predictions/prediction-123/cancel'
+          }
+        }), { status: 201 })
+      }
+      if (init?.method === 'POST' && url.endsWith('/cancel')) {
+        return new Response('{}', { status: 200 })
+      }
+      throw new Error('Unexpected provider request: ' + url)
+    }, controller.signal)
+
+    await new Promise(resolve => setTimeout(resolve, 10))
+    controller.abort(new Error('vídeo interrompido pelo usuário'))
+    await assert.rejects(pending, /vídeo interrompido pelo usuário/)
+    assert.equal(calls[0]?.prefer, 'wait=0')
+    assert.ok(calls.some(call =>
+      call.method === 'POST' && call.url.endsWith('/cancel')
+    ))
+  } finally {
+    if (previousToken === undefined) delete process.env.REPLICATE_API_TOKEN
+    else process.env.REPLICATE_API_TOKEN = previousToken
+    if (previousModel === undefined) delete process.env.REPLICATE_VIDEO_MODEL
+    else process.env.REPLICATE_VIDEO_MODEL = previousModel
+  }
+})
