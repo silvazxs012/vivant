@@ -8,7 +8,7 @@ import { createProviderFromEnv, getProviderStatus } from '../src/providers/regis
 test('example environment file has real lines and no duplicate keys', () => {
   const content = readFileSync('.env.example', 'utf8')
   assert.equal(content.includes('\\n'), false, 'example must not contain escaped newline sequences')
-  const keys = content.split(/\\r?\\n/)
+  const keys = content.split(/\r?\n/)
     .map(line => line.match(/^([A-Z][A-Z0-9_]*)=/)?.[1])
     .filter((key): key is string => Boolean(key))
   assert.equal(new Set(keys).size, keys.length, 'environment variable names must be unique')
