@@ -59,6 +59,30 @@ test('Registro bloqueia Gemini mesmo quando configurado', () => {
   assert.equal(getProviderStatus(env).configured, false)
 })
 
+test('Registro habilita Gemini somente com confirmação explícita de gratuidade', () => {
+  const withoutConfirmation = createProviderFromEnv({
+    VIVANT_PROVIDER: 'gemini',
+    GEMINI_API_KEY: 'test-key',
+    GEMINI_MODEL: 'test-model'
+  })
+  assert.equal(withoutConfirmation, null)
+
+  const withConfirmation = createProviderFromEnv({
+    VIVANT_PROVIDER: 'gemini',
+    GEMINI_API_KEY: 'test-key',
+    GEMINI_MODEL: 'test-model',
+    GEMINI_FREE_TIER_CONFIRMED: 'true'
+  })
+  assert.equal(withConfirmation?.name, 'gemini')
+  assert.equal(withConfirmation?.model, 'test-model')
+  assert.equal(getProviderStatus({
+    VIVANT_PROVIDER: 'gemini',
+    GEMINI_API_KEY: 'test-key',
+    GEMINI_MODEL: 'test-model',
+    GEMINI_FREE_TIER_CONFIRMED: 'true'
+  }).supported.includes('gemini'), true)
+})
+
 test('Registro não expõe provedor sem credenciais', () => {
   const env = { VIVANT_PROVIDER: 'gemini' }
 
