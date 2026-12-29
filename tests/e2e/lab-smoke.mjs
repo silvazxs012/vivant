@@ -54,6 +54,16 @@ try {
   const composerBox = await composer.boundingBox()
   if (!composerBox || composerBox.width > 370) throw new Error('Composer excede a largura móvel.')
 
+  const mobileFontSize = await composer.evaluate(element => Number.parseFloat(getComputedStyle(element).fontSize))
+  if (mobileFontSize < 15) throw new Error('Texto do composer está pequeno demais no mobile: ' + mobileFontSize)
+  const mobileOverflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)
+  if (mobileOverflow) throw new Error('A interface apresenta rolagem horizontal no mobile.')
+  await page.locator('#mobile-menu').click()
+  await page.locator('#sidebar.open').waitFor({ state: 'visible' })
+  if (!(await page.locator('#mobile-scrim.show').isVisible())) throw new Error('Fundo do menu mobile não foi exibido.')
+  await page.locator('#mobile-scrim').click({ position: { x: 350, y: 400 } })
+  await page.locator('#sidebar.open').waitFor({ state: 'hidden' })
+
   await page.setViewportSize({ width: 1365, height: 900 })
   await page.reload({ waitUntil: 'domcontentloaded' })
 
