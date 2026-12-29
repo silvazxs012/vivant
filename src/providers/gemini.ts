@@ -36,7 +36,7 @@ export class GeminiProvider implements AIProvider {
           ...(options.maxTokens ? { maxOutputTokens: options.maxTokens } : {})
         }
       }),
-      signal: AbortSignal.timeout(60000)
+      signal: options.signal ? AbortSignal.any([options.signal, AbortSignal.timeout(60000)]) : AbortSignal.timeout(60000)
     })
 
     const responseText = await response.text()
