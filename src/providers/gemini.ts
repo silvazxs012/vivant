@@ -18,11 +18,11 @@ export class GeminiProvider implements AIProvider {
     const url =
       `https://generativelanguage.googleapis.com/v1beta/models/` +
       `${encodeURIComponent(this.model)}:generateContent` +
-      `?key=${encodeURIComponent(this.apiKey)}`
+
 
     const response = await this.request(url, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', 'x-goog-api-key': this.apiKey },
       body: JSON.stringify({
         ...(options.system
           ? { systemInstruction: { parts: [{ text: options.system }] } }
