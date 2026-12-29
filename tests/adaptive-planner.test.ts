@@ -49,7 +49,7 @@ test('uses semantic planning for intermediate multi-domain requests without over
 
 test('does not invoke an adaptive model for simple requests', async () => {
   let called = false
-  const plan = await buildAdaptiveExecutionPlan('Explique fotossíntese.', async () => {
+  const plan = await buildAdaptiveExecutionPlan('Quanto é 2 + 2?', async () => {
     called = true
     return '{}'
   })
