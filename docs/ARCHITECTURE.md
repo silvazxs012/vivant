@@ -21,7 +21,7 @@ O chat é a entrada única para tarefas e anexos. O planejador detecta arquivos 
 
 ## Provedores e custos
 
-- Groq e OpenRouter só entram no registro quando as variáveis necessárias estão configuradas. A confirmação de plano gratuito é uma decisão explícita de configuração, não uma garantia de que a conta não será cobrada.
+- Groq, Gemini e OpenRouter só entram no registro quando as variáveis necessárias estão configuradas. As confirmações de plano gratuito são decisões explícitas de configuração, não verificações de preço ou garantias de que a conta não será cobrada.
 - ChatGPT SIWC depende de elegibilidade, autorização e escopos efetivamente concedidos. A assinatura não equivale a uma chave genérica de API nem concede uso ilimitado.
 - Imagens e voz usam OPENAI_API_KEY; análise multimodal usa GEMINI_API_KEY; geração de vídeo usa Replicate; FFmpeg executa edição localmente.
 - A criação de documentos é local. Provedores externos podem ter cobrança e cotas separadas.
@@ -39,7 +39,7 @@ O chat é a entrada única para tarefas e anexos. O planejador detecta arquivos 
 
 - A criação de PDF/DOCX/PPTX/XLSX está implementada; edição de documentos Office existentes não está.
 - Análise de PDF é feita pela integração Gemini; leitura direta local está limitada a TXT e Markdown.
-- A análise heurística de Skills não certifica segurança; qualquer alerta impede ativação automática.
+- A análise heurística de Skills não certifica segurança; qualquer alerta impede ativação automática. Os documentos e referências também são reavaliados imediatamente antes de cada uso; conteúdo alterado que gere alertas desativa a Skill.
 - O roteamento de provedores aprende com avaliações explícitas: exige pelo menos cinco avaliações por tipo de tarefa/provedor e média mínima 3/5. Não treina pesos de modelos nem altera código, prompts ou permissões de produção.
 - Testes automatizados não substituem chamadas reais aos provedores, que dependem de credenciais, cotas, rede e disponibilidade.
 
