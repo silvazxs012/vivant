@@ -459,7 +459,7 @@ test('roteamento mantém ChatGPT primário e usa feedback para ordenar auxiliare
     { name: 'chatgpt', model: 'chatgpt-model', async generate() { return { text: 'ok', provider: 'chatgpt', model: 'chatgpt-model' } } }
   ]
   const ordered = orderProvidersForAgent(providers, 'programming', ['openrouter'])
-  assert.deepEqual(ordered.map(provider => provider.name), ['chatgpt', 'groq', 'openrouter'])
+  assert.deepEqual(ordered.map(provider => provider.name), ['chatgpt', 'openrouter', 'groq'])
 })
 
 
