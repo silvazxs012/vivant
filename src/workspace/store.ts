@@ -26,6 +26,7 @@ export type TaskStatus =
   | 'in_progress'
   | 'completed'
   | 'failed'
+  | 'cancelled'
 
 export class WorkspaceStore {
   private db: DatabaseSync
@@ -349,6 +350,13 @@ export class WorkspaceStore {
   completeWorkspace(workspaceId: string): void {
     this.db.prepare(`
       UPDATE workspaces SET status = 'completed', updated_at = ?
+      WHERE id = ?
+    `).run(new Date().toISOString(), workspaceId)
+  }
+
+  cancelWorkspace(workspaceId: string): void {
+    this.db.prepare(`
+      UPDATE workspaces SET status = 'cancelled', updated_at = ?
       WHERE id = ?
     `).run(new Date().toISOString(), workspaceId)
   }
