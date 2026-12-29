@@ -7,6 +7,33 @@ import { buildCollaborativeContext } from '../src/orchestrator/index.js'
 import type { AIProvider, GenerateOptions, GenerateResult } from '../src/providers/types.js'
 
 
+test('preserves ChatGPT as primary while learned feedback reorders fallback providers', () => {
+  const providers: AIProvider[] = ['chatgpt', 'groq', 'gemini', 'openrouter'].map(name => ({
+    name,
+    model: `${name}-model`,
+    async generate(): Promise<GenerateResult> {
+      return { text: 'ok', provider: name, model: `${name}-model` }
+    }
+  }))
+
+  const learned = orderProvidersForAgent(providers, 'research', ['groq', 'gemini', 'unknown'])
+  assert.deepEqual(learned.map(provider => provider.name), [
+    'chatgpt', 'groq', 'gemini', 'openrouter'
+  ])
+
+  const previous = process.env.VIVANT_PROVIDER
+  process.env.VIVANT_PROVIDER = 'openrouter'
+  try {
+    const explicit = orderProvidersForAgent(providers, 'research', ['groq'])
+    assert.equal(explicit[0].name, 'openrouter')
+    assert.equal(explicit[1].name, 'chatgpt')
+    assert.equal(explicit[2].name, 'groq')
+  } finally {
+    if (previous === undefined) delete process.env.VIVANT_PROVIDER
+    else process.env.VIVANT_PROVIDER = previous
+  }
+})
+
 test('contexto colaborativo usa quebras de linha reais', () => {
   const context = buildCollaborativeContext(
     'Pedido original',
