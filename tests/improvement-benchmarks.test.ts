@@ -135,3 +135,12 @@ test('benchmark runner catches cancellation during listener registration', async
   )
   assert.equal(generated, false)
 })
+
+
+test('benchmark run preserves all cases when a provider returns empty text', async () => {
+  const run = await runBenchmarks('empty-model', async () => '')
+  assert.equal(run.results.length, CORE_BENCHMARKS.length)
+  assert.equal(run.score, 0)
+  assert.equal(run.passed, 0)
+  assert.equal(run.failed, CORE_BENCHMARKS.length)
+})
