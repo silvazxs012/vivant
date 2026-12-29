@@ -636,3 +636,16 @@ button:active{transform:translateY(1px)}
 @media(max-width:760px){
   #view-chat .composer textarea{font-size:16px}
 }
+
+
+/* Inline chat attachments */
+.chat-attachments{display:flex;flex-wrap:wrap;gap:8px;padding:0 0 10px}
+.chat-attachments[hidden]{display:none}
+.chat-attachment-chip{display:flex;align-items:center;gap:10px;max-width:100%;min-width:0;padding:7px 9px;border:1px solid rgba(255,255,255,.12);border-radius:11px;background:#202329;color:#e6e8eb}
+.chat-attachment-details{display:grid;gap:2px;min-width:0}
+.chat-attachment-details strong{max-width:min(48vw,340px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px;font-weight:600}
+.chat-attachment-details small{font-size:9px;color:#89919d}
+.chat-attachment-remove{display:grid;place-items:center;width:25px;height:25px;flex:0 0 25px;border:0;border-radius:7px;background:transparent;color:#aeb6c0;font-size:18px;line-height:1}
+.chat-attachment-remove:hover:not(:disabled){background:#ffffff12;color:#fff}
+.chat-attachment-remove:disabled{opacity:.45;cursor:wait}
+@media(max-width:650px){.chat-attachment-chip{padding:6px 8px}.chat-attachment-details strong{max-width:58vw}}
