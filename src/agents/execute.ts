@@ -181,7 +181,18 @@ export async function executeAgent(
   agentName: string,
   systemPrompt: string
 ): Promise<AgentExecution> {
-  const responseTokenLimit = agentId === 'synthesis' ? 3200 : 1800
+  // Budgets reflect each agent's output workload. Synthesis needs enough room
+  // to deliver complete artifacts instead of truncating them at a short chat limit.
+  const responseTokenLimits: Record<string, number> = {
+    synthesis: 8192,
+    communication: 5000,
+    programming: 4500,
+    research: 3500,
+    reasoning: 3000,
+    media: 3500,
+    audit: 2500
+  }
+  const responseTokenLimit = responseTokenLimits[agentId] || 3000
 
   const findings = context.previousFindings?.length
     ? `\n\nRESULTADOS ANTERIORES:\n${context.previousFindings.join('\n\n')}`
