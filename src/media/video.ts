@@ -54,8 +54,9 @@ export function validateVideoEdit(input: unknown): input is {
     value.speedFactor === undefined
 }
 
-async function runFfmpeg(args: string[], timeoutMs = 120000): Promise<void> {
+async function runFfmpeg(args: string[], timeoutMs = 120000, signal?: AbortSignal): Promise<void> {
   await new Promise<void>((resolve, reject) => {
+    if (signal?.aborted) { reject(signal.reason instanceof Error ? signal.reason : new Error('Edição de vídeo cancelada.')); return }
     const child = spawn(process.env.FFMPEG_PATH?.trim() || 'ffmpeg', args, {
       shell: false,
       stdio: ['ignore', 'ignore', 'pipe']
@@ -70,9 +71,16 @@ async function runFfmpeg(args: string[], timeoutMs = 120000): Promise<void> {
       if (settled) return
       settled = true
       clearTimeout(timer)
+      signal?.removeEventListener('abort', onAbort)
       if (error) reject(error)
       else resolve()
     }
+    const onAbort = () => {
+      try { child.kill('SIGKILL') } catch {}
+      finish(signal?.reason instanceof Error ? signal.reason : new Error('Edição de vídeo cancelada.'))
+    }
+    signal?.addEventListener('abort', onAbort, { once: true })
+    if (signal?.aborted) onAbort()
     child.stderr?.on('data', chunk => {
       stderr = (stderr + String(chunk)).slice(-4000)
     })
@@ -91,8 +99,10 @@ async function runFfmpeg(args: string[], timeoutMs = 120000): Promise<void> {
 export async function editVideo(
   file: VideoFile,
   edit: unknown,
-  runFfmpegImpl: (args: string[], timeoutMs?: number) => Promise<void> = runFfmpeg
+  runFfmpegImpl: (args: string[], timeoutMs?: number, signal?: AbortSignal) => Promise<void> = runFfmpeg,
+  signal?: AbortSignal
 ): Promise<EditedVideo> {
+  throwIfAborted(signal)
   if (!validateVideoUpload(file)) {
     throw new Error('Envie MP4, MPEG, MOV ou WebM com até 18 MB.')
   }
@@ -104,6 +114,7 @@ export async function editVideo(
   const inputPath = join(directory, `input-${randomUUID()}.bin`)
   const outputPath = join(directory, 'edited.mp4')
   try {
+    throwIfAborted(signal)
     const bytes = Buffer.from(await file.arrayBuffer())
     if (bytes.length !== file.size || bytes.length > MAX_INPUT_BYTES) {
       throw new Error('O arquivo enviado não corresponde ao tamanho declarado.')
@@ -125,7 +136,7 @@ export async function editVideo(
     args.push('-c:v', 'libx264', '-preset', 'veryfast', '-crf', '23')
     if (edit.operation !== 'mute') args.push('-c:a', 'aac')
     args.push('-movflags', '+faststart', '-f', 'mp4', outputPath)
-    await runFfmpegImpl(args)
+    await runFfmpegImpl(args, undefined, signal)
     const outputStat = await stat(outputPath)
     if (!outputStat.size || outputStat.size > MAX_OUTPUT_BYTES) {
       throw new Error('O vídeo exportado está vazio ou excede 30 MB.')
@@ -323,8 +334,10 @@ export async function generateVideo(
 export async function addAudioToVideo(
   videoFile: VideoFile,
   audioFile: VideoFile,
-  runFfmpegImpl: (args: string[], timeoutMs?: number) => Promise<void> = runFfmpeg
+  runFfmpegImpl: (args: string[], timeoutMs?: number, signal?: AbortSignal) => Promise<void> = runFfmpeg,
+  signal?: AbortSignal
 ): Promise<EditedVideo> {
+  throwIfAborted(signal)
   if (!validateVideoUpload(videoFile)) {
     throw new Error('Envie MP4, MPEG, MOV ou WebM com até 18 MB.')
   }
@@ -337,6 +350,7 @@ export async function addAudioToVideo(
   const audioPath = join(directory, `audio-${randomUUID()}.bin`)
   const outputPath = join(directory, 'video-with-audio.mp4')
   try {
+    throwIfAborted(signal)
     const [videoBytes, audioBytes] = await Promise.all([
       videoFile.arrayBuffer().then(value => Buffer.from(value)),
       audioFile.arrayBuffer().then(value => Buffer.from(value))
@@ -355,7 +369,7 @@ export async function addAudioToVideo(
       '-c:v', 'copy', '-c:a', 'aac', '-shortest',
       '-movflags', '+faststart', '-f', 'mp4', outputPath
     ]
-    await runFfmpegImpl(args)
+    await runFfmpegImpl(args, undefined, signal)
     const outputStat = await stat(outputPath)
     if (!outputStat.size || outputStat.size > MAX_OUTPUT_BYTES) {
       throw new Error('O vídeo com narração está vazio ou excede 30 MB.')
