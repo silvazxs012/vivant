@@ -97,6 +97,19 @@ test('rejects traversal, protected paths and symbolic links', async () => {
   }
 })
 
+test('rejects nested symbolic links and a custom history directory inside the project', async () => {
+  const f = await fixture()
+  try {
+    await mkdir(join(f.project, 'real'))
+    await writeFile(join(f.project, 'real', 'file.txt'), 'safe')
+    await symlink(join(f.project, 'real'), join(f.project, 'linked-dir'))
+    await assert.rejects(f.manager.prepare('linked-dir/file.txt', 'replace'), /Links simbólicos/)
+    assert.throws(() => new ProjectHistory(f.project, join(f.project, '.history')), /fora da pasta do projeto/)
+  } finally {
+    await rm(f.temporary, { recursive: true, force: true })
+  }
+})
+
 test('blocks overwriting an existing file that cannot be safely backed up', async () => {
   const f = await fixture()
   try {
