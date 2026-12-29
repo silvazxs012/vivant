@@ -97,8 +97,8 @@ export function registerMediaTools(
     timeoutMs: 720000,
     validate: (input): input is Record<string, unknown> =>
       object(input) && exactKeys(input, ['prompt']) && validateMediaPrompt(input.prompt),
-    execute: async input => {
-      const video = await generateVideo(input.prompt as string)
+    execute: async (input, signal) => {
+      const video = await generateVideo(input.prompt as string, fetch, signal)
       return save(video.filename, video.mimeType, video.base64)
     }
   })
