@@ -87,5 +87,6 @@ try {
   throw error
 } finally {
   if (browser) await browser.close()
+  await writeFile(evidenceDir + '/server.log', serverLog)
   server.kill('SIGTERM')
 }
