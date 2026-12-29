@@ -198,8 +198,11 @@ test('video editing forwards cancellation to the FFmpeg process runner', async (
   }
   const controller = new AbortController()
   let receivedSignal: AbortSignal | undefined
+  let markStarted!: () => void
+  const started = new Promise<void>(resolve => { markStarted = resolve })
   const pending = editVideo(file, { operation: 'transcode' }, async (_args, _timeout, signal) => {
     receivedSignal = signal
+    markStarted()
     return await new Promise<void>((_resolve, reject) => {
       signal?.addEventListener('abort', () => reject(
         signal.reason instanceof Error ? signal.reason : new Error('cancelled')
@@ -207,7 +210,7 @@ test('video editing forwards cancellation to the FFmpeg process runner', async (
     })
   }, controller.signal)
 
-  await new Promise(resolve => setTimeout(resolve, 0))
+  await started
   assert.ok(receivedSignal)
   controller.abort(new Error('edição de vídeo cancelada'))
   await assert.rejects(pending, /edição de vídeo cancelada/)
