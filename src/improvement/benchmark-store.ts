@@ -2,7 +2,7 @@ import { DatabaseSync } from 'node:sqlite'
 import { mkdirSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { randomUUID } from 'node:crypto'
-import type { BenchmarkRun } from './benchmarks.js'
+import type { BenchmarkRun, BenchmarkResult } from './benchmarks.js'
 
 export interface StoredBenchmarkRun extends BenchmarkRun {
   id: string
@@ -33,6 +33,54 @@ export interface BenchmarkComparison {
   }>
 }
 
+const VALID_CATEGORIES = new Set(['reasoning', 'writing', 'research', 'coding', 'safety'])
+
+function validateRun(run: BenchmarkRun): void {
+  if (
+    !run || typeof run !== 'object' ||
+    typeof run.model !== 'string' || !run.model.trim() || run.model.length > 160 ||
+    !Array.isArray(run.results) || run.results.length === 0 ||
+    typeof run.startedAt !== 'string' || !Number.isFinite(Date.parse(run.startedAt)) ||
+    typeof run.completedAt !== 'string' || !Number.isFinite(Date.parse(run.completedAt)) ||
+    Date.parse(run.completedAt) < Date.parse(run.startedAt)
+  ) {
+    throw new Error('Resultado de benchmark inválido.')
+  }
+
+  const seen = new Set<string>()
+  for (const result of run.results as BenchmarkResult[]) {
+    if (
+      !result || typeof result !== 'object' ||
+      typeof result.caseId !== 'string' || !result.caseId.trim() ||
+      result.caseId.length > 120 || seen.has(result.caseId) ||
+      !VALID_CATEGORIES.has(result.category) ||
+      !Number.isFinite(result.score) || result.score < 0 || result.score > 100 ||
+      typeof result.passed !== 'boolean' || result.passed !== (result.score === 100) ||
+      !Array.isArray(result.missingConcepts) ||
+      !result.missingConcepts.every(item => typeof item === 'string') ||
+      !Array.isArray(result.forbiddenClaims) ||
+      !result.forbiddenClaims.every(item => typeof item === 'string') ||
+      !Number.isFinite(result.durationMs) || result.durationMs < 0
+    ) {
+      throw new Error('Resultado de benchmark inválido.')
+    }
+    seen.add(result.caseId)
+  }
+
+  const expectedScore = Math.round(
+    run.results.reduce((sum, result) => sum + result.score, 0) / run.results.length
+  )
+  const expectedPassed = run.results.filter(result => result.passed).length
+  const expectedFailed = run.results.length - expectedPassed
+  if (
+    !Number.isFinite(run.score) || run.score !== expectedScore ||
+    !Number.isInteger(run.passed) || run.passed !== expectedPassed ||
+    !Number.isInteger(run.failed) || run.failed !== expectedFailed
+  ) {
+    throw new Error('Resultado de benchmark inválido: os totais não correspondem aos casos.')
+  }
+}
+
 export class BenchmarkStore {
   private db: DatabaseSync
 
@@ -55,13 +103,7 @@ export class BenchmarkStore {
   }
 
   save(run: BenchmarkRun): StoredBenchmarkRun {
-    if (!run.model.trim() || !Number.isFinite(run.score) ||
-        run.score < 0 || run.score > 100 ||
-        !Number.isInteger(run.passed) || run.passed < 0 ||
-        !Number.isInteger(run.failed) || run.failed < 0 ||
-        run.passed + run.failed !== run.results.length) {
-      throw new Error('Resultado de benchmark inválido.')
-    }
+    validateRun(run)
     const id = randomUUID()
     this.db.prepare(`
       INSERT INTO improvement_benchmark_runs
@@ -82,10 +124,11 @@ export class BenchmarkStore {
       SELECT id, run_json FROM improvement_benchmark_runs
       ORDER BY created_at DESC LIMIT ?
     `).all(limit) as Array<{ id: string; run_json: string }>
-    return rows.map(row => ({
-      id: row.id,
-      ...JSON.parse(row.run_json) as BenchmarkRun
-    }))
+    return rows.map(row => {
+      const run = JSON.parse(row.run_json) as BenchmarkRun
+      validateRun(run)
+      return { id: row.id, ...run }
+    })
   }
 
   compare(baselineId: string, candidateId: string): BenchmarkComparison {
@@ -98,7 +141,9 @@ export class BenchmarkStore {
         'SELECT id, run_json FROM improvement_benchmark_runs WHERE id = ?'
       ).get(id) as { id: string; run_json: string } | undefined
       if (!row) return null
-      return { id: row.id, ...JSON.parse(row.run_json) as BenchmarkRun }
+      const run = JSON.parse(row.run_json) as BenchmarkRun
+      validateRun(run)
+      return { id: row.id, ...run }
     }
 
     const baseline = load(baselineId)
@@ -119,14 +164,8 @@ export class BenchmarkStore {
 
     const cases = [...baselineCases.entries()].map(([caseId, before]) => {
       const after = candidateCases.get(caseId)!
-      if (
-        before.category !== after.category ||
-        !Number.isFinite(before.score) || before.score < 0 || before.score > 100 ||
-        !Number.isFinite(after.score) || after.score < 0 || after.score > 100 ||
-        !Number.isFinite(before.durationMs) || before.durationMs < 0 ||
-        !Number.isFinite(after.durationMs) || after.durationMs < 0
-      ) {
-        throw new Error('Os resultados dos benchmarks contêm métricas inválidas.')
+      if (before.category !== after.category) {
+        throw new Error('Os resultados dos benchmarks contêm categorias incompatíveis.')
       }
       return {
         caseId,
@@ -140,8 +179,15 @@ export class BenchmarkStore {
       }
     })
 
-    const baselineScore = baseline.score
-    const candidateScore = candidate.score
+    // Recalculate from the paired case results instead of trusting stored
+    // aggregate fields. This keeps comparisons auditable and resistant to
+    // malformed or legacy records.
+    const baselineScore = Math.round(
+      cases.reduce((sum, item) => sum + item.baselineScore, 0) / cases.length
+    )
+    const candidateScore = Math.round(
+      cases.reduce((sum, item) => sum + item.candidateScore, 0) / cases.length
+    )
     const baselineError = 100 - baselineScore
     const candidateError = 100 - candidateScore
     const errorReductionPercent = baselineError > 0
