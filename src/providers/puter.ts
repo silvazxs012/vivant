@@ -137,7 +137,7 @@ export class PuterProvider implements AIProvider {
       model: this.model,
       stream: false,
       max_tokens: maxTokens,
-      signal: AbortSignal.timeout(this.timeoutMs),
+      signal: options.signal ? AbortSignal.any([options.signal, AbortSignal.timeout(this.timeoutMs)]) : AbortSignal.timeout(this.timeoutMs),
     }
 
     if (options.temperature !== undefined) {
