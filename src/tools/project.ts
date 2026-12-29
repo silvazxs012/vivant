@@ -159,15 +159,23 @@ export function registerProjectTools(
         const target = await resolveSafe(String(relative), true)
         const snapshotId = await history.prepare(String(relative), String(content))
         const temp = `${target}.vivant-${process.pid}-${Date.now()}.tmp`
+        let wrote = false
         try {
           await fs.writeFile(temp, String(content), {
             encoding: 'utf8',
             flag: 'wx'
           })
           await fs.rename(temp, target)
+          wrote = true
           await history.commit(snapshotId)
         } catch (error) {
-          await history.discard(snapshotId).catch(() => undefined)
+          if (wrote) {
+            // If snapshot confirmation fails after the write, restore the
+            // previous bytes while the prepared backup is still available.
+            await history.abortPrepared(snapshotId).catch(() => undefined)
+          } else {
+            await history.discard(snapshotId).catch(() => undefined)
+          }
           throw error
         } finally {
           await fs.rm(temp, { force: true })
