@@ -8,6 +8,31 @@ export interface StoredBenchmarkRun extends BenchmarkRun {
   id: string
 }
 
+export interface BenchmarkComparison {
+  baselineId: string
+  candidateId: string
+  baselineModel: string
+  candidateModel: string
+  baselineScore: number
+  candidateScore: number
+  scoreDelta: number
+  errorReductionPercent: number | null
+  target50PercentReached: boolean
+  baselineAverageDurationMs: number
+  candidateAverageDurationMs: number
+  latencyChangePercent: number | null
+  cases: Array<{
+    caseId: string
+    category: BenchmarkRun['results'][number]['category']
+    baselineScore: number
+    candidateScore: number
+    scoreDelta: number
+    baselineDurationMs: number
+    candidateDurationMs: number
+    durationDeltaMs: number
+  }>
+}
+
 export class BenchmarkStore {
   private db: DatabaseSync
 
@@ -61,6 +86,92 @@ export class BenchmarkStore {
       id: row.id,
       ...JSON.parse(row.run_json) as BenchmarkRun
     }))
+  }
+
+  compare(baselineId: string, candidateId: string): BenchmarkComparison {
+    if (!baselineId.trim() || !candidateId.trim() || baselineId === candidateId) {
+      throw new Error('Informe dois benchmarks diferentes.')
+    }
+
+    const load = (id: string): StoredBenchmarkRun | null => {
+      const row = this.db.prepare(
+        'SELECT id, run_json FROM improvement_benchmark_runs WHERE id = ?'
+      ).get(id) as { id: string; run_json: string } | undefined
+      if (!row) return null
+      return { id: row.id, ...JSON.parse(row.run_json) as BenchmarkRun }
+    }
+
+    const baseline = load(baselineId)
+    const candidate = load(candidateId)
+    if (!baseline || !candidate) {
+      throw new Error('Benchmark baseline ou candidato não encontrado.')
+    }
+
+    const baselineCases = new Map(baseline.results.map(item => [item.caseId, item]))
+    const candidateCases = new Map(candidate.results.map(item => [item.caseId, item]))
+    if (
+      baselineCases.size === 0 ||
+      baselineCases.size !== candidateCases.size ||
+      [...baselineCases.keys()].some(id => !candidateCases.has(id))
+    ) {
+      throw new Error('Os benchmarks precisam conter exatamente os mesmos casos.')
+    }
+
+    const cases = [...baselineCases.entries()].map(([caseId, before]) => {
+      const after = candidateCases.get(caseId)!
+      if (
+        before.category !== after.category ||
+        !Number.isFinite(before.score) || before.score < 0 || before.score > 100 ||
+        !Number.isFinite(after.score) || after.score < 0 || after.score > 100 ||
+        !Number.isFinite(before.durationMs) || before.durationMs < 0 ||
+        !Number.isFinite(after.durationMs) || after.durationMs < 0
+      ) {
+        throw new Error('Os resultados dos benchmarks contêm métricas inválidas.')
+      }
+      return {
+        caseId,
+        category: before.category,
+        baselineScore: before.score,
+        candidateScore: after.score,
+        scoreDelta: after.score - before.score,
+        baselineDurationMs: before.durationMs,
+        candidateDurationMs: after.durationMs,
+        durationDeltaMs: after.durationMs - before.durationMs
+      }
+    })
+
+    const baselineScore = baseline.score
+    const candidateScore = candidate.score
+    const baselineError = 100 - baselineScore
+    const candidateError = 100 - candidateScore
+    const errorReductionPercent = baselineError > 0
+      ? Math.round(((baselineError - candidateError) / baselineError) * 10000) / 100
+      : null
+    const baselineAverageDurationMs = cases.reduce(
+      (sum, item) => sum + item.baselineDurationMs, 0
+    ) / cases.length
+    const candidateAverageDurationMs = cases.reduce(
+      (sum, item) => sum + item.candidateDurationMs, 0
+    ) / cases.length
+
+    return {
+      baselineId,
+      candidateId,
+      baselineModel: baseline.model,
+      candidateModel: candidate.model,
+      baselineScore,
+      candidateScore,
+      scoreDelta: candidateScore - baselineScore,
+      errorReductionPercent,
+      target50PercentReached: errorReductionPercent !== null && errorReductionPercent >= 50,
+      baselineAverageDurationMs: Math.round(baselineAverageDurationMs),
+      candidateAverageDurationMs: Math.round(candidateAverageDurationMs),
+      latencyChangePercent: baselineAverageDurationMs > 0
+        ? Math.round(((candidateAverageDurationMs - baselineAverageDurationMs) /
+            baselineAverageDurationMs) * 10000) / 100
+        : null,
+      cases
+    }
   }
 
   close(): void {
