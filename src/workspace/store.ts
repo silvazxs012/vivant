@@ -382,8 +382,8 @@ export class WorkspaceStore {
 
   setPinned(id: string, pinned: boolean): boolean {
     const result = this.db.prepare(
-      'UPDATE workspaces SET pinned = ?, updated_at = ? WHERE id = ?'
-    ).run(pinned ? 1 : 0, new Date().toISOString(), id)
+      'UPDATE workspaces SET pinned = ? WHERE id = ?'
+    ).run(pinned ? 1 : 0, id)
     return result.changes > 0
   }
 
