@@ -188,3 +188,27 @@ test('cancels the remote Replicate prediction when video generation is interrupt
     else process.env.REPLICATE_VIDEO_MODEL = previousModel
   }
 })
+
+
+test('video editing forwards cancellation to the FFmpeg process runner', async () => {
+  const file = {
+    type: 'video/mp4',
+    size: 1,
+    arrayBuffer: async () => new Uint8Array([1]).buffer
+  }
+  const controller = new AbortController()
+  let receivedSignal: AbortSignal | undefined
+  const pending = editVideo(file, { operation: 'transcode' }, async (_args, _timeout, signal) => {
+    receivedSignal = signal
+    return await new Promise<void>((_resolve, reject) => {
+      signal?.addEventListener('abort', () => reject(
+        signal.reason instanceof Error ? signal.reason : new Error('cancelled')
+      ), { once: true })
+    })
+  }, controller.signal)
+
+  await new Promise(resolve => setTimeout(resolve, 0))
+  assert.ok(receivedSignal)
+  controller.abort(new Error('edição de vídeo cancelada'))
+  await assert.rejects(pending, /edição de vídeo cancelada/)
+})
