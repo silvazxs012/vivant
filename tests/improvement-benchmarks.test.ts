@@ -100,7 +100,7 @@ test('benchmark runner catches cancellation during listener registration', async
   const originalAdd = signal.addEventListener.bind(signal)
   let generated = false
 
-  signal.addEventListener = ((type, listener, options) => {
+  signal.addEventListener = ((type: string, listener: EventListenerOrEventListenerObject | null, options?: boolean | AddEventListenerOptions) => {
     if (type === 'abort' && !signal.aborted) controller.abort()
     return originalAdd(type, listener, options)
   }) as typeof signal.addEventListener
