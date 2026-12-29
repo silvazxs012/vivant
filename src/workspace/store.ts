@@ -3,6 +3,24 @@ import { mkdirSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { randomUUID } from 'node:crypto'
 
+export interface WorkspaceConversationMessage {
+  sender: string
+  agent_id?: string
+  content: string
+}
+
+/** Keeps only user-visible turns when restoring conversational context. */
+export function buildWorkspaceConversationContext(
+  messages: readonly WorkspaceConversationMessage[]
+): string {
+  return messages
+    .filter(item => item.sender === 'user' || item.sender === 'assistant')
+    .slice(-10)
+    .map(item => `${item.sender === 'user' ? 'USUÁRIO' : 'VIVANT'}: ${String(item.content || '').slice(0, 1200)}`)
+    .join('\\n')
+    .slice(-7000)
+}
+
 export type TaskStatus =
   | 'pending'
   | 'in_progress'
