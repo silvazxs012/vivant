@@ -132,11 +132,26 @@ export function buildExecutionPlan(message: string): ExecutionPlan {
     })
   }
 
+  if (complexity === 'complex' && shouldSynthesize) {
+    tasks.push({
+      key: 'final-review',
+      agentId: 'audit',
+      description: 'Revisar a resposta já sintetizada contra cada requisito original; apontar omissões, contradições, riscos e afirmações sem suporte.',
+      dependsOn: ['synthesis']
+    })
+    tasks.push({
+      key: 'final-answer',
+      agentId: 'synthesis',
+      description: 'Produzir a resposta definitiva corrigindo os pontos da auditoria final e preservando todos os requisitos do usuário.',
+      dependsOn: ['final-review']
+    })
+  }
+
   return {
     complexity,
     taskType,
     reasoning: complexity === 'complex'
-      ? `Plano complexo: ${specialistTasks.length} especialista(s), auditoria independente e síntese final.`
+      ? `Plano complexo: ${specialistTasks.length} especialista(s), auditoria independente, síntese e revisão final da resposta.`
       : shouldSynthesize
         ? `Plano intermediário: ${specialistTasks.length} especialistas trabalhando em paralelo e síntese dos resultados.`
         : `Plano ${complexity}: resposta direta de ${taskType}, sem etapas adicionais desnecessárias.`,
