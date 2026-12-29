@@ -139,7 +139,7 @@ export async function editImage(
     method: 'POST',
     headers: { Authorization: `Bearer ${apiKey}` },
     body: form,
-    signal: AbortSignal.timeout(120000)
+    signal: withRequestTimeout(signal, 120000)
   })
   const raw = await response.text()
   let data: { data?: Array<{ b64_json?: string }> }
