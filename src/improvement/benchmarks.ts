@@ -129,6 +129,8 @@ export async function runBenchmarks(
         reject(new Error('Benchmark cancelado.'))
       }
       options.signal?.addEventListener('abort', externalAbort, { once: true })
+      // Recheck after both listeners are registered to close the abort race.
+      if (options.signal?.aborted) externalAbort()
     })
     try {
       const answer = await Promise.race([
