@@ -76,11 +76,11 @@ test('benchmark runner removes both cancellation listeners after each case', asy
   let added = 0
   let removed = 0
 
-  signal.addEventListener = ((type: string, listener: EventListenerOrEventListenerObject | null, options?: boolean | AddEventListenerOptions) => {
+  signal.addEventListener = ((type: string, listener: EventListener, options?: boolean | AddEventListenerOptions) => {
     if (type === 'abort' && listener) added++
     return originalAdd(type, listener, options)
   }) as typeof signal.addEventListener
-  signal.removeEventListener = ((type: string, listener: EventListenerOrEventListenerObject | null, options?: boolean | EventListenerOptions) => {
+  signal.removeEventListener = ((type: string, listener: EventListener, options?: boolean | EventListenerOptions) => {
     if (type === 'abort' && listener) removed++
     return originalRemove(type, listener, options)
   }) as typeof signal.removeEventListener
@@ -100,7 +100,7 @@ test('benchmark runner catches cancellation during listener registration', async
   const originalAdd = signal.addEventListener.bind(signal)
   let generated = false
 
-  signal.addEventListener = ((type: string, listener: EventListenerOrEventListenerObject | null, options?: boolean | AddEventListenerOptions) => {
+  signal.addEventListener = ((type: string, listener: EventListener, options?: boolean | AddEventListenerOptions) => {
     if (type === 'abort' && !signal.aborted) controller.abort()
     return originalAdd(type, listener, options)
   }) as typeof signal.addEventListener
