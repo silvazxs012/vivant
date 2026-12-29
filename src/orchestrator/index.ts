@@ -562,7 +562,7 @@ export async function runOrchestration(
         ...task,
         // Auditoria e síntese podem trabalhar com resultados parciais,
         // mas recebem avisos explícitos sobre dependências que falharam.
-        allowFailedDependencies: task.agentId === 'audit' || task.agentId === 'synthesis'
+        allowFailedDependencies: ['audit', 'synthesis', 'final-answer'].includes(task.key)
       })),
       async node => {
         await executeTask(node as PlannedTask)
@@ -598,7 +598,7 @@ export async function runOrchestration(
       task => outputs.has(task.key)
     )
 
-    const synthesis = plan.tasks.find(
+    const synthesis = [...plan.tasks].reverse().find(
       task => task.agentId === 'synthesis'
     )
 
