@@ -1,6 +1,7 @@
 import type { AIProvider } from './types.js'
 import { OpenAICompatibleProvider } from './openai-compatible.js'
 import { ChatGPTProvider, isChatGPTUnlocked } from './chatgpt.js'
+import { GeminiProvider } from './gemini.js'
 
 type ProviderConfig = {
   name: 'groq' | 'openrouter'
@@ -56,6 +57,12 @@ export function createProvidersFromEnv(
     .map(createCompatible)
     .filter((provider): provider is AIProvider => provider !== null)
 
+  // Gemini text inference is opt-in: a key alone never enables a provider
+  // whose quota or billing terms may differ between accounts.
+  if (env.GEMINI_API_KEY && env.GEMINI_MODEL && env.GEMINI_FREE_TIER_CONFIRMED === 'true') {
+    providers.push(new GeminiProvider(env.GEMINI_API_KEY, env.GEMINI_MODEL))
+  }
+
   if (isChatGPTUnlocked()) {
     providers.push(new ChatGPTProvider())
   }
@@ -87,7 +94,7 @@ export function getProviderStatus(env: NodeJS.ProcessEnv = process.env) {
     requested: env.VIVANT_PROVIDER?.toLowerCase() || null,
     selected: providers[0]?.name || null,
     configured: providers.length > 0,
-    supported: ['groq', 'openrouter', 'chatgpt'],
+    supported: ['groq', 'openrouter', 'gemini', 'chatgpt'],
     providers: providers.map(provider => ({
       name: provider.name,
       model: provider.model
