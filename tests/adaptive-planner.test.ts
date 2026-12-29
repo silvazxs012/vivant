@@ -12,9 +12,9 @@ test('uses semantic specialist selection for complex requests and adds audit plu
       assert.match(system, /planejador/)
       return JSON.stringify({
         specialists: [
-          { agentId: 'research', description: 'Pesquisar mercado, concorrentes e evidências atuais.' },
-          { agentId: 'programming', description: 'Projetar a aplicação web e seus componentes técnicos.' },
-          { agentId: 'media', description: 'Criar a identidade visual e os recursos gráficos.' }
+          { key: 'research', agentId: 'research', description: 'Pesquisar mercado, concorrentes e evidências atuais.', dependsOn: [] },
+          { key: 'programming', agentId: 'programming', description: 'Projetar a aplicação web e seus componentes técnicos.', dependsOn: ['research'] },
+          { key: 'media', agentId: 'media', description: 'Criar a identidade visual e os recursos gráficos.', dependsOn: [] }
         ]
       })
     }
@@ -35,8 +35,8 @@ test('uses semantic planning for intermediate multi-domain requests without over
     'Compare duas arquiteturas e recomende uma solução para um aplicativo com análise de dados.',
     async () => JSON.stringify({
       specialists: [
-        { agentId: 'reasoning', description: 'Comparar as arquiteturas e explicitar os critérios de decisão.' },
-        { agentId: 'programming', description: 'Avaliar viabilidade técnica e componentes de implementação.' }
+        { key: 'reasoning', agentId: 'reasoning', description: 'Comparar as arquiteturas e explicitar os critérios de decisão.', dependsOn: [] },
+        { key: 'programming', agentId: 'programming', description: 'Avaliar viabilidade técnica e componentes de implementação.', dependsOn: ['reasoning'] }
       ]
     })
   )
@@ -59,14 +59,16 @@ test('does not invoke an adaptive model for simple requests', async () => {
 
 test('rejects unknown agents, duplicate agents and excessive specialists', async () => {
   const invalidPlans = [
-    { specialists: [{ agentId: 'executor', description: 'Executar qualquer coisa fora do catálogo.' }] },
+    { specialists: [{ key: 'executor', agentId: 'executor', description: 'Executar qualquer coisa fora do catálogo.', dependsOn: [] }] },
     { specialists: [
-      { agentId: 'research', description: 'Pesquisar fontes e dados confiáveis.' },
-      { agentId: 'research', description: 'Pesquisar novamente o mesmo tema.' }
+      { key: 'research-one', agentId: 'research', description: 'Pesquisar fontes e dados confiáveis.', dependsOn: [] },
+      { key: 'research-two', agentId: 'research', description: 'Pesquisar novamente o mesmo tema.', dependsOn: ['research-one'] }
     ] },
     { specialists: Array.from({ length: 6 }, (_, index) => ({
+      key: `specialist-${index}`,
       agentId: ['reasoning', 'research', 'programming', 'communication', 'media', 'audit'][index],
-      description: 'Executar análise especializada para a tarefa.'
+      description: 'Executar análise especializada para a tarefa.',
+      dependsOn: []
     })) }
   ]
 
