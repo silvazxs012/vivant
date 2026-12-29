@@ -77,11 +77,11 @@ test('benchmark runner removes both cancellation listeners after each case', asy
   let removed = 0
 
   signal.addEventListener = ((type: string, listener: EventListener, options?: boolean | AddEventListenerOptions) => {
-    if (type === 'abort' && listener) added++
+    if (type === 'abort') added++
     return originalAdd(type, listener, options)
   }) as typeof signal.addEventListener
   signal.removeEventListener = ((type: string, listener: EventListener, options?: boolean | EventListenerOptions) => {
-    if (type === 'abort' && listener) removed++
+    if (type === 'abort') removed++
     return originalRemove(type, listener, options)
   }) as typeof signal.removeEventListener
 
