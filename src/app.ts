@@ -1214,7 +1214,7 @@ app.post('/api/chat', async (c) => {
 
     return c.json({ ...result, memory: memoryResult, outcomeId })
   } catch (error) {
-    if (c.req.raw.signal.aborted) return c.json({ error: 'Execução cancelada.' }, 499)
+    if (c.req.raw.signal.aborted) return c.json({ error: 'Execução cancelada.' }, 409)
     const requestId = randomUUID()
     const rawDetail = error instanceof Error
       ? `${error.name}: ${error.message}`
