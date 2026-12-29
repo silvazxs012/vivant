@@ -1,8 +1,18 @@
+import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { GeminiProvider } from '../src/providers/gemini.js'
 import { OpenAICompatibleProvider } from '../src/providers/openai-compatible.js'
 import { createProviderFromEnv, getProviderStatus } from '../src/providers/registry.js'
+
+test('example environment file has real lines and no duplicate keys', () => {
+  const content = readFileSync('.env.example', 'utf8')
+  assert.equal(content.includes('\\\\n'), false, 'example must not contain escaped newline sequences')
+  const keys = content.split(/\\r?\\n/)
+    .map(line => line.match(/^([A-Z][A-Z0-9_]*)=/)?.[1])
+    .filter((key): key is string => Boolean(key))
+  assert.equal(new Set(keys).size, keys.length, 'environment variable names must be unique')
+})
 
 test('Gemini envia mensagem e interpreta resposta', async () => {
   const provider = new GeminiProvider(
