@@ -67,8 +67,7 @@ export function validateMediaFile(
 export async function generateImage(
   prompt: string,
   signal?: AbortSignal,
-  fetchImpl: typeof fetch = fetch,
-  signal?: AbortSignal
+  fetchImpl: typeof fetch = fetch
 ): Promise<GeneratedImage> {
   if (!validateMediaPrompt(prompt)) throw new Error('Descreva a imagem em até 4000 caracteres.')
   const apiKey = process.env.OPENAI_API_KEY?.trim()
@@ -111,7 +110,8 @@ export async function generateImage(
 export async function editImage(
   file: { type: string; size: number; arrayBuffer(): Promise<ArrayBuffer> },
   prompt: string,
-  fetchImpl: typeof fetch = fetch
+  fetchImpl: typeof fetch = fetch,
+  signal?: AbortSignal
 ): Promise<GeneratedImage> {
   if (!validateMediaPrompt(prompt)) {
     throw new Error('Descreva a edição em até 4000 caracteres.')
