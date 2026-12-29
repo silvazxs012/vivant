@@ -68,7 +68,7 @@ export function createProvidersFromEnv(
   }
 
   const selected = env.VIVANT_PROVIDER?.toLowerCase()
-  if (selected) {
+  if (selected && providers.some(provider => provider.name === selected)) {
     // An explicit user choice wins, but only if that provider is configured.
     providers.sort((a, b) =>
       Number(b.name === selected) - Number(a.name === selected)
