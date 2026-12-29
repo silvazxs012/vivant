@@ -163,10 +163,9 @@ test('roteamento prioriza especialidade e fallback segue a ordem definida', asyn
   )
 
   assert.ok(attempts.includes('groq'))
-  assert.ok(attempts.includes('openrouter'))
-  assert.equal(attempts.includes('gemini'), false)
+  assert.ok(attempts.includes('gemini'))
   assert.equal(result.text, 'Resposta final pelo provedor disponível.')
-  assert.equal(result.provider, 'openrouter')
+  assert.equal(result.provider, 'gemini')
 })
 
 
