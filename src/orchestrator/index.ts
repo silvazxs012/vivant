@@ -334,9 +334,10 @@ export async function runOrchestration(
   })
   registerOrthogonalTools(toolRegistry)
 
-  // Contextual Skill intelligence runs only for specialized work. Simple chat,
-  // arithmetic and ordinary questions never trigger discovery or installation.
-  let contextualSkillContext = ''
+  // Evaluate contextual Skills in parallel with independent agents. Only the
+  // specialist that can use the result waits for discovery/installation.
+  const contextualSkillPromise = (async (): Promise<string> => {
+    let contextualSkillContext = ''
   const hasAttachments = Boolean(artifactContext)
   if (shouldEvaluateSkillNeed(message, hasAttachments)) {
     try {
@@ -386,6 +387,9 @@ export async function runOrchestration(
         (error instanceof Error ? error.message.slice(0, 240) : 'falha desconhecida')
     }
   }
+
+    return contextualSkillContext
+  })()
 
   const teamBus = new TeamMessageBus()
   registerProjectTools(toolRegistry, {
@@ -474,6 +478,10 @@ export async function runOrchestration(
           task.agentId,
           avoidProviders
         )
+
+        const contextualSkillContext = ['communication', 'media', 'programming'].includes(task.agentId)
+          ? await contextualSkillPromise
+          : ''
 
         const [skillInstructions, memoryContext] = await Promise.all([
           skillManager.getInstructionsForAgent(task.agentId),
