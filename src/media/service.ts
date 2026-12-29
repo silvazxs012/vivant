@@ -1,3 +1,38 @@
+function withRequestTimeout(signal: AbortSignal | undefined, timeoutMs: number): AbortSignal {
+  const timeout = AbortSignal.timeout(timeoutMs)
+  return signal ? AbortSignal.any([signal, timeout]) : timeout
+}
+
+function throwIfAborted(signal?: AbortSignal): void {
+  if (signal?.aborted) {
+    throw signal.reason instanceof Error
+      ? signal.reason
+      : new Error('Operação multimodal cancelada.')
+  }
+}
+
+async function abortableDelay(ms: number, signal?: AbortSignal): Promise<void> {
+  throwIfAborted(signal)
+  await new Promise<void>((resolve, reject) => {
+    const cleanup = () => {
+      clearTimeout(timer)
+      signal?.removeEventListener('abort', onAbort)
+    }
+    const timer = setTimeout(() => {
+      cleanup()
+      resolve()
+    }, ms)
+    const onAbort = () => {
+      cleanup()
+      reject(signal?.reason instanceof Error
+        ? signal.reason
+        : new Error('Operação multimodal cancelada.'))
+    }
+    signal?.addEventListener('abort', onAbort, { once: true })
+    if (signal?.aborted) onAbort()
+  })
+}
+
 export interface GeneratedImage {
   mimeType: string
   base64: string
@@ -29,13 +64,19 @@ export function validateMediaFile(
   return allowed.includes(file.type) && file.size > 0 && file.size <= maxBytes
 }
 
-export async function generateImage(prompt: string): Promise<GeneratedImage> {
+export async function generateImage(
+  prompt: string,
+  signal?: AbortSignal,
+  fetchImpl: typeof fetch = fetch,
+  signal?: AbortSignal
+): Promise<GeneratedImage> {
   if (!validateMediaPrompt(prompt)) throw new Error('Descreva a imagem em até 4000 caracteres.')
   const apiKey = process.env.OPENAI_API_KEY?.trim()
   if (!apiKey) throw new Error('Configure OPENAI_API_KEY para geração de imagens.')
   const model = process.env.OPENAI_IMAGE_MODEL?.trim() || 'gpt-image-2.5-flare'
 
-  const response = await fetch('https://api.openai.com/v1/images/generations', {
+  throwIfAborted(signal)
+  const response = await fetchImpl('https://api.openai.com/v1/images/generations', {
     method: 'POST',
     headers: {
       Authorization: `Bearer ${apiKey}`,
@@ -49,7 +90,7 @@ export async function generateImage(prompt: string): Promise<GeneratedImage> {
       output_format: 'png',
       n: 1
     }),
-    signal: AbortSignal.timeout(120000)
+    signal: withRequestTimeout(signal, 120000)
   })
 
   const raw = await response.text()
@@ -81,6 +122,7 @@ export async function editImage(
   const apiKey = process.env.OPENAI_API_KEY?.trim()
   if (!apiKey) throw new Error('Configure OPENAI_API_KEY para edição de imagens.')
   const model = process.env.OPENAI_IMAGE_MODEL?.trim() || 'gpt-image-2.5-flare'
+  throwIfAborted(signal)
   const bytes = Buffer.from(await file.arrayBuffer())
   const extension = file.type === 'image/jpeg' ? 'jpg' :
     file.type === 'image/webp' ? 'webp' : 'png'
@@ -132,8 +174,10 @@ async function analyzeMediaWithFilesApi(
   file: { type: string; size: number; arrayBuffer(): Promise<ArrayBuffer> },
   prompt: string,
   apiKey: string,
-  model: string
+  model: string,
+  signal?: AbortSignal
 ): Promise<MediaAnalysis> {
+  throwIfAborted(signal)
   const bytes = Buffer.from(await file.arrayBuffer())
   const start = await fetch('https://generativelanguage.googleapis.com/upload/v1beta/files', {
     method: 'POST',
@@ -146,7 +190,7 @@ async function analyzeMediaWithFilesApi(
       'Content-Type': 'application/json'
     },
     body: JSON.stringify({ file: { displayName: `VIVANT-${file.type.split('/')[0]}-analysis` } }),
-    signal: AbortSignal.timeout(60000)
+    signal: withRequestTimeout(signal, 60000)
   })
   if (!start.ok) throw new Error(`Falha ao iniciar upload de mídia (HTTP ${start.status}).`)
   const uploadUrl = start.headers.get('x-goog-upload-url')
@@ -181,12 +225,12 @@ async function analyzeMediaWithFilesApi(
       if (Date.now() >= deadline) {
         throw new Error('O processamento da mídia excedeu três minutos.')
       }
-      await new Promise(resolve => setTimeout(resolve, 3000))
+      await abortableDelay(3000, signal)
       const statusResponse = await fetch(
         `https://generativelanguage.googleapis.com/v1beta/${fileName}`,
         {
           headers: { 'x-goog-api-key': apiKey },
-          signal: AbortSignal.timeout(30000)
+          signal: withRequestTimeout(signal, 30000)
         }
       )
       if (!statusResponse.ok) {
@@ -214,7 +258,7 @@ async function analyzeMediaWithFilesApi(
           }],
           generationConfig: { temperature: 0.2 }
         }),
-        signal: AbortSignal.timeout(180000)
+        signal: withRequestTimeout(signal, 180000)
       }
     )
     const data = await parseGeminiResponse(response)
@@ -243,7 +287,8 @@ async function analyzeMediaWithFilesApi(
 export async function analyzeMedia(
   file: { type: string; size: number; arrayBuffer(): Promise<ArrayBuffer> },
   kind: 'image' | 'video' | 'audio' | 'document',
-  prompt: string
+  prompt: string,
+  signal?: AbortSignal
 ): Promise<MediaAnalysis> {
   if (!validateMediaPrompt(prompt)) throw new Error('Informe uma pergunta em até 4000 caracteres.')
   if (!validateMediaFile(file, kind)) {
@@ -261,9 +306,10 @@ export async function analyzeMedia(
   const model = process.env.GEMINI_MEDIA_MODEL?.trim() || 'gemini-3.8-flash'
 
   if (kind !== 'image') {
-    return analyzeMediaWithFilesApi(file, prompt, apiKey, model)
+    return analyzeMediaWithFilesApi(file, prompt, apiKey, model, signal)
   }
 
+  throwIfAborted(signal)
   const bytes = Buffer.from(await file.arrayBuffer())
   const response = await fetch(
     `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,
@@ -283,7 +329,7 @@ export async function analyzeMedia(
         }],
         generationConfig: { temperature: 0.2 }
       }),
-      signal: AbortSignal.timeout(90000)
+      signal: withRequestTimeout(signal, 90000)
     }
   )
 
