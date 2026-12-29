@@ -285,7 +285,8 @@ export async function executeAgent(
       toolResult = await context.tools.execute(
         agentId,
         request.name,
-        request.input
+        request.input,
+        context.signal
       )
     } catch (error) {
       toolResult = {
