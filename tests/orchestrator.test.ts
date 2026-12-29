@@ -464,3 +464,16 @@ test('allocates larger output budgets to content creation and final synthesis', 
   assert.equal(budgets.get('communication'), 5000)
   assert.equal(budgets.get('synthesis'), 8192)
 })
+
+
+test('content creation prompts require real deliverables and forbid fabricated files or testimonials', () => {
+  const communication = getAgent('communication')?.systemPrompt || ''
+  const synthesis = getAgent('synthesis')?.systemPrompt || ''
+
+  assert.match(communication, /material real que o comprador receberá/)
+  assert.match(communication, /sem que uma ferramenta tenha realmente gerado/)
+  assert.match(communication, /Não invente depoimentos/)
+  assert.match(synthesis, /escreva o conteúdo que o comprador receberá/)
+  assert.match(synthesis, /se nenhuma ferramenta tiver criado o arquivo/)
+  assert.match(synthesis, /preços em reais/)
+})
