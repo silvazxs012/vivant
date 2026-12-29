@@ -164,6 +164,26 @@ export class ProjectHistory {
     return record.id
   }
 
+  async verifyUnchanged(id: string): Promise<void> {
+    const record = await this.readSnapshot(id)
+    if (record.status !== 'prepared') throw new Error('Snapshot não está aguardando confirmação.')
+    const { root, target } = await this.resolveTarget(record.path)
+    if (root !== record.root) throw new Error('O snapshot pertence a outro projeto.')
+    let current: Buffer | null = null
+    try {
+      current = await readFile(target)
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error
+    }
+    if (record.existed) {
+      if (!current || hash(current) !== record.previousHash) {
+        throw new Error('Conflito: o arquivo foi alterado antes da gravação. Nenhuma alteração foi aplicada.')
+      }
+    } else if (current) {
+      throw new Error('Conflito: o arquivo foi criado por outro processo antes da gravação.')
+    }
+  }
+
   async commit(id: string): Promise<void> {
     const record = await this.readSnapshot(id)
     if (record.status !== 'prepared') throw new Error('Snapshot não está aguardando confirmação.')
