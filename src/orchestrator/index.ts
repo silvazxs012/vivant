@@ -86,13 +86,13 @@ export interface OrchestrationResult {
 const ALLOWED_PROVIDERS = new Set(['groq', 'openrouter', 'chatgpt'])
 
 const PROVIDER_PRIORITIES: Record<string, string[]> = {
-  programming: ['groq', 'openrouter'],
-  research: ['openrouter', 'groq'],
-  communication: ['groq', 'openrouter'],
-  reasoning: ['groq', 'openrouter'],
-  audit: ['openrouter', 'groq'],
+  programming: ['chatgpt', 'groq', 'openrouter'],
+  research: ['chatgpt', 'openrouter', 'groq'],
+  communication: ['chatgpt', 'groq', 'openrouter'],
+  reasoning: ['chatgpt', 'groq', 'openrouter'],
+  audit: ['openrouter', 'chatgpt', 'groq'],
   synthesis: ['chatgpt', 'groq', 'openrouter'],
-  media: ['openrouter', 'groq']
+  media: ['chatgpt', 'openrouter', 'groq']
 }
 
 export function orderProvidersForAgent(
@@ -103,8 +103,8 @@ export function orderProvidersForAgent(
   // Feedback explícito só influencia o roteamento após amostra mínima e sem
   // violações automáticas: provedores continuam limitados à allowlist existente.
   const priorities = [...new Set([
-    ...learnedProviderOrder,
-    ...(PROVIDER_PRIORITIES[agentId] || [])
+    ...(PROVIDER_PRIORITIES[agentId] || []),
+    ...learnedProviderOrder
   ])]
   const allowed = providers.filter(provider =>
     ALLOWED_PROVIDERS.has(provider.name)
