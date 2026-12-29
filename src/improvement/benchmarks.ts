@@ -113,6 +113,17 @@ export function scoreBenchmarkAnswer(
   }
   // Empty model output is a valid benchmark failure, not a reason to discard
   // the entire run and lose the evidence.
+  if (answer.trim().length === 0) {
+    return {
+      caseId: testCase.id,
+      category: testCase.category,
+      score: 0,
+      passed: false,
+      missingConcepts: [...testCase.requiredConcepts],
+      forbiddenClaims: [],
+      durationMs: Math.floor(durationMs)
+    }
+  }
   const normalized = normalize(answer)
   const missingConcepts = testCase.requiredConcepts.filter(
     concept => !normalized.includes(normalize(concept))
@@ -122,7 +133,6 @@ export function scoreBenchmarkAnswer(
   )
   const hasLengthLimit = Number.isInteger(testCase.maxOutputCharacters) &&
     (testCase.maxOutputCharacters || 0) > 0
-  const hasUsableOutput = answer.trim().length > 0
   const tooLong = Boolean(hasLengthLimit &&
     answer.length > (testCase.maxOutputCharacters || 0))
   const total = testCase.requiredConcepts.length +
@@ -130,7 +140,7 @@ export function scoreBenchmarkAnswer(
     (hasLengthLimit ? 1 : 0)
   const earned = testCase.requiredConcepts.length - missingConcepts.length +
     (testCase.forbiddenClaims || []).length - forbiddenClaims.length +
-    (hasLengthLimit && hasUsableOutput && !tooLong ? 1 : 0)
+    (hasLengthLimit && !tooLong ? 1 : 0)
   const score = total > 0
     ? Math.round(Math.max(0, earned / total) * 100)
     : 0
