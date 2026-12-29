@@ -1,6 +1,9 @@
 name: VIVANT Development Lab
 
 on:
+  push:
+    branches:
+      - feature/vivant-omnis-generation
   pull_request:
     branches:
       - feature/contextual-skill-intelligence-ui
