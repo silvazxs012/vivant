@@ -66,6 +66,7 @@ on:
       - feature/vivant-autonomous-skill-finder
       - master
 
+# The contextual chat workspace branch is included in push validation.
 permissions:
   contents: read
 
@@ -117,7 +118,7 @@ jobs:
                 via: item.via
               }));
             }
-            # CI also validates the contextual chat workspace branch.\n            fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY,
+            fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY,
               "## Dependency audit\\n\\n" +
               "```json\\n" + JSON.stringify({summary, vulnerabilities: report.vulnerabilities ?? {}}, null, 2) + "\\n```\\n");
           '
