@@ -180,6 +180,7 @@ export class ToolRegistry {
     const forwardAbort = () => controller.abort(
       signal?.reason ?? new Error('Execução cancelada pelo usuário.')
     )
+    let rejectCancellation: (() => void) | undefined
 
     try {
       signal?.addEventListener('abort', forwardAbort, { once: true })
@@ -194,7 +195,7 @@ export class ToolRegistry {
       })
       const cancelled = new Promise<never>((_, reject) => {
         if (!signal) return
-        const rejectCancellation = () => {
+        rejectCancellation = () => {
           const error = signal.reason instanceof Error
             ? signal.reason
             : new Error('Execução cancelada pelo usuário.')
@@ -238,6 +239,9 @@ export class ToolRegistry {
     } finally {
       if (timer) clearTimeout(timer)
       signal?.removeEventListener('abort', forwardAbort)
+      if (rejectCancellation) {
+        signal?.removeEventListener('abort', rejectCancellation)
+      }
     }
   }
 }
