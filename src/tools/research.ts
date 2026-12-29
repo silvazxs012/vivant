@@ -22,7 +22,7 @@ export function registerResearchTools(
     agents: ['research', 'reasoning', 'audit'],
     timeoutMs: 30000,
     validate: validResearchInput,
-    execute: async ({ queries }, signal) => deepResearch(queries, {
+    execute: async ({ queries }, signal) => deepResearch(queries as string[], {
       apiKey: env.TAVILY_API_KEY?.trim(),
       signal,
       timeoutMs: 20000
