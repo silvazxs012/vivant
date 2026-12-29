@@ -205,7 +205,7 @@ async function analyzeMediaWithFilesApi(
       'Content-Type': file.type
     },
     body: bytes,
-    signal: AbortSignal.timeout(120000)
+    signal: withRequestTimeout(signal, 120000)
   })
   if (!upload.ok) throw new Error(`Falha no upload de mídia (HTTP ${upload.status}).`)
   const uploaded = await parseGeminiResponse(upload)
