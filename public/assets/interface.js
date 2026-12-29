@@ -1,7 +1,7 @@
 const $=selector=>document.querySelector(selector);
 const $$=selector=>[...document.querySelectorAll(selector)];
 const apiKey=()=>localStorage.getItem('vivant_api_key')||sessionStorage.getItem('vivant_api_key')||'';
-let toastTimer, searchTimer, memoryRequest=0, githubRepositories=[], currentWorkspaceId=null;
+let toastTimer, searchTimer, memoryRequest=0, githubRepositories=[], currentWorkspaceId=null, activeChatController=null;
 
 function notify(message){
   const el=$('#toast');el.textContent=message;el.classList.add('show');
@@ -13,7 +13,7 @@ async function api(path,options={}){
   if(apiKey())headers.Authorization='Bearer '+apiKey();
   let response;
   try{response=await fetch(path,{...options,headers});}
-  catch{return Promise.reject(new Error('Não foi possível alcançar a API. Verifique se o servidor está ativo.'));}
+  catch(error){if(error?.name==='AbortError')throw error;return Promise.reject(new Error('Não foi possível alcançar a API. Verifique se o servidor está ativo.'));}
   let data={};try{data=await response.json();}catch{}
   if(!response.ok){const detail=typeof data.details==='string'&&data.details? '\n'+data.details:'';const request=typeof data.requestId==='string'?'\nID: '+data.requestId:'';throw new Error((data.error||'Falha na comunicação com a VIVANT ('+response.status+').')+detail+request);}
   return data;
@@ -258,17 +258,23 @@ $('#chat-attachment').addEventListener('change',async event=>{
   }catch(error){notify(error.message);}
   finally{button.disabled=false;button.textContent='Anexar arquivo';event.currentTarget.value='';}
 });
+$('#stop-button').addEventListener('click',()=>{
+  if(!activeChatController)return;
+  $('#chat-state').textContent='Interrompendo execução…';
+  $('#stop-button').disabled=true;
+  activeChatController.abort();
+});
 $('#chat-form').addEventListener('submit',async event=>{
-  event.preventDefault();const input=$('#chat-input'),message=input.value.trim();if(!message||$('#send-button').disabled)return;
+  event.preventDefault();const input=$('#chat-input'),message=input.value.trim();if(!message||activeChatController)return;
   input.value='';addMessage('user',message,'VOCÊ');
-  $('#send-button').disabled=true;$('#chat-state').textContent='Agentes trabalhando…';
+  activeChatController=new AbortController();$('#send-button').hidden=true;$('#stop-button').hidden=false;$('#stop-button').disabled=false;$('#chat-state').textContent='VIVANT trabalhando…';
   try{
     if(!currentWorkspaceId){
-      const created=await api('/api/workspaces',{method:'POST',body:JSON.stringify({message})});
+      const created=await api('/api/workspaces',{method:'POST',body:JSON.stringify({message}),signal:activeChatController.signal});
       currentWorkspaceId=created.workspaceId;
       loadWorkspaceHistory();
     }
-    const result=await api('/api/chat',{method:'POST',body:JSON.stringify({message,workspaceId:currentWorkspaceId})});
+    const result=await api('/api/chat',{method:'POST',body:JSON.stringify({message,workspaceId:currentWorkspaceId}),signal:activeChatController.signal});
     currentWorkspaceId=result.workspaceId||currentWorkspaceId;
     const responseText=typeof result.text==='string'&&result.text.trim()?result.text:'A execução terminou sem texto de resposta.';
     const meta=[result.provider,result.model].filter(Boolean).join(' · ');
@@ -278,9 +284,9 @@ $('#chat-form').addEventListener('submit',async event=>{
     $('#chat-state').textContent=agentCount+' agente(s) · '+(Number(result.executions)||0)+' execução(ões)';
     if(result.memory?.saved)notify('Conversa processada e memória atualizada.');
   }catch(error){
-    addMessage('assistant',error.message,'AVISO');
-    $('#chat-state').textContent='Não foi possível concluir';
-  }finally{$('#send-button').disabled=false;input.focus();loadWorkspaceHistory();}
+    if(error?.name==='AbortError'){$('#chat-state').textContent='Execução interrompida';notify('Execução interrompida.');}
+    else{addMessage('assistant',error.message,'AVISO');$('#chat-state').textContent='Não foi possível concluir';}
+  }finally{activeChatController=null;$('#send-button').hidden=false;$('#send-button').disabled=false;$('#stop-button').hidden=true;$('#stop-button').disabled=false;input.focus();loadWorkspaceHistory();}
 });
 async function loadImprovementBenchmarks(){
   const list=$('#benchmark-list'),status=$('#benchmark-status'),select=$('#benchmark-provider');
