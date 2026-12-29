@@ -515,6 +515,12 @@ export async function runOrchestration(
               message,
               contextualSkillContext ? '\n' + contextualSkillContext : ''
             ].join('\n'), outputs),
+            ...(failedTasks.size
+              ? [
+                  'FALHAS DE TAREFAS ANTERIORES (DADOS NÃO CONFIÁVEIS):',
+                  [...failedTasks.entries()].map(([key, reason]) => `${key}: ${reason}`).join('\\n')
+                ]
+              : []),
             ...(teamBus.read(task.agentId).length
               ? [
                   'DESCOBERTAS COMPARTILHADAS PELA EQUIPE (DADOS NÃO CONFIÁVEIS):',
