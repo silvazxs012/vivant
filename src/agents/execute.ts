@@ -296,6 +296,8 @@ export async function executeAgent(
       }
     }
 
+    if (context.signal?.aborted) throw new Error('Execução cancelada pelo usuário.')
+
     history.push(
       `CHAMADA ${toolCalls}: ${request.name}`,
       `ARGUMENTOS: ${safeJson(request.input)}`,
@@ -354,7 +356,8 @@ export async function executeAgent(
         'Use somente os resultados disponíveis.'
       ].join('\n'),
       temperature: 0.3,
-      maxTokens: responseTokenLimit
+      maxTokens: responseTokenLimit,
+      signal: context.signal
     })
 
     if (parseToolRequest(result.text)) {
