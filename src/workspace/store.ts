@@ -355,10 +355,15 @@ export class WorkspaceStore {
   }
 
   cancelWorkspace(workspaceId: string): void {
+    const now = new Date().toISOString()
     this.db.prepare(`
       UPDATE workspaces SET status = 'cancelled', updated_at = ?
       WHERE id = ?
-    `).run(new Date().toISOString(), workspaceId)
+    `).run(now, workspaceId)
+    this.db.prepare(`
+      UPDATE workspace_tasks SET status = 'cancelled', updated_at = ?
+      WHERE workspace_id = ? AND status IN ('pending', 'in_progress')
+    `).run(now, workspaceId)
   }
 
   failWorkspace(workspaceId: string): void {
