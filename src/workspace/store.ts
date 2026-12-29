@@ -17,7 +17,7 @@ export function buildWorkspaceConversationContext(
     .filter(item => item.sender === 'user' || item.sender === 'assistant')
     .slice(-10)
     .map(item => `${item.sender === 'user' ? 'USUÁRIO' : 'VIVANT'}: ${String(item.content || '').slice(0, 1200)}`)
-    .join('\\n')
+    .join('\n')
     .slice(-7000)
 }
 
