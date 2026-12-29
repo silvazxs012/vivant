@@ -15,6 +15,7 @@ export interface AgentExecution {
 
 export interface AgentContext {
   provider: AIProvider
+  signal?: AbortSignal
   message: string
   system?: string
   previousFindings?: string[]
