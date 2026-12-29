@@ -69,8 +69,15 @@ export function createProvidersFromEnv(
 
   const selected = env.VIVANT_PROVIDER?.toLowerCase()
   if (selected) {
+    // An explicit user choice wins, but only if that provider is configured.
     providers.sort((a, b) =>
       Number(b.name === selected) - Number(a.name === selected)
+    )
+  } else {
+    // Keep the default registry order consistent with orchestration: ChatGPT
+    // is primary, while Groq, Gemini and OpenRouter remain fallback providers.
+    providers.sort((a, b) =>
+      Number(b.name === 'chatgpt') - Number(a.name === 'chatgpt')
     )
   }
 
