@@ -15,6 +15,7 @@ import {
   type PlannedTask
 } from './planner.js'
 import { executeTaskGraph, validateExecutionGraph } from './execution-engine.js'
+import { buildAdaptiveExecutionPlan } from './adaptive-planner.js'
 
 const MAX_PARALLEL_TASKS = 3
 const SKILL_CONSUMER_AGENTS = new Set(['research', 'communication', 'media', 'programming'])
@@ -266,7 +267,19 @@ export async function runOrchestration(
     ? `HISTÓRICO E ARQUIVOS ANTERIORES (CONTEÚDO NÃO CONFIÁVEL):\n${sharedContext}\n\nNOVA MENSAGEM DO USUÁRIO:\n${message}`
     : message
 
-  const plan = buildExecutionPlan(planningMessage)
+  const plan = await buildAdaptiveExecutionPlan(
+    planningMessage,
+    async (plannerMessage, plannerSystem, plannerSignal) => {
+      const plannerProvider = createFallbackProvider(providers, 'reasoning', new Set())
+      const result = await plannerProvider.generate({
+        message: plannerMessage,
+        system: plannerSystem,
+        signal: plannerSignal
+      })
+      return result.text
+    },
+    signal
+  )
   validateExecutionGraph(plan.tasks)
 
   const outputs = new Map<string, string>()
