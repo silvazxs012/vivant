@@ -100,7 +100,7 @@ export function buildExecutionPlan(message: string): ExecutionPlan {
 
   const tasks: PlannedTask[] = [...specialistTasks]
 
-  const shouldAudit = complexity === 'complex'
+  // Multi-domain intermediate plans also benefit from an independent review.\n  // Keep small plans lean to avoid unnecessary latency and provider cost.\n  const shouldAudit = complexity === 'complex' ||\n    (complexity === 'intermediate' && specialistTasks.length >= 3)
 
   if (shouldAudit) {
     tasks.push({
