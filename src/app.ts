@@ -816,7 +816,7 @@ app.post('/api/media/voice/generate', async (c) => {
     return c.json({ error: 'JSON inválido.' }, 400)
   }
   try {
-    const voice = await generateVoice(body)
+    const voice = await generateVoice(body, undefined, c.req.raw.signal)
     return c.json({ voice })
   } catch (error) {
     const message = error instanceof Error ? error.message : 'Não foi possível gerar a voz.'
