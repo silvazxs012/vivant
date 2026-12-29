@@ -53,6 +53,21 @@ test('rollback removes a file that was created by the recorded write', async () 
   }
 })
 
+test('detects a concurrent edit before applying the prepared write', async () => {
+  const f = await fixture()
+  try {
+    const file = join(f.project, 'app.ts')
+    await writeFile(file, 'original')
+    const id = await f.manager.prepare('app.ts', 'planned')
+    await writeFile(file, 'external edit')
+    await assert.rejects(f.manager.verifyUnchanged(id), /alterado antes da gravação/)
+    assert.equal(await readFile(file, 'utf8'), 'external edit')
+    await f.manager.discard(id)
+  } finally {
+    await rm(f.temporary, { recursive: true, force: true })
+  }
+})
+
 test('refuses rollback when the target changed after the snapshot', async () => {
   const f = await fixture()
   try {
