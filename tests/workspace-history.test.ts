@@ -90,3 +90,19 @@ test('deletes a conversation and cascades its messages', () => {
     store.close()
   }
 })
+
+
+test('cancelling a workspace also cancels pending and running tasks', () => {
+  const store = new WorkspaceStore(':memory:')
+  try {
+    const id = store.createWorkspace('Tarefa interrompida')
+    const task = store.createTask(id, 'research', 'Pesquisar')
+    store.updateTask(task, 'in_progress')
+    store.cancelWorkspace(id)
+    const restored = store.getWorkspace(id) as { workspace: { status: string }; tasks: Array<{ status: string }> }
+    assert.equal(restored.workspace.status, 'cancelled')
+    assert.equal(restored.tasks[0].status, 'cancelled')
+  } finally {
+    store.close()
+  }
+})
