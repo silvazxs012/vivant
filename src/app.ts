@@ -1176,7 +1176,8 @@ app.post('/api/chat', async (c) => {
       typeof body.system === 'string' ? body.system : undefined,
       getWorkspaceStore(),
       new MemoryRetriever(memoryStore),
-      typeof body.workspaceId === 'string' ? body.workspaceId : undefined
+      typeof body.workspaceId === 'string' ? body.workspaceId : undefined,
+      c.req.raw.signal
     )
 
     // Persist only explicit, durable statements after a successful response.
