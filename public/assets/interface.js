@@ -259,7 +259,7 @@ $('#chat-form').addEventListener('submit',async event=>{
     if(!currentWorkspaceId){
       const created=await api('/api/workspaces',{method:'POST',body:JSON.stringify({message})});
       currentWorkspaceId=created.workspaceId;
-      await loadWorkspaceHistory();
+      loadWorkspaceHistory();
     }
     const result=await api('/api/chat',{method:'POST',body:JSON.stringify({message,workspaceId:currentWorkspaceId})});
     currentWorkspaceId=result.workspaceId||currentWorkspaceId;
@@ -273,7 +273,7 @@ $('#chat-form').addEventListener('submit',async event=>{
   }catch(error){
     addMessage('assistant',error.message,'AVISO');
     $('#chat-state').textContent='Não foi possível concluir';
-  }finally{$('#send-button').disabled=false;input.focus();await loadWorkspaceHistory();}
+  }finally{$('#send-button').disabled=false;input.focus();loadWorkspaceHistory();}
 });
 async function loadImprovementBenchmarks(){
   const list=$('#benchmark-list'),status=$('#benchmark-status'),select=$('#benchmark-provider');
