@@ -168,6 +168,7 @@ export function registerProjectTools(
             encoding: 'utf8',
             flag: 'wx'
           })
+          await history.verifyUnchanged(snapshotId)
           await fs.rename(temp, target)
           wrote = true
           await history.commit(snapshotId)
