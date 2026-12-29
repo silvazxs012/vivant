@@ -6,7 +6,7 @@ import { setTimeout as delay } from 'node:timers/promises'
 const baseURL = 'http://127.0.0.1:8788'
 const evidenceDir = 'artifacts/lab'
 await mkdir(evidenceDir, { recursive: true })
-const server = spawn('npm', ['run', 'dev'], {
+const server = spawn(process.execPath, ['node_modules/tsx/dist/cli.mjs', 'src/index.ts'], {
   env: { ...process.env, HOST: '127.0.0.1', PORT: '8788' },
   stdio: ['ignore', 'pipe', 'pipe']
 })
