@@ -492,3 +492,8 @@ html,body,.main,#view-chat.view.active{background:#000!important}
 .conversation-action.danger:hover{color:#ff8585}
 .conversation-action:disabled{opacity:.4}
 @media(max-width:760px){.conversation-actions{opacity:1}.conversation-action{width:30px;height:30px}}
+
+
+.stop-button{width:38px;height:38px;border:0;border-radius:50%;background:#b84a4a;color:#fff;font-size:14px;line-height:1}
+.stop-button:hover{background:#d45a5a}
+.stop-button[hidden],.send-button[hidden]{display:none!important}
