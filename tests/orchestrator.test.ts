@@ -514,3 +514,13 @@ test('continues with available agent results when one specialist fails', async (
   assert.match(result.text, /Produto final criado/)
   assert.ok(result.executions >= 2)
 })
+
+
+test('todos os agentes aplicam as regras globais de qualidade e honestidade', () => {
+  for (const agent of AGENTS) {
+    assert.ok(agent.systemPrompt.includes('objetivo real do usuário'), agent.id)
+    assert.ok(agent.systemPrompt.includes('informação indispensável'), agent.id)
+    assert.ok(agent.systemPrompt.includes('resultados efetivamente retornados'), agent.id)
+    assert.ok(agent.systemPrompt.includes('Não invente fatos'), agent.id)
+  }
+})
