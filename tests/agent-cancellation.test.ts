@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { executeAgent } from '../src/agents/execute.js'
-import type { AIProvider } from '../src/providers/types.js'
+import type { AIProvider, GenerateResult } from '../src/providers/types.js'
 
 test('propagates AbortSignal to the active provider request', async () => {
   const controller = new AbortController()
@@ -11,7 +11,7 @@ test('propagates AbortSignal to the active provider request', async () => {
     model: 'cancellation-test-model',
     async generate(options) {
       started = true
-      return await new Promise((_, reject) => {
+      return await new Promise<GenerateResult>((_, reject) => {
         if (options.signal?.aborted) {
           reject(new Error('provider aborted'))
           return
