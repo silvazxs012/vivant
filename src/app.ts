@@ -936,6 +936,20 @@ app.get('/api/improvements/benchmarks', (c) => {
   }
 })
 
+app.get('/api/improvements/benchmarks/compare', (c) => {
+  try {
+    const baselineId = c.req.query('baselineId') || ''
+    const candidateId = c.req.query('candidateId') || ''
+    return c.json({
+      comparison: getBenchmarkStore().compare(baselineId, candidateId)
+    })
+  } catch (error) {
+    return c.json({
+      error: error instanceof Error ? error.message : 'Não foi possível comparar benchmarks.'
+    }, 400)
+  }
+})
+
 app.post('/api/improvements/benchmarks/run', async (c) => {
   let body: Record<string, unknown>
   try { body = await c.req.json() } catch {
