@@ -29,6 +29,18 @@ const MAX_LIMIT = 50
 const DEFAULT_LIMIT = 10
 const DEFAULT_CONTEXT_CHARS = 8000
 const MAX_CONTEXT_CHARS = 30000
+const MAX_QUERY_TOKENS = 24
+
+const STOP_WORDS = new Set([
+  'a', 'ao', 'aos', 'as', 'ate', 'com', 'como', 'da', 'das', 'de',
+  'dela', 'dele', 'do', 'dos', 'e', 'ela', 'elas', 'ele', 'eles',
+  'em', 'entre', 'essa', 'esse', 'esta', 'este', 'eu', 'foi', 'foram',
+  'isso', 'isto', 'ja', 'lhe', 'mas', 'me', 'meu', 'minha', 'muito',
+  'na', 'nas', 'nem', 'no', 'nos', 'nossa', 'nosso', 'num', 'numa',
+  'o', 'os', 'ou', 'para', 'pela', 'pelo', 'por', 'qual', 'quando',
+  'que', 'quem', 'se', 'sem', 'seu', 'sua', 'tambem', 'tem', 'ter',
+  'teu', 'tu', 'um', 'uma', 'umas', 'uns', 'voce', 'voces'
+])
 
 function normalizeTokens(value: string): string[] {
   return [...new Set(
@@ -37,7 +49,7 @@ function normalizeTokens(value: string): string[] {
       .replace(/\p{Diacritic}/gu, '')
       .toLowerCase()
       .match(/[\p{L}\p{N}_-]+/gu) ?? [],
-  )]
+  )].filter(token => token.length >= 2 && !STOP_WORDS.has(token))
 }
 
 function validateScopeId(value: string | undefined, label: string): void {
@@ -78,8 +90,8 @@ function calculateScore(
   const freshness = 1 / (1 + ageDays / 30)
 
   return Number((
-    confidence * 0.55 +
-    coverage * 0.30 +
+    confidence * 0.45 +
+    coverage * 0.40 +
     freshness * 0.15
   ).toFixed(6))
 }
@@ -167,7 +179,7 @@ export class MemoryRetriever {
     options: MemoryRetrievalOptions = {},
   ): MemoryRetrievalResult {
     const normalizedQuery = query.trim().slice(0, 300)
-    const queryTokens = normalizeTokens(normalizedQuery)
+    const queryTokens = normalizeTokens(normalizedQuery).slice(0, MAX_QUERY_TOKENS)
 
     const limit = options.limit ?? DEFAULT_LIMIT
     const maxContextChars =
@@ -202,50 +214,25 @@ export class MemoryRetriever {
       }
     }
 
-    const candidates = new Map<string, MemoryRecord>()
-
     const searchOptions = {
       kind: options.kind,
       limit: MAX_LIMIT,
+      match: 'any' as const,
     }
 
-    const globalMemories = this.store.search(
-      normalizedQuery,
-      { ...searchOptions, scope: 'global' },
-    )
+    const candidates = new Map<string, MemoryRecord>()
+    const scopes: Array<{ scope: 'global' | 'agent' | 'workspace'; scopeId?: string }> = [
+      { scope: 'global' }
+    ]
+    if (options.agentId) scopes.push({ scope: 'agent', scopeId: options.agentId })
+    if (options.workspaceId) scopes.push({ scope: 'workspace', scopeId: options.workspaceId })
 
-    for (const memory of globalMemories) {
-      candidates.set(memory.id, memory)
-    }
-
-    if (options.agentId) {
-      const agentMemories = this.store.search(
-        normalizedQuery,
-        {
-          ...searchOptions,
-          scope: 'agent',
-          scopeId: options.agentId,
-        },
-      )
-
-      for (const memory of agentMemories) {
-        candidates.set(memory.id, memory)
-      }
-    }
-
-    if (options.workspaceId) {
-      const workspaceMemories = this.store.search(
-        normalizedQuery,
-        {
-          ...searchOptions,
-          scope: 'workspace',
-          scopeId: options.workspaceId,
-        },
-      )
-
-      for (const memory of workspaceMemories) {
-        candidates.set(memory.id, memory)
-      }
+    for (const scope of scopes) {
+      const memories = this.store.search(normalizedQuery, {
+        ...searchOptions,
+        ...scope,
+      })
+      for (const memory of memories) candidates.set(memory.id, memory)
     }
 
     const ranked = [...candidates.values()]
