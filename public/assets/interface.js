@@ -229,7 +229,7 @@ async function openWorkspaceHistory(id){
 }
 $('#new-chat').addEventListener('click',()=>{
   if($('#messages').querySelector('.message')&&!confirm('Começar uma nova conversa? As mensagens desta tela serão apagadas.'))return;
-  resetChat();loadWorkspaceHistory();$('#chat-input').focus();
+  resetChat();loadWorkspaceHistory();closeMobileMenu();$('#chat-input').focus();
 });
 $('#chat-upload').addEventListener('click',()=>$('#chat-attachment').click());
 $('#chat-attachment').addEventListener('change',async event=>{
