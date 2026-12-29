@@ -802,7 +802,7 @@ app.post('/api/media/audio/edit', async (c) => {
   }
   if (!(file instanceof File)) return c.json({ error: 'Envie um arquivo de áudio.' }, 400)
   try {
-    const audio = await editAudio(file, edit)
+    const audio = await editAudio(file, edit, undefined, c.req.raw.signal)
     return c.json({ audio })
   } catch (error) {
     const message = error instanceof Error ? error.message : 'Não foi possível editar o áudio.'
@@ -850,7 +850,7 @@ app.post('/api/media/video/edit', async (c) => {
   }
   if (!(file instanceof File)) return c.json({ error: 'Envie um arquivo de vídeo.' }, 400)
   try {
-    const video = await editVideo(file, edit)
+    const video = await editVideo(file, edit, undefined, c.req.raw.signal)
     return c.json({ video })
   } catch (error) {
     const message = error instanceof Error ? error.message : 'Não foi possível editar o vídeo.'
