@@ -10,10 +10,7 @@ import { registerProjectTools } from '../tools/project.js'
 import { registerMediaTools } from '../tools/media.js'
 import { getTaskOutcomeStore } from '../improvement/outcomes.js'
 import { buildWorkspaceConversationContext, type WorkspaceStore } from '../workspace/store.js'
-import {
-  buildExecutionPlan,
-  type PlannedTask
-} from './planner.js'
+import type { PlannedTask } from './planner.js'
 import { executeTaskGraph, validateExecutionGraph } from './execution-engine.js'
 import { buildAdaptiveExecutionPlan } from './adaptive-planner.js'
 
