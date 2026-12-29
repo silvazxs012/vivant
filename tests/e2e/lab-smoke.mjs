@@ -62,7 +62,7 @@ try {
   await page.locator('#sidebar.open').waitFor({ state: 'visible' })
   if (!(await page.locator('#mobile-scrim.show').isVisible())) throw new Error('Fundo do menu mobile não foi exibido.')
   await page.locator('#mobile-scrim').click({ position: { x: 350, y: 400 } })
-  await page.locator('#sidebar.open').waitFor({ state: 'hidden' })
+  await page.waitForFunction(() => !document.querySelector('#sidebar').classList.contains('open'))
 
   await page.setViewportSize({ width: 1365, height: 900 })
   await page.reload({ waitUntil: 'domcontentloaded' })
