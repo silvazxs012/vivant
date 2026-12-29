@@ -1,7 +1,7 @@
 import { Hono, type Context, type Next } from 'hono'
 import { serveStatic } from '@hono/node-server/serve-static'
 import { bodyLimit } from 'hono/body-limit'
-import { timingSafeEqual } from 'node:crypto'
+import { randomUUID, timingSafeEqual } from 'node:crypto'
 import { AGENTS } from './agents/catalog.js'
 import { runOrchestration } from './orchestrator/index.js'
 import {
@@ -1192,9 +1192,34 @@ app.post('/api/chat', async (c) => {
     }
 
     return c.json({ ...result, memory: memoryResult, outcomeId })
-  } catch {
+  } catch (error) {
+    const requestId = randomUUID()
+    const rawDetail = error instanceof Error
+      ? `${error.name}: ${error.message}`
+      : String(error || 'Erro desconhecido')
+    const detail = rawDetail
+      .replace(/(?:sk-[A-Za-z0-9_-]{16,}|gsk_[A-Za-z0-9_-]{16,}|AIza[0-9A-Za-z_-]{20,}|or-v1-[0-9A-Za-z_-]{20,}|xai-[0-9A-Za-z_-]{20,}|AIza[0-9A-Za-z_-]{20,}|or-v1-[0-9A-Za-z_-]{20,}|xai-[0-9A-Za-z_-]{20,}|Bearer\s+[^\s]+)/gi, '[credencial ocultada]')
+      .slice(0, 600)
+    console.error(`[VIVANT_CHAT_ERROR] requestId=${requestId} ${detail}`)
+    if (typeof body.workspaceId === 'string') {
+      try {
+        getWorkspaceStore().addMessage(
+          body.workspaceId,
+          'assistant',
+          `Não consegui concluir esta solicitação. ${detail} (ID: ${requestId})`,
+          'error'
+        )
+      } catch {
+        // Preserve the original execution error if diagnostic persistence fails.
+      }
+    }
+    if (error instanceof Error && error.stack) {
+      console.error(error.stack.replace(/(?:sk-[A-Za-z0-9_-]{16,}|gsk_[A-Za-z0-9_-]{16,})/gi, '[credencial ocultada]'))
+    }
     return c.json({
-      error: 'Falha durante a execução dos agentes.'
+      error: 'Falha durante a execução dos agentes.',
+      details: detail,
+      requestId
     }, 502)
   }
 })

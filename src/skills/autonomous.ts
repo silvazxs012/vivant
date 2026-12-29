@@ -210,16 +210,83 @@ async function collectCandidates(query: string): Promise<{ candidates: Candidate
   }
 }
 
-async function findAndInstallBest(query: string) {
+export interface SkillCandidateForRanking {
+  name: string
+  description: string
+  repository: string
+  path: string
+  score: number
+}
+
+export interface SemanticSkillRanking {
+  candidateIndex: number
+  confidence: number
+  reason: string
+}
+
+export type SemanticSkillRanker = (
+  taskContext: string,
+  candidates: SkillCandidateForRanking[]
+) => Promise<SemanticSkillRanking | null>
+
+/** Accepts only a valid candidate index and sufficiently confident semantic ranking. */
+export function parseSemanticSkillRanking(raw: string, candidateCount: number): SemanticSkillRanking | null {
+  const cleaned = raw.trim().replace(/^\x60{3}(?:json)?\s*/i, '').replace(/\s*\x60{3}$/i, '')
+  let value: unknown
+  try { value = JSON.parse(cleaned) } catch { return null }
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return null
+  const item = value as Record<string, unknown>
+  if (!Number.isInteger(item.candidateIndex) ||
+      (item.candidateIndex as number) < 0 ||
+      (item.candidateIndex as number) >= candidateCount ||
+      typeof item.confidence !== 'number' ||
+      !Number.isFinite(item.confidence) ||
+      item.confidence < 0.72 || item.confidence > 1 ||
+      typeof item.reason !== 'string' || !item.reason.trim()) return null
+  return {
+    candidateIndex: item.candidateIndex as number,
+    confidence: item.confidence,
+    reason: item.reason.slice(0, 500)
+  }
+}
+
+async function findAndInstallBest(
+  query: string,
+  taskContext?: string,
+  semanticRanker?: SemanticSkillRanker
+) {
   if (!validateSkillSearchQuery(query)) throw new Error('Informe uma busca entre 2 e 120 caracteres.')
   const { candidates, sources } = await collectCandidates(query)
   const ranked = candidates.slice(0, 4).map(({ manifest, ...item }) => ({ ...item, description: item.description.slice(0, 200), riskWarnings: item.riskWarnings.slice(0, 2).map(warning => warning.slice(0, 180)), reasons: item.reasons.slice(0, 3) }))
   const safeCandidates = candidates.filter(candidate => candidate.riskWarnings.length === 0)
-  const best = safeCandidates[0]
-  if (!best || best.score < 0.48) {
+  let best = safeCandidates[0]
+  let semanticReason = ''
+  let relevanceThreshold = 0.48
+
+  if (taskContext && semanticRanker) {
+    const shortlist = safeCandidates.filter(candidate => candidate.score >= 0.25).slice(0, 8)
+    if (shortlist.length) {
+      const selection = await semanticRanker(taskContext.slice(0, 12000), shortlist.map(candidate => ({
+        name: candidate.name,
+        description: candidate.description,
+        repository: candidate.repository,
+        path: candidate.path,
+        score: candidate.score
+      })))
+      if (selection && selection.confidence >= 0.72) {
+        best = shortlist[selection.candidateIndex]
+        semanticReason = selection.reason
+        relevanceThreshold = 0.25
+      } else {
+        best = safeCandidates[0]
+      }
+    }
+  }
+
+  if (!best || best.score < relevanceThreshold) {
     return {
       installed: false, reason: best ? 'A melhor correspondência não atingiu o limite mínimo de qualidade.' : 'Nenhuma Skill sem alertas preliminares de segurança foi encontrada.',
-      threshold: 0.48, candidates: ranked, sources
+      threshold: relevanceThreshold, candidates: ranked, sources
     }
   }
 
@@ -257,24 +324,91 @@ async function findAndInstallBest(query: string) {
   return {
     installed: true, autoEnabled,
     skill: { ...installed, enabled: autoEnabled },
-    score: best.score, reasons: best.reasons, security,
+    score: best.score, reasons: [...best.reasons, ...(semanticReason ? ['Seleção semântica: ' + semanticReason] : [])], security,
     instructions: documents.manifest.slice(0, 6000),
     candidates: ranked, sources
   }
 }
 
 /** Adds an agent-callable Find Skill action; only the highest-ranked strong match is installed. */
-export function registerAutonomousSkillTool(registry: ToolRegistry): void {
+export function registerAutonomousSkillTool(registry: ToolRegistry, semanticRanker?: SemanticSkillRanker): void {
   registry.register({
     name: 'skills.find.install',
-    description: 'Encontre e instale automaticamente a melhor Skill para uma necessidade específica. Pesquisa GitHub público e repositórios privados autorizados em paralelo, classifica por correspondência real e reputação, instala somente a melhor correspondência acima do limite e ativa apenas se a auditoria não encontrar sinais de risco. Use quando faltar uma habilidade especializada. Input: { "query": "descrição específica da capacidade necessária" }.',
+    description: 'Encontre e instale automaticamente a melhor Skill para uma necessidade específica. Pesquisa GitHub público e repositórios privados autorizados em paralelo, classifica por correspondência real e reputação, instala somente a melhor correspondência acima do limite e ativa apenas se a auditoria não encontrar sinais de risco. Use quando faltar uma habilidade especializada. Input: { "query": "descrição da capacidade necessária", "context": "pedido original para comparação semântica" }.',
     agents: ['reasoning', 'research', 'programming', 'communication', 'audit', 'synthesis', 'media'],
     timeoutMs: 180000,
     validate: (input): input is Record<string, unknown> =>
       Boolean(input) && typeof input === 'object' && !Array.isArray(input) &&
-      Object.keys(input as object).length === 1 &&
+      Object.keys(input as object).every(key => key === 'query' || key === 'context') &&
+      (Object.keys(input as object).length === 1 || Object.keys(input as object).length === 2) &&
       typeof (input as Record<string, unknown>).query === 'string' &&
-      validateSkillSearchQuery((input as Record<string, unknown>).query),
-    execute: async ({ query }) => findAndInstallBest(query as string)
+      validateSkillSearchQuery((input as Record<string, unknown>).query) &&
+      ((input as Record<string, unknown>).context === undefined ||
+        (typeof (input as Record<string, unknown>).context === 'string' &&
+         ((input as Record<string, unknown>).context as string).length <= 12000)),
+    execute: async ({ query, context }) => findAndInstallBest(
+      query as string,
+      typeof context === 'string' ? context : undefined,
+      semanticRanker
+    )
   })
+}
+
+
+export interface ContextualSkillDecision {
+  needSkill: boolean
+  searchQuery: string
+  reason: string
+  expectedBenefit: number
+  confidence: number
+}
+
+/**
+ * Cheap local gate: avoid spending a model call or searching Skills for greetings,
+ * arithmetic and ordinary questions. Specialized creation/workflow requests are
+ * evaluated semantically by the model before any installation is attempted.
+ */
+export function shouldEvaluateSkillNeed(message: string, hasAttachments = false): boolean {
+  const text = message.trim().toLocaleLowerCase('pt-BR')
+  if (!text) return false
+  if (/^(oi|olá|ola|bom dia|boa tarde|boa noite|obrigado|obrigada|valeu|tudo bem)[!.?\s]*$/i.test(text)) return false
+  if (/^(?:quanto(?:\s+é|\s+e)?\s+)?\d+(?:[.,]\d+)?\s*[x×*+\-/÷]\s*\d+(?:[.,]\d+)?\s*[?!.]*$/i.test(text)) return false
+  if (/^(?:oi|olá|ola|bom dia|boa tarde|boa noite)[,\s]+/.test(text) && text.split(/\s+/).length < 8) return false
+  if (hasAttachments) return true
+
+  const specializedIntent = /\b(produto(?:s)?\s+(?:digital|low.?ticket)|low.?ticket|ticket\s+baixo|oferta(?:s)?|copywriting|copy\s+de\s+vendas|landing\s+page|página\s+de\s+vendas|funil\s+de\s+vendas|marketing|branding|identidade\s+visual|logotipo|logo|edição\s+de\s+vídeo|edicao\s+de\s+video|edite.{0,40}vídeo|edite.{0,40}video|video.{0,30}edit|video\s+editing|cinematic|cinematogr|color\s+grading|motion\s+graphics|animação|animacao|animation|fotografia|photo\s+editing|pesquisa\s+de\s+mercado|market\s+research|pitch\s+deck|apresentação\s+profissional|apresentacao\s+profissional|roteiro\s+de\s+vídeo|roteiro\s+de\s+video|podcast|seo|automação\s+de\s+marketing|automacao\s+de\s+marketing|3d\s+|modelagem\s+3d|design\s+de\s+interface|ui\s+design|ux\s+design|desenvolvimento\s+de\s+jogos|game\s+development)\b/i
+  return specializedIntent.test(text)
+}
+
+/** Strictly parses the model's contextual decision; malformed output means no install. */
+export function parseContextualSkillDecision(raw: string): ContextualSkillDecision | null {
+  const cleaned = raw.trim()
+    .replace(/^\x60{3}(?:json)?\s*/i, '')
+    .replace(/\s*\x60{3}$/i, '')
+  let value: unknown
+  try { value = JSON.parse(cleaned) } catch { return null }
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return null
+  const item = value as Record<string, unknown>
+  if (typeof item.needSkill !== 'boolean' ||
+      typeof item.reason !== 'string' ||
+      typeof item.expectedBenefit !== 'number' ||
+      typeof item.confidence !== 'number' ||
+      !Number.isFinite(item.expectedBenefit) ||
+      !Number.isFinite(item.confidence) ||
+      item.expectedBenefit < 0 || item.expectedBenefit > 1 ||
+      item.confidence < 0 || item.confidence > 1) return null
+  const searchQuery = typeof item.searchQuery === 'string' ? item.searchQuery.trim() : ''
+  if (item.needSkill && (
+    searchQuery.length < 3 || searchQuery.length > 120 ||
+    /[\u0000-\u001f]/.test(searchQuery) ||
+    item.expectedBenefit < 0.35 ||
+    item.confidence < 0.72
+  )) return { needSkill: false, searchQuery: '', reason: 'Benefício ou confiança insuficiente para justificar a instalação.', expectedBenefit: item.expectedBenefit, confidence: item.confidence }
+  return {
+    needSkill: item.needSkill,
+    searchQuery: item.needSkill ? searchQuery : '',
+    reason: item.reason.slice(0, 500),
+    expectedBenefit: item.expectedBenefit,
+    confidence: item.confidence
+  }
 }

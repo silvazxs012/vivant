@@ -96,3 +96,13 @@ test('arquivo anexado aciona o agente multimodal mesmo com pedido curto', () => 
   )
   assert.ok(plan.tasks.some(task => task.agentId === 'media'))
 })
+
+test('produto digital low-ticket usa pesquisa, criação de conteúdo e síntese', () => {
+  const message = 'Crie um produto digital low ticket completo para vender em janeiro. Escolha um público e um problema com potencial comercial. Desenvolva o conteúdo do produto, nome, promessa, estrutura, preço, diferenciais e estratégia de vendas. Não me entregue apenas um planejamento: crie o produto.'
+  const plan = buildExecutionPlan(message)
+  const agents = plan.tasks.map(task => task.agentId)
+  assert.equal(plan.taskType, 'communication')
+  assert.ok(agents.includes('research'))
+  assert.ok(agents.includes('communication'))
+  assert.equal(agents.at(-1), 'synthesis')
+})

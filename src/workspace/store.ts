@@ -3,6 +3,24 @@ import { mkdirSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { randomUUID } from 'node:crypto'
 
+export interface WorkspaceConversationMessage {
+  sender: string
+  agent_id?: string
+  content: string
+}
+
+/** Keeps only user-visible turns when restoring conversational context. */
+export function buildWorkspaceConversationContext(
+  messages: readonly WorkspaceConversationMessage[]
+): string {
+  return messages
+    .filter(item => item.sender === 'user' || item.sender === 'assistant')
+    .slice(-10)
+    .map(item => `${item.sender === 'user' ? 'USUÁRIO' : 'VIVANT'}: ${String(item.content || '').slice(0, 1200)}`)
+    .join('\n')
+    .slice(-7000)
+}
+
 export type TaskStatus =
   | 'pending'
   | 'in_progress'
@@ -343,7 +361,7 @@ export class WorkspaceStore {
     return this.db.prepare(`
       SELECT id, original_message, status, created_at, updated_at
       FROM workspaces
-      ORDER BY updated_at DESC
+      ORDER BY updated_at DESC, rowid DESC
       LIMIT ?
     `).all(limit)
   }
@@ -362,7 +380,7 @@ export class WorkspaceStore {
       `).get(id) || null,
       messages: this.db.prepare(`
         SELECT * FROM workspace_messages
-        WHERE workspace_id = ? ORDER BY created_at
+        WHERE workspace_id = ? ORDER BY created_at, rowid
       `).all(id),
       tasks: this.db.prepare(`
         SELECT * FROM workspace_tasks

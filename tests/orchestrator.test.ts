@@ -432,3 +432,85 @@ test('roteamento adaptativo respeita feedback confiável antes das prioridades p
   const ordered = orderProvidersForAgent(providers, 'programming', ['openrouter'])
   assert.deepEqual(ordered.map(provider => provider.name), ['openrouter', 'groq', 'chatgpt'])
 })
+
+
+test('allocates larger output budgets to content creation and final synthesis', async () => {
+  const budgets = new Map<string, number>()
+  const provider: AIProvider = {
+    name: 'token-budget-test',
+    model: 'token-budget-model',
+    async generate(options): Promise<GenerateResult> {
+      const system = options.system || ''
+      const agent = system.includes('sintetizador central')
+        ? 'synthesis'
+        : system.includes('agente de comunicação')
+          ? 'communication'
+          : 'other'
+      budgets.set(agent, options.maxTokens || 0)
+      return {
+        text: agent === 'synthesis' ? 'Produto final completo.' : 'Contribuição concluída.',
+        provider: this.name,
+        model: this.model
+      }
+    }
+  }
+
+  const result = await runOrchestration(
+    provider,
+    'Crie um produto digital low ticket completo para vender em janeiro, com conteúdo, oferta e estratégia de vendas.'
+  )
+
+  assert.equal(result.text, 'Produto final completo.')
+  assert.equal(budgets.get('communication'), 5000)
+  assert.equal(budgets.get('synthesis'), 8192)
+})
+
+
+test('content creation prompts require real deliverables and forbid fabricated files or testimonials', () => {
+  const communication = getAgent('communication')?.systemPrompt || ''
+  const synthesis = getAgent('synthesis')?.systemPrompt || ''
+
+  assert.match(communication, /material real que o comprador receberá/)
+  assert.match(communication, /sem que uma ferramenta tenha realmente gerado/)
+  assert.match(communication, /Não invente depoimentos/)
+  assert.match(synthesis, /escreva o conteúdo que o comprador receberá/)
+  assert.match(synthesis, /se nenhuma ferramenta tiver criado o arquivo/)
+  assert.match(synthesis, /preços em reais/)
+})
+
+
+test('continues with available agent results when one specialist fails', async () => {
+  let synthesisSawFailure = false
+  const provider: AIProvider = {
+    name: 'partial-result-test',
+    model: 'partial-result-model',
+    async generate(options): Promise<GenerateResult> {
+      const system = options.system || ''
+      if (system.includes('agente de pesquisa')) {
+        throw new Error('Falha simulada de pesquisa')
+      }
+      if (system.includes('sintetizador central')) {
+        synthesisSawFailure = options.message.includes('Falha simulada de pesquisa')
+        return {
+          text: 'Produto final criado com as contribuições disponíveis e ressalva sobre a pesquisa.',
+          provider: this.name,
+          model: this.model
+        }
+      }
+      return {
+        text: 'Conteúdo utilizável produzido pelo especialista.',
+        provider: this.name,
+        model: this.model
+      }
+    }
+  }
+
+  const result = await runOrchestration(
+    provider,
+    'Crie um produto digital low ticket completo com pesquisa de mercado, conteúdo e estratégia de vendas.'
+  )
+
+  assert.equal(synthesisSawFailure, true)
+  assert.match(result.text, /Produto final criado/)
+  assert.ok(result.executions >= 2)
+})

@@ -59,11 +59,14 @@ export function buildExecutionPlan(message: string): ExecutionPlan {
   const text = message.toLowerCase()
 
   const needsResearch =
-    /\b(pesquise|pesquisa|fontes|referências|referencias|atual|atualmente|mercado|dados|evidências|evidencias|compare)\b/.test(text)
+    /\b(pesquise|pesquisa|fontes|referências|referencias|atual|atualmente|mercado|dados|evidências|evidencias|compare|potencial comercial|público-alvo|publico-alvo|concorrência|concorrencia|demanda|validação de mercado|validacao de mercado|produto digital|low ticket)\b/.test(text)
 
   const hasAttachedArtifacts = /\bARQUIVOS ANEXADOS DISPONÍVEIS\b/i.test(message)
   const needsMedia = hasAttachedArtifacts || /\b(vídeo|video|imagem|foto|documento|pdf|docx|word|pptx|powerpoint|planilha|xlsx|voz|narração|narracao|áudio|audio|mp3|wav|mídia|midia|anexo|anexado|anexada|transcreva|transcrever|narre|narrar)\b/.test(text) || /\b(crie|criar|gere|gerar|monte|montar)\s+(?:uma\s+)?apresenta(?:ção|cao)\b/.test(text)
   if (needsMedia) specialists.add('media')
+
+  const needsContentCreation = /\b(produto digital|produto low ticket|low ticket|ebook|e-book|curso digital|guia digital|copy|landing page|página de vendas|página de venda|oferta|crie um produto|criar um produto|monte um produto|desenvolva um produto|desenvolver um produto|estratégia de vendas|estrategia de vendas)\b/.test(text)
+  if (needsContentCreation) specialists.add('communication')
 
   const needsProgramming =
     /\b(código|codigo|programar|programação|programacao|software|bug|typescript|javascript|python|api|backend|frontend|desenvolver|aplicativo|app|site|sistema|inspecione|inspecionar|inspecao|listar|liste|ler|leia|leitura|arquivo|arquivos|projeto|projetos|implementar|implemente|testar|teste|corrigir|corrija|revisar|revise)\b/.test(text)
@@ -88,7 +91,7 @@ export function buildExecutionPlan(message: string): ExecutionPlan {
         reasoning: 'Definir objetivos, requisitos, restrições, decisões e riscos da solução.',
         research: 'Pesquisar evidências e fontes relevantes; separar fatos confirmados de lacunas.',
         programming: 'Inspecionar ou projetar a implementação técnica, arquivos, código e testes necessários.',
-        communication: 'Preparar a comunicação ou conteúdo solicitado, preservando objetivo, público e tom.',
+        communication: 'Criar o conteúdo final solicitado, não apenas um plano. Entregar material utilizável, completo e organizado, adequado ao público e ao objetivo comercial.',
         media: 'Criar, editar ou analisar arquivos multimodais solicitados usando ferramentas reais e registrar os artefatos gerados.',
       } as Record<string, string>)[agentId] || `Executar análise especializada: ${agentId}.`,
       dependsOn: []

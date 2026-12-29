@@ -27,6 +27,13 @@
         <button class="nav-item" data-view="reviews"><span class="nav-icon" aria-hidden="true">◇</span> Revisões <span class="nav-count" id="review-count"></span></button>
         <button class="nav-item" data-view="github"><span class="nav-icon" aria-hidden="true">⌘</span> GitHub</button>
       </nav>
+      <button class="new-chat-button" id="new-chat" type="button"><span aria-hidden="true">＋</span> Nova conversa</button>
+      <div class="conversation-section">
+        <div class="conversation-heading">Conversas recentes</div>
+        <div class="conversation-list" id="conversation-list" aria-label="Conversas salvas">
+          <div class="conversation-loading">Carregando conversas…</div>
+        </div>
+      </div>
       <div class="sidebar-bottom">
         <div class="provider-mini"><span class="provider-indicator" id="provider-indicator"></span><div><strong id="provider-label">Verificando provedores</strong><small id="provider-detail">Conectando à API</small></div></div>
         <div class="connection"><span class="status-dot" id="health-dot"></span><span id="health-label">Verificando sistema</span></div>
@@ -47,7 +54,7 @@
           <p>Uma equipe de agentes trabalhando em conjunto para transformar ideias em resultados.</p>
         </div>
         <div class="chat-wrap">
-          <div class="chat-meta"><span>CONVERSA ATUAL</span><span id="chat-state" aria-live="polite">Pronto para começar</span><button class="text-button" id="history-open" type="button">Histórico</button><button class="text-button" id="new-chat" type="button">Nova conversa ↗</button></div>
+          <div class="chat-meta"><span id="chat-state" aria-live="polite">Pronto para começar</span></div>
           <div class="messages" id="messages" aria-live="polite" aria-label="Mensagens da conversa">
             <div class="empty-chat"><div class="empty-symbol">✳</div><strong>Comece uma conversa</strong><span>Descreva uma tarefa, problema ou ideia. A VIVANT organiza o trabalho entre os agentes.</span></div>
           </div>
@@ -314,11 +321,6 @@
     <div class="dialog-actions"><button class="outline-button" id="clear-key" type="button">Remover chave</button><button class="primary-button" id="save-key" type="button">Salvar neste navegador</button></div>
     <div class="connection-check" id="connection-check" aria-live="polite">Em instalações locais, o acesso é automático. A chave é exigida somente quando a VIVANT é exposta fora do dispositivo.</div>
     <p class="dialog-hint">Em acesso remoto, mantenha VIVANT_API_KEY protegida. No modo local, nenhuma chave precisa ser digitada.</p>
-  </dialog>
-  <dialog id="history-dialog" class="settings-dialog history-dialog" aria-labelledby="history-title">
-    <form method="dialog" class="dialog-close"><button aria-label="Fechar histórico">×</button></form>
-    <div class="eyebrow">CONVERSAS SALVAS</div><h2 id="history-title">Histórico</h2><p>Abra uma execução anterior para consultar as mensagens e resultados salvos.</p>
-    <div class="history-list" id="history-list"><div class="loading-card">Carregando histórico…</div></div>
   </dialog>
   <dialog id="edit-dialog" class="settings-dialog" aria-labelledby="edit-title-heading">
     <form method="dialog" class="dialog-close"><button aria-label="Fechar">×</button></form>
