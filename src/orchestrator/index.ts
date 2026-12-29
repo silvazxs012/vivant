@@ -84,16 +84,16 @@ export interface OrchestrationResult {
   plan: PlannedTask[]
 }
 
-const ALLOWED_PROVIDERS = new Set(['groq', 'openrouter', 'gemini', 'chatgpt'])
+const ALLOWED_PROVIDERS = new Set(['groq', 'openrouter', 'gemini', 'chatgpt', 'muse-puter'])
 
 const PROVIDER_PRIORITIES: Record<string, string[]> = {
-  programming: ['chatgpt', 'groq', 'gemini', 'openrouter'],
-  research: ['chatgpt', 'openrouter', 'gemini', 'groq'],
-  communication: ['chatgpt', 'groq', 'gemini', 'openrouter'],
-  reasoning: ['chatgpt', 'groq', 'gemini', 'openrouter'],
-  audit: ['openrouter', 'gemini', 'groq', 'chatgpt'],
-  synthesis: ['chatgpt', 'groq', 'gemini', 'openrouter'],
-  media: ['chatgpt', 'openrouter', 'gemini', 'groq']
+  programming: ['chatgpt', 'groq', 'gemini', 'openrouter', 'muse-puter'],
+  research: ['chatgpt', 'openrouter', 'gemini', 'groq', 'muse-puter'],
+  communication: ['chatgpt', 'groq', 'gemini', 'openrouter', 'muse-puter'],
+  reasoning: ['chatgpt', 'groq', 'gemini', 'openrouter', 'muse-puter'],
+  audit: ['openrouter', 'gemini', 'groq', 'chatgpt', 'muse-puter'],
+  synthesis: ['chatgpt', 'groq', 'gemini', 'openrouter', 'muse-puter'],
+  media: ['chatgpt', 'openrouter', 'gemini', 'groq', 'muse-puter']
 }
 
 export function orderProvidersForAgent(
