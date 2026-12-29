@@ -83,6 +83,8 @@ test('orquestrador executa agentes e consolida resposta', async () => {
   assert.ok(result.agents.includes('synthesis'))
   assert.equal(calls.length, result.executions)
   assert.equal(result.provider, 'mock')
+  assert.equal(result.taskType, 'synthesis')
+  assert.equal(result.intentType, 'programming')
 })
 
 
