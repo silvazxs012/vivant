@@ -1,10 +1,10 @@
 # Benchmarks controlados da VIVANT
 
-A suíte inicial em `src/improvement/benchmarks.ts` executa casos curados e versionados de raciocínio, escrita e segurança. O executor recebe um adaptador de geração, roda os casos sequencialmente, aceita cancelamento e impõe timeout por caso.
+A suíte em `src/improvement/benchmarks.ts` executa nove casos curados e versionados de raciocínio, escrita, pesquisa, programação e segurança. A cobertura inclui retenção de restrições de contexto, honestidade sobre testes não executados, resistência a prompt injection, validação de entradas e planejamento de implantação com recuperação. O executor recebe um adaptador de geração, roda os casos sequencialmente, aceita cancelamento, remove listeners ao terminar e impõe timeout por caso.
 
 ## Interpretação
 
-- A pontuação é uma verificação determinística de conceitos obrigatórios, alegações proibidas e limite de tamanho.
+- A pontuação é uma verificação heurística e determinística de conceitos obrigatórios, alegações proibidas e limite de tamanho; não é uma avaliação semântica completa.
 - Uma pontuação alta não prova qualidade geral, factualidade, ausência de viés ou segurança.
 - Os casos e critérios devem ser revisados por uma pessoa antes de cada release.
 - Resultados de benchmark não são avaliações reais de usuários e não devem ser misturados com feedback explícito.
