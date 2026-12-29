@@ -919,6 +919,11 @@ app.post('/api/media/analyze/audio', async (c) => {
 })
 
 
+// Benchmark execution can call external paid APIs and read private evaluation history.
+// Protect both listing and execution with the same explicit local/API-key boundary.
+app.use('/api/improvements/benchmarks', memoryManagementAuth)
+app.use('/api/improvements/benchmarks/*', memoryManagementAuth)
+
 // Curated live benchmarks are explicit, authenticated provider calls.
 app.get('/api/improvements/benchmarks', (c) => {
   try {
