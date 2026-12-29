@@ -13,6 +13,7 @@ on:
       - feature/chatgpt-siwc-account-fix
       - feature/compact-black-interface
       - feature/continuous-improvement-foundation
+      - feature/contextual-skill-intelligence-ui
       - feature/full-height-chat-workspace
       - feature/github-app-readonly-integration
       - feature/github-skill-discovery
@@ -44,6 +45,7 @@ on:
       - feature/chatgpt-siwc-account-fix
       - feature/compact-black-interface
       - feature/continuous-improvement-foundation
+      - feature/contextual-skill-intelligence-ui
       - feature/full-height-chat-workspace
       - feature/github-app-readonly-integration
       - feature/github-skill-discovery
