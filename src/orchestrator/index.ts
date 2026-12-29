@@ -280,7 +280,8 @@ export async function runOrchestration(
   system?: string,
   workspace?: WorkspaceStore,
   memoryRetriever?: MemoryRetrieverLike,
-  existingWorkspaceId?: string
+  existingWorkspaceId?: string,
+  signal?: AbortSignal
 ): Promise<OrchestrationResult> {
   const previousWorkspace = existingWorkspaceId
     ? workspace?.getWorkspace(existingWorkspaceId)
@@ -441,6 +442,7 @@ export async function runOrchestration(
     const failedTasks = new Map<string, string>()
 
     async function executeTask(task: PlannedTask): Promise<void> {
+      if (signal?.aborted) throw new Error('Execução cancelada pelo usuário.')
       const agent = getAgent(task.agentId)
 
       if (!agent) {
@@ -503,6 +505,7 @@ export async function runOrchestration(
         const execution = await executeAgent(
           {
             provider,
+            signal,
             message: [
             buildCollaborativeContext([
               `TAREFA ATRIBUÍDA AO AGENTE (${task.agentId}):`,
@@ -585,6 +588,7 @@ export async function runOrchestration(
     >()
 
     while (pending.size > 0 || running.size > 0) {
+      if (signal?.aborted) throw new Error('Execução cancelada pelo usuário.')
       const ready = plan.tasks.filter(task =>
         pending.has(task.key) &&
         !running.has(task.key) &&
@@ -613,6 +617,7 @@ export async function runOrchestration(
 
       // Assim que uma tarefa terminar, libera a vaga imediatamente.
       const completed = await Promise.race(running.values())
+      if (signal?.aborted) throw new Error('Execução cancelada pelo usuário.')
       running.delete(completed.key)
 
       if (!completed.ok) {
