@@ -17,12 +17,11 @@ export class GeminiProvider implements AIProvider {
   async generate(options: GenerateOptions): Promise<GenerateResult> {
     const url =
       `https://generativelanguage.googleapis.com/v1beta/models/` +
-      `${encodeURIComponent(this.model)}:generateContent` +
-      `?key=${encodeURIComponent(this.apiKey)}`
+      `${encodeURIComponent(this.model)}:generateContent`
 
     const response = await this.request(url, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', 'x-goog-api-key': this.apiKey },
       body: JSON.stringify({
         ...(options.system
           ? { systemInstruction: { parts: [{ text: options.system }] } }
@@ -36,7 +35,7 @@ export class GeminiProvider implements AIProvider {
           ...(options.maxTokens ? { maxOutputTokens: options.maxTokens } : {})
         }
       }),
-      signal: AbortSignal.timeout(60000)
+      signal: options.signal ? AbortSignal.any([options.signal, AbortSignal.timeout(60000)]) : AbortSignal.timeout(60000)
     })
 
     const responseText = await response.text()

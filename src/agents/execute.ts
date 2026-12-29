@@ -243,11 +243,14 @@ export async function executeAgent(
   const history: string[] = []
   const executedCalls = new Set<string>()
 
+  if (context.signal?.aborted) throw new Error('Execução cancelada pelo usuário.')
+
   let result = await generateResponse(context, {
     message: `${context.message}${findings}${memory}`,
     system: baseSystem,
     temperature: 0.3,
-    maxTokens: responseTokenLimit
+    maxTokens: responseTokenLimit,
+    signal: context.signal
   })
 
   let request = context.tools
@@ -258,6 +261,7 @@ export async function executeAgent(
   let forceFinal = false
 
   while (request && context.tools && toolCalls < MAX_TOOL_CALLS) {
+    if (context.signal?.aborted) throw new Error('Execução cancelada pelo usuário.')
     const signature = safeJson([
       request.name,
       request.input
@@ -281,7 +285,8 @@ export async function executeAgent(
       toolResult = await context.tools.execute(
         agentId,
         request.name,
-        request.input
+        request.input,
+        context.signal
       )
     } catch (error) {
       toolResult = {
@@ -291,6 +296,8 @@ export async function executeAgent(
           : 'Erro desconhecido na ferramenta.'
       }
     }
+
+    if (context.signal?.aborted) throw new Error('Execução cancelada pelo usuário.')
 
     history.push(
       `CHAMADA ${toolCalls}: ${request.name}`,
@@ -319,7 +326,8 @@ export async function executeAgent(
           : `Você ainda pode executar ferramentas, respeitando o limite total de ${MAX_TOOL_CALLS}.`
       ].join('\n'),
       temperature: 0.3,
-      maxTokens: responseTokenLimit
+      maxTokens: responseTokenLimit,
+      signal: context.signal
     })
 
     request = context.tools
@@ -349,7 +357,8 @@ export async function executeAgent(
         'Use somente os resultados disponíveis.'
       ].join('\n'),
       temperature: 0.3,
-      maxTokens: responseTokenLimit
+      maxTokens: responseTokenLimit,
+      signal: context.signal
     })
 
     if (parseToolRequest(result.text)) {

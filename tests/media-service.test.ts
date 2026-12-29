@@ -218,3 +218,83 @@ test('accepts bounded PDF documents for multimodal analysis', () => {
   assert.equal(validateMediaFile({ type: 'application/pdf', size: 21 * 1024 * 1024 }, 'document'), false)
   assert.equal(validateMediaFile({ type: 'application/msword', size: 1024 }, 'document'), false)
 })
+
+
+test('image generation forwards cancellation to the provider request', async () => {
+  const { generateImage } = await import('../src/media/service.js')
+  const previousKey = process.env.OPENAI_API_KEY
+  process.env.OPENAI_API_KEY = 'test-image-cancellation-key'
+  const controller = new AbortController()
+  let requestSignal: AbortSignal | undefined
+  try {
+    const pending = generateImage('Uma paisagem ao amanhecer.', controller.signal, async (_input, init) => {
+      requestSignal = init?.signal as AbortSignal
+      return await new Promise<Response>((_resolve, reject) => {
+        requestSignal?.addEventListener('abort', () => reject(
+          requestSignal?.reason instanceof Error
+            ? requestSignal.reason
+            : new Error('aborted')
+        ), { once: true })
+      })
+    })
+    await new Promise(resolve => setTimeout(resolve, 0))
+    assert.ok(requestSignal)
+    controller.abort(new Error('cancelamento solicitado'))
+    await assert.rejects(pending, /cancelamento solicitado/)
+    assert.equal(requestSignal.aborted, true)
+  } finally {
+    if (previousKey === undefined) delete process.env.OPENAI_API_KEY
+    else process.env.OPENAI_API_KEY = previousKey
+  }
+})
+
+test('cancelled Gemini media processing still attempts to delete the uploaded remote file', async () => {
+  const { analyzeMedia } = await import('../src/media/service.js')
+  const previousKey = process.env.GEMINI_API_KEY
+  const previousFetch = globalThis.fetch
+  process.env.GEMINI_API_KEY = 'test-cancellation-key'
+  const controller = new AbortController()
+  const calls: Array<{ url: string; method?: string }> = []
+  globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+    const url = String(input)
+    calls.push({ url, method: init?.method })
+    if (url.endsWith('/upload/v1beta/files')) {
+      return new Response('', {
+        status: 200,
+        headers: { 'x-goog-upload-url': 'https://upload.test/cancel-session' }
+      })
+    }
+    if (url === 'https://upload.test/cancel-session') {
+      return new Response(JSON.stringify({
+        file: {
+          name: 'files/cancelled-media',
+          uri: 'https://generativelanguage.googleapis.com/v1beta/files/cancelled-media',
+          mimeType: 'audio/mpeg',
+          state: 'PROCESSING'
+        }
+      }), { status: 200 })
+    }
+    if (url.endsWith('/v1beta/files/cancelled-media') && init?.method === 'DELETE') {
+      return new Response('{}', { status: 200 })
+    }
+    return new Response('{}', { status: 404 })
+  }) as typeof fetch
+
+  try {
+    const pending = analyzeMedia({
+      type: 'audio/mpeg',
+      size: 1024,
+      async arrayBuffer() { return new Uint8Array([1, 2, 3]).buffer }
+    }, 'audio', 'Transcreva.', controller.signal)
+    await new Promise(resolve => setTimeout(resolve, 10))
+    controller.abort(new Error('cancelamento do áudio'))
+    await assert.rejects(pending, /cancelamento do áudio/)
+    assert.ok(calls.some(call =>
+      call.url.endsWith('/v1beta/files/cancelled-media') && call.method === 'DELETE'
+    ))
+  } finally {
+    globalThis.fetch = previousFetch
+    if (previousKey === undefined) delete process.env.GEMINI_API_KEY
+    else process.env.GEMINI_API_KEY = previousKey
+  }
+})

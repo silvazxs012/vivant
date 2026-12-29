@@ -1,3 +1,6 @@
+import { accessSync, constants } from 'node:fs'
+import { delimiter, join } from 'node:path'
+
 export type CapabilityStatus = 'available' | 'needs_configuration' | 'planned'
 export type CapabilityCategory =
   | 'intelligence'
@@ -18,6 +21,19 @@ export interface CapabilityDescriptor {
   requirements: string[]
 }
 
+function ffmpegAvailable(env: NodeJS.ProcessEnv): boolean {
+  if (env.FFMPEG_PATH?.trim()) return true
+  const searchPath = env.PATH?.split(delimiter).filter(Boolean) || []
+  return searchPath.some(directory => {
+    try {
+      accessSync(join(directory, 'ffmpeg'), constants.X_OK)
+      return true
+    } catch {
+      return false
+    }
+  })
+}
+
 export function getCapabilityCatalog(
   env: NodeJS.ProcessEnv = process.env,
   textProviderReady = false
@@ -25,9 +41,10 @@ export function getCapabilityCatalog(
   const imageReady = Boolean(env.OPENAI_API_KEY?.trim())
   const mediaReady = Boolean(env.GEMINI_API_KEY?.trim())
   const videoGenerationReady = Boolean(env.REPLICATE_API_TOKEN?.trim() && env.REPLICATE_VIDEO_MODEL?.trim())
-  const videoEditingReady = Boolean(env.FFMPEG_PATH?.trim())
+  const ffmpegReady = ffmpegAvailable(env)
+  const videoEditingReady = ffmpegReady
   const voiceReady = Boolean(env.OPENAI_API_KEY?.trim())
-  const audioEditingReady = Boolean(env.FFMPEG_PATH?.trim())
+  const audioEditingReady = ffmpegReady
 
   return [
     {

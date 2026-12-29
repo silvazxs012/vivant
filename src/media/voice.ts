@@ -76,11 +76,13 @@ function makeWav(pcm: Buffer): Buffer {
 
 export async function generateVoice(
   input: unknown,
-  socketFactory: VoiceSocketFactory = defaultSocketFactory
+  socketFactory: VoiceSocketFactory = defaultSocketFactory,
+  signal?: AbortSignal
 ): Promise<GeneratedVoice> {
   if (!validateVoiceRequest(input)) {
     throw new Error('Informe texto de até 4.000 caracteres, uma voz válida e estilo de até 400 caracteres.')
   }
+  if (signal?.aborted) throw signal.reason instanceof Error ? signal.reason : new Error('Geração de voz cancelada.')
   const apiKey = process.env.OPENAI_API_KEY?.trim()
   if (!apiKey) throw new Error('Configure OPENAI_API_KEY para geração de voz.')
   const voice = input.voice || 'marin'
@@ -107,12 +109,14 @@ export async function generateVoice(
     let sessionConfigured = false
     let responseStarted = false
     let settled = false
+    let abortListener: (() => void) | undefined
     const timer = setTimeout(() => finish(new Error('A geração de voz excedeu 90 segundos.')), 90000)
 
     const finish = (error?: Error) => {
       if (settled) return
       settled = true
       clearTimeout(timer)
+      if (abortListener) signal?.removeEventListener('abort', abortListener)
       try { socket.close() } catch {}
       if (error) {
         reject(error)
@@ -133,6 +137,12 @@ export async function generateVoice(
         reject(failure instanceof Error ? failure : new Error('Não foi possível montar o áudio WAV.'))
       }
     }
+
+    abortListener = () => finish(
+      signal?.reason instanceof Error ? signal.reason : new Error('Geração de voz cancelada.')
+    )
+    signal?.addEventListener('abort', abortListener, { once: true })
+    if (signal?.aborted) abortListener()
 
     socket.on('open', () => {
       // The Realtime server sends session.created before client configuration.

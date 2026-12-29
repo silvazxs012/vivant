@@ -277,6 +277,7 @@ export class MemoryStore {
       scopeId?: string
       kind?: MemoryKind
       limit?: number
+      match?: 'all' | 'any'
     } = {}
   ): MemoryRecord[] {
     const normalized = query
@@ -288,9 +289,13 @@ export class MemoryStore {
 
     if (!normalized.length) return []
 
+    if (options.match !== undefined && options.match !== 'all' && options.match !== 'any') {
+      throw new Error('Modo de busca inválido.')
+    }
+
     const expression = normalized
       .map(token => `"${token.replace(/"/g, '""')}"*`)
-      .join(' AND ')
+      .join(options.match === 'any' ? ' OR ' : ' AND ')
 
     const limit = Math.max(
       1,

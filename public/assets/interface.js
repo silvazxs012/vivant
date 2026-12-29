@@ -1,7 +1,7 @@
 const $=selector=>document.querySelector(selector);
 const $$=selector=>[...document.querySelectorAll(selector)];
 const apiKey=()=>localStorage.getItem('vivant_api_key')||sessionStorage.getItem('vivant_api_key')||'';
-let toastTimer, searchTimer, memoryRequest=0, githubRepositories=[], currentWorkspaceId=null;
+let toastTimer, searchTimer, memoryRequest=0, githubRepositories=[], currentWorkspaceId=null, activeChatController=null, currentAttachments=[];
 
 function notify(message){
   const el=$('#toast');el.textContent=message;el.classList.add('show');
@@ -13,7 +13,7 @@ async function api(path,options={}){
   if(apiKey())headers.Authorization='Bearer '+apiKey();
   let response;
   try{response=await fetch(path,{...options,headers});}
-  catch{return Promise.reject(new Error('Não foi possível alcançar a API. Verifique se o servidor está ativo.'));}
+  catch(error){if(error?.name==='AbortError')throw error;return Promise.reject(new Error('Não foi possível alcançar a API. Verifique se o servidor está ativo.'));}
   let data={};try{data=await response.json();}catch{}
   if(!response.ok){const detail=typeof data.details==='string'&&data.details? '\n'+data.details:'';const request=typeof data.requestId==='string'?'\nID: '+data.requestId:'';throw new Error((data.error||'Falha na comunicação com a VIVANT ('+response.status+').')+detail+request);}
   return data;
@@ -184,8 +184,39 @@ function addOutcomeFeedback(node,workspaceId){
   negative.addEventListener('click',()=>submit(1));
   controls.append(label,positive,negative);node.append(controls);
 }
+function renderChatAttachments(artifacts=currentAttachments){
+  currentAttachments=Array.isArray(artifacts)?artifacts.filter(item=>item&&typeof item.id==='string'):[];
+  const container=$('#chat-attachments');
+  if(!container)return;
+  container.replaceChildren();
+  currentAttachments.forEach(artifact=>{
+    const chip=document.createElement('div');chip.className='chat-attachment-chip';
+    const details=document.createElement('span');details.className='chat-attachment-details';
+    const name=document.createElement('strong');name.textContent=artifact.filename||'Arquivo anexado';
+    const size=document.createElement('small');
+    const bytes=Number(artifact.bytes)||0;
+    size.textContent=bytes>=1024*1024?(bytes/1024/1024).toFixed(1)+' MB':Math.max(1,Math.ceil(bytes/1024))+' KB';
+    details.append(name,size);
+    const remove=document.createElement('button');remove.type='button';remove.className='chat-attachment-remove';
+    remove.textContent='×';remove.setAttribute('aria-label','Remover '+(artifact.filename||'arquivo'));
+    remove.title='Remover arquivo da conversa';
+    remove.addEventListener('click',async()=>{
+      if(!currentWorkspaceId)return;
+      remove.disabled=true;
+      try{
+        await api('/api/workspaces/'+encodeURIComponent(currentWorkspaceId)+'/artifacts/'+encodeURIComponent(artifact.id),{method:'DELETE'});
+        renderChatAttachments(currentAttachments.filter(item=>item.id!==artifact.id));
+        notify('Arquivo removido da conversa.');
+      }catch(error){notify(error.message);remove.disabled=false;}
+    });
+    chip.append(details,remove);container.append(chip);
+  });
+  container.hidden=currentAttachments.length===0;
+}
 function resetChat(){
   currentWorkspaceId=null;
+  currentAttachments=[];
+  renderChatAttachments([]);
   $('#messages').replaceChildren();const empty=document.createElement('div');empty.className='empty-chat';
   const icon=document.createElement('div');icon.className='empty-symbol';icon.textContent='✳';
   const title=document.createElement('strong');title.textContent='Comece uma conversa';
@@ -202,11 +233,18 @@ async function loadWorkspaceHistory(){
     list.replaceChildren();
     if(!workspaces.length){const empty=document.createElement('div');empty.className='conversation-loading';empty.textContent='Suas conversas aparecerão aqui.';list.append(empty);return;}
     workspaces.forEach(workspace=>{
-      const button=document.createElement('button');button.type='button';button.className='conversation-item'+(workspace.id===currentWorkspaceId?' active':'');
+      const row=document.createElement('div');row.className='conversation-row'+(workspace.id===currentWorkspaceId?' active':'');
+      const button=document.createElement('button');button.type='button';button.className='conversation-item';
       button.title=workspace.original_message||'Conversa sem título';
       const title=document.createElement('span');title.className='conversation-title';title.textContent=(workspace.original_message||'Nova conversa').replace(/\s+/g,' ').slice(0,72);
-      const status=document.createElement('span');status.className='conversation-status';status.textContent=workspace.status==='failed'?'Falhou':workspace.status==='completed'?'Concluída':'Em andamento';
-      button.append(title,status);button.addEventListener('click',()=>openWorkspaceHistory(workspace.id));list.append(button);
+      const status=document.createElement('span');status.className='conversation-status';status.textContent=workspace.status==='failed'?'Falhou':workspace.status==='cancelled'?'Interrompida':workspace.status==='completed'?'Concluída':'Em andamento';
+      button.append(title,status);button.addEventListener('click',()=>openWorkspaceHistory(workspace.id));
+      const actions=document.createElement('div');actions.className='conversation-actions';
+      const pin=document.createElement('button');pin.type='button';pin.className='conversation-action';pin.title=Number(workspace.pinned)?'Desafixar conversa':'Fixar conversa';pin.setAttribute('aria-label',pin.title);pin.textContent=Number(workspace.pinned)?'◆':'◇';
+      pin.addEventListener('click',async()=>{pin.disabled=true;try{await api('/api/workspaces/'+encodeURIComponent(workspace.id),{method:'PATCH',body:JSON.stringify({pinned:!Number(workspace.pinned)})});await loadWorkspaceHistory();}catch(error){notify(error.message);}finally{pin.disabled=false;}});
+      const remove=document.createElement('button');remove.type='button';remove.className='conversation-action danger';remove.title='Apagar conversa';remove.setAttribute('aria-label','Apagar conversa');remove.textContent='×';
+      remove.addEventListener('click',async()=>{if(!confirm('Apagar esta conversa permanentemente?'))return;remove.disabled=true;try{await api('/api/workspaces/'+encodeURIComponent(workspace.id),{method:'DELETE'});if(currentWorkspaceId===workspace.id)resetChat();notify('Conversa apagada.');await loadWorkspaceHistory();}catch(error){notify(error.message);remove.disabled=false;}});
+      actions.append(pin,remove);row.append(button,actions);list.append(row);
     });
   }catch(error){
     list.replaceChildren();const empty=document.createElement('div');empty.className='conversation-loading';empty.textContent='Histórico indisponível: '+error.message;list.append(empty);
@@ -223,6 +261,7 @@ async function openWorkspaceHistory(id){
         addMessage(isUser?'user':'assistant',message.content||'',isUser?'VOCÊ':'VIVANT',message.agent_id||'');
       });
     currentWorkspaceId=id;
+    renderChatAttachments(Array.isArray(data.artifacts)?data.artifacts:[]);
     $('#chat-state').textContent='Conversa · '+(data.workspace?.status||'salva');
     switchView('chat');await loadWorkspaceHistory();
   }catch(error){notify(error.message);}
@@ -241,27 +280,38 @@ $('#chat-attachment').addEventListener('change',async event=>{
     if(!currentWorkspaceId){
       const created=await api('/api/workspaces',{method:'POST',body:JSON.stringify({message:'Arquivos anexados pelo usuário'})});
       currentWorkspaceId=created.workspaceId;
+      loadWorkspaceHistory();
     }
     const form=new FormData();form.append('file',file);
     const result=await api('/api/workspaces/'+encodeURIComponent(currentWorkspaceId)+'/artifacts/upload',{method:'POST',body:form});
     const artifact=result.artifact;
-    const link='Arquivo anexado à conversa: '+artifact.filename+' ('+artifact.mimeType+'). Agora descreva o que deseja fazer com ele.';
-    addMessage('assistant',link,'VIVANT');
-    notify('Arquivo anexado à conversa. Agora descreva o que deseja fazer com ele.');
+    renderChatAttachments([...currentAttachments,artifact]);
+    notify('Arquivo anexado. Descreva no chat o que deseja fazer com ele.');
   }catch(error){notify(error.message);}
   finally{button.disabled=false;button.textContent='Anexar arquivo';event.currentTarget.value='';}
 });
+$('#stop-button').addEventListener('click',()=>{
+  if(!activeChatController)return;
+  $('#chat-state').textContent='Interrompendo execução…';
+  $('#stop-button').disabled=true;
+  activeChatController.abort();
+});
+$('#chat-input').addEventListener('input',event=>{
+  const input=event.currentTarget;
+  input.style.height='38px';
+  input.style.height=Math.min(input.scrollHeight,132)+'px';
+});
 $('#chat-form').addEventListener('submit',async event=>{
-  event.preventDefault();const input=$('#chat-input'),message=input.value.trim();if(!message||$('#send-button').disabled)return;
-  input.value='';addMessage('user',message,'VOCÊ');
-  $('#send-button').disabled=true;$('#chat-state').textContent='Agentes trabalhando…';
+  event.preventDefault();const input=$('#chat-input'),message=input.value.trim();if(!message||activeChatController)return;
+  input.value='';input.style.height='38px';addMessage('user',message,'VOCÊ');
+  activeChatController=new AbortController();$('#send-button').hidden=true;$('#stop-button').hidden=false;$('#stop-button').disabled=false;$('#chat-state').textContent='VIVANT trabalhando…';
   try{
     if(!currentWorkspaceId){
-      const created=await api('/api/workspaces',{method:'POST',body:JSON.stringify({message})});
+      const created=await api('/api/workspaces',{method:'POST',body:JSON.stringify({message}),signal:activeChatController.signal});
       currentWorkspaceId=created.workspaceId;
       loadWorkspaceHistory();
     }
-    const result=await api('/api/chat',{method:'POST',body:JSON.stringify({message,workspaceId:currentWorkspaceId})});
+    const result=await api('/api/chat',{method:'POST',body:JSON.stringify({message,workspaceId:currentWorkspaceId}),signal:activeChatController.signal});
     currentWorkspaceId=result.workspaceId||currentWorkspaceId;
     const responseText=typeof result.text==='string'&&result.text.trim()?result.text:'A execução terminou sem texto de resposta.';
     const meta=[result.provider,result.model].filter(Boolean).join(' · ');
@@ -271,9 +321,9 @@ $('#chat-form').addEventListener('submit',async event=>{
     $('#chat-state').textContent=agentCount+' agente(s) · '+(Number(result.executions)||0)+' execução(ões)';
     if(result.memory?.saved)notify('Conversa processada e memória atualizada.');
   }catch(error){
-    addMessage('assistant',error.message,'AVISO');
-    $('#chat-state').textContent='Não foi possível concluir';
-  }finally{$('#send-button').disabled=false;input.focus();loadWorkspaceHistory();}
+    if(error?.name==='AbortError'){$('#chat-state').textContent='Execução interrompida';notify('Execução interrompida.');}
+    else{addMessage('assistant',error.message,'AVISO');$('#chat-state').textContent='Não foi possível concluir';}
+  }finally{activeChatController=null;$('#send-button').hidden=false;$('#send-button').disabled=false;$('#stop-button').hidden=true;$('#stop-button').disabled=false;input.focus();loadWorkspaceHistory();}
 });
 async function loadImprovementBenchmarks(){
   const list=$('#benchmark-list'),status=$('#benchmark-status'),select=$('#benchmark-provider');

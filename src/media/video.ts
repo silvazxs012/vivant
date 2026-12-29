@@ -54,8 +54,9 @@ export function validateVideoEdit(input: unknown): input is {
     value.speedFactor === undefined
 }
 
-async function runFfmpeg(args: string[], timeoutMs = 120000): Promise<void> {
+async function runFfmpeg(args: string[], timeoutMs = 120000, signal?: AbortSignal): Promise<void> {
   await new Promise<void>((resolve, reject) => {
+    if (signal?.aborted) { reject(signal.reason instanceof Error ? signal.reason : new Error('Edição de vídeo cancelada.')); return }
     const child = spawn(process.env.FFMPEG_PATH?.trim() || 'ffmpeg', args, {
       shell: false,
       stdio: ['ignore', 'ignore', 'pipe']
@@ -70,9 +71,16 @@ async function runFfmpeg(args: string[], timeoutMs = 120000): Promise<void> {
       if (settled) return
       settled = true
       clearTimeout(timer)
+      signal?.removeEventListener('abort', onAbort)
       if (error) reject(error)
       else resolve()
     }
+    const onAbort = () => {
+      try { child.kill('SIGKILL') } catch {}
+      finish(signal?.reason instanceof Error ? signal.reason : new Error('Edição de vídeo cancelada.'))
+    }
+    signal?.addEventListener('abort', onAbort, { once: true })
+    if (signal?.aborted) onAbort()
     child.stderr?.on('data', chunk => {
       stderr = (stderr + String(chunk)).slice(-4000)
     })
@@ -91,8 +99,10 @@ async function runFfmpeg(args: string[], timeoutMs = 120000): Promise<void> {
 export async function editVideo(
   file: VideoFile,
   edit: unknown,
-  runFfmpegImpl: (args: string[], timeoutMs?: number) => Promise<void> = runFfmpeg
+  runFfmpegImpl: (args: string[], timeoutMs?: number, signal?: AbortSignal) => Promise<void> = runFfmpeg,
+  signal?: AbortSignal
 ): Promise<EditedVideo> {
+  throwIfAborted(signal)
   if (!validateVideoUpload(file)) {
     throw new Error('Envie MP4, MPEG, MOV ou WebM com até 18 MB.')
   }
@@ -104,6 +114,7 @@ export async function editVideo(
   const inputPath = join(directory, `input-${randomUUID()}.bin`)
   const outputPath = join(directory, 'edited.mp4')
   try {
+    throwIfAborted(signal)
     const bytes = Buffer.from(await file.arrayBuffer())
     if (bytes.length !== file.size || bytes.length > MAX_INPUT_BYTES) {
       throw new Error('O arquivo enviado não corresponde ao tamanho declarado.')
@@ -125,7 +136,7 @@ export async function editVideo(
     args.push('-c:v', 'libx264', '-preset', 'veryfast', '-crf', '23')
     if (edit.operation !== 'mute') args.push('-c:a', 'aac')
     args.push('-movflags', '+faststart', '-f', 'mp4', outputPath)
-    await runFfmpegImpl(args)
+    await runFfmpegImpl(args, undefined, signal)
     const outputStat = await stat(outputPath)
     if (!outputStat.size || outputStat.size > MAX_OUTPUT_BYTES) {
       throw new Error('O vídeo exportado está vazio ou excede 30 MB.')
@@ -153,13 +164,50 @@ export interface GeneratedVideo {
   model: string
 }
 
+function withRequestTimeout(signal: AbortSignal | undefined, timeoutMs: number): AbortSignal {
+  const timeout = AbortSignal.timeout(timeoutMs)
+  return signal ? AbortSignal.any([signal, timeout]) : timeout
+}
+
+function throwIfAborted(signal?: AbortSignal): void {
+  if (signal?.aborted) {
+    throw signal.reason instanceof Error
+      ? signal.reason
+      : new Error('Geração de vídeo cancelada.')
+  }
+}
+
+async function abortableDelay(ms: number, signal?: AbortSignal): Promise<void> {
+  throwIfAborted(signal)
+  await new Promise<void>((resolve, reject) => {
+    const cleanup = () => {
+      clearTimeout(timer)
+      signal?.removeEventListener('abort', onAbort)
+    }
+    const timer = setTimeout(() => {
+      cleanup()
+      resolve()
+    }, ms)
+    const onAbort = () => {
+      cleanup()
+      reject(signal?.reason instanceof Error
+        ? signal.reason
+        : new Error('Geração de vídeo cancelada.'))
+    }
+    signal?.addEventListener('abort', onAbort, { once: true })
+    if (signal?.aborted) onAbort()
+  })
+}
+
 export async function generateVideo(
   prompt: string,
-  fetchImpl: typeof fetch = fetch
+  fetchImpl: typeof fetch = fetch,
+  signal?: AbortSignal
 ): Promise<GeneratedVideo> {
   if (typeof prompt !== 'string' || !prompt.trim() || prompt.length > 4000) {
     throw new Error('Descreva o vídeo em até 4000 caracteres.')
   }
+  throwIfAborted(signal)
   const token = process.env.REPLICATE_API_TOKEN?.trim()
   const model = process.env.REPLICATE_VIDEO_MODEL?.trim()
   if (!token || !model) {
@@ -174,10 +222,10 @@ export async function generateVideo(
     headers: {
       Authorization: `Bearer ${token}`,
       'Content-Type': 'application/json',
-      Prefer: 'wait=60'
+      Prefer: 'wait=0'
     },
     body: JSON.stringify({ input: { prompt: prompt.trim() } }),
-    signal: AbortSignal.timeout(70000)
+    signal: withRequestTimeout(signal, 70000)
   })
   const raw = await create.text()
   let prediction: Record<string, unknown>
@@ -186,73 +234,99 @@ export async function generateVideo(
   }
   if (!create.ok) throw new Error(`Falha no provedor de vídeo (HTTP ${create.status}).`)
 
-  const getUrl = (prediction.urls as Record<string, unknown> | undefined)?.get
+  const urls = prediction.urls as Record<string, unknown> | undefined
+  const getUrl = urls?.get
+  const cancelCandidate = urls?.cancel
+  const cancelUrl = typeof cancelCandidate === 'string' &&
+    cancelCandidate.startsWith('https://api.replicate.com/')
+      ? cancelCandidate : null
   if (typeof getUrl !== 'string' || !getUrl.startsWith('https://api.replicate.com/')) {
     throw new Error('O provedor não retornou uma URL de acompanhamento válida.')
   }
-  let current = prediction
-  const deadline = Date.now() + 8 * 60 * 1000
-  while (current.status === 'starting' || current.status === 'processing') {
-    if (Date.now() >= deadline) throw new Error('A geração de vídeo excedeu oito minutos.')
-    await new Promise(resolve => setTimeout(resolve, 3000))
-    const poll = await fetchImpl(getUrl, {
-      headers: { Authorization: `Bearer ${token}` },
-      signal: AbortSignal.timeout(30000)
-    })
-    const pollRaw = await poll.text()
-    try { current = JSON.parse(pollRaw) as Record<string, unknown> } catch {
-      throw new Error('Resposta inválida ao consultar a geração de vídeo.')
+
+  try {
+    let current = prediction
+    const deadline = Date.now() + 8 * 60 * 1000
+    while (current.status === 'starting' || current.status === 'processing') {
+      throwIfAborted(signal)
+      if (Date.now() >= deadline) throw new Error('A geração de vídeo excedeu oito minutos.')
+      await abortableDelay(3000, signal)
+      const poll = await fetchImpl(getUrl, {
+        headers: { Authorization: `Bearer ${token}` },
+        signal: withRequestTimeout(signal, 30000)
+      })
+      const pollRaw = await poll.text()
+      try { current = JSON.parse(pollRaw) as Record<string, unknown> } catch {
+        throw new Error('Resposta inválida ao consultar a geração de vídeo.')
+      }
+      if (!poll.ok) throw new Error(`Falha ao consultar geração de vídeo (HTTP ${poll.status}).`)
     }
-    if (!poll.ok) throw new Error(`Falha ao consultar geração de vídeo (HTTP ${poll.status}).`)
-  }
-  if (current.status !== 'succeeded') {
-    throw new Error(typeof current.error === 'string'
-      ? current.error.slice(0, 500) : 'O provedor não conseguiu gerar o vídeo.')
-  }
-  const output = Array.isArray(current.output) ? current.output[0] : current.output
-  if (typeof output !== 'string') {
-    throw new Error('O provedor não retornou um vídeo em URL válida.')
-  }
-  let outputUrl: URL
-  try { outputUrl = new URL(output) } catch {
-    throw new Error('O provedor retornou uma URL de vídeo inválida.')
-  }
-  if (outputUrl.protocol !== 'https:' ||
-      !(outputUrl.hostname === 'replicate.delivery' || outputUrl.hostname.endsWith('.replicate.delivery'))) {
-    throw new Error('O provedor retornou um domínio de vídeo não permitido.')
-  }
-  const video = await fetchImpl(outputUrl.toString(), { signal: AbortSignal.timeout(120000) })
-  if (!video.ok) throw new Error('Não foi possível baixar o vídeo gerado.')
-  const contentType = video.headers.get('content-type')?.split(';')[0].trim().toLowerCase()
-  if (contentType && contentType !== 'video/mp4' && contentType !== 'application/octet-stream') {
-    throw new Error('O provedor retornou um arquivo que não é vídeo MP4.')
-  }
-  const declaredLength = Number(video.headers.get('content-length') || 0)
-  if (declaredLength > MAX_OUTPUT_BYTES) {
-    throw new Error('O vídeo gerado excede 30 MB.')
-  }
-  if (!video.body) throw new Error('O provedor retornou um arquivo vazio.')
-  const reader = video.body.getReader()
-  const chunks: Uint8Array[] = []
-  let total = 0
-  while (true) {
-    const { done, value } = await reader.read()
-    if (done) break
-    total += value.byteLength
-    if (total > MAX_OUTPUT_BYTES) {
-      await reader.cancel()
+    throwIfAborted(signal)
+    if (current.status !== 'succeeded') {
+      throw new Error(typeof current.error === 'string'
+        ? current.error.slice(0, 500) : 'O provedor não conseguiu gerar o vídeo.')
+    }
+    const output = Array.isArray(current.output) ? current.output[0] : current.output
+    if (typeof output !== 'string') {
+      throw new Error('O provedor não retornou um vídeo em URL válida.')
+    }
+    let outputUrl: URL
+    try { outputUrl = new URL(output) } catch {
+      throw new Error('O provedor retornou uma URL de vídeo inválida.')
+    }
+    if (outputUrl.protocol !== 'https:' ||
+        !(outputUrl.hostname === 'replicate.delivery' || outputUrl.hostname.endsWith('.replicate.delivery'))) {
+      throw new Error('O provedor retornou um domínio de vídeo não permitido.')
+    }
+    const video = await fetchImpl(outputUrl.toString(), {
+      signal: withRequestTimeout(signal, 120000)
+    })
+    if (!video.ok) throw new Error('Não foi possível baixar o vídeo gerado.')
+    const contentType = video.headers.get('content-type')?.split(';')[0].trim().toLowerCase()
+    if (contentType && contentType !== 'video/mp4' && contentType !== 'application/octet-stream') {
+      throw new Error('O provedor retornou um arquivo que não é vídeo MP4.')
+    }
+    const declaredLength = Number(video.headers.get('content-length') || 0)
+    if (declaredLength > MAX_OUTPUT_BYTES) {
       throw new Error('O vídeo gerado excede 30 MB.')
     }
-    chunks.push(value)
-  }
-  const bytes = Buffer.concat(chunks.map(chunk => Buffer.from(chunk)))
-  if (!bytes.length) throw new Error('O vídeo gerado está vazio.')
-  return {
-    mimeType: 'video/mp4',
-    base64: bytes.toString('base64'),
-    filename: 'vivant-video-gerado.mp4',
-    provider: 'replicate',
-    model
+    if (!video.body) throw new Error('O provedor retornou um arquivo vazio.')
+    const reader = video.body.getReader()
+    const chunks: Uint8Array[] = []
+    let total = 0
+    while (true) {
+      throwIfAborted(signal)
+      const { done, value } = await reader.read()
+      if (done) break
+      total += value.byteLength
+      if (total > MAX_OUTPUT_BYTES) {
+        await reader.cancel()
+        throw new Error('O vídeo gerado excede 30 MB.')
+      }
+      chunks.push(value)
+    }
+    const bytes = Buffer.concat(chunks.map(chunk => Buffer.from(chunk)))
+    if (!bytes.length) throw new Error('O vídeo gerado está vazio.')
+    return {
+      mimeType: 'video/mp4',
+      base64: bytes.toString('base64'),
+      filename: 'vivant-video-gerado.mp4',
+      provider: 'replicate',
+      model
+    }
+  } catch (error) {
+    if (signal?.aborted && cancelUrl) {
+      try {
+        await fetchImpl(cancelUrl, {
+          method: 'POST',
+          headers: { Authorization: `Bearer ${token}` },
+          signal: AbortSignal.timeout(10000)
+        })
+      } catch {
+        // Cancellation is best-effort; the provider may already have finished.
+      }
+    }
+    throw error
   }
 }
 
@@ -260,8 +334,10 @@ export async function generateVideo(
 export async function addAudioToVideo(
   videoFile: VideoFile,
   audioFile: VideoFile,
-  runFfmpegImpl: (args: string[], timeoutMs?: number) => Promise<void> = runFfmpeg
+  runFfmpegImpl: (args: string[], timeoutMs?: number, signal?: AbortSignal) => Promise<void> = runFfmpeg,
+  signal?: AbortSignal
 ): Promise<EditedVideo> {
+  throwIfAborted(signal)
   if (!validateVideoUpload(videoFile)) {
     throw new Error('Envie MP4, MPEG, MOV ou WebM com até 18 MB.')
   }
@@ -274,6 +350,7 @@ export async function addAudioToVideo(
   const audioPath = join(directory, `audio-${randomUUID()}.bin`)
   const outputPath = join(directory, 'video-with-audio.mp4')
   try {
+    throwIfAborted(signal)
     const [videoBytes, audioBytes] = await Promise.all([
       videoFile.arrayBuffer().then(value => Buffer.from(value)),
       audioFile.arrayBuffer().then(value => Buffer.from(value))
@@ -292,7 +369,7 @@ export async function addAudioToVideo(
       '-c:v', 'copy', '-c:a', 'aac', '-shortest',
       '-movflags', '+faststart', '-f', 'mp4', outputPath
     ]
-    await runFfmpegImpl(args)
+    await runFfmpegImpl(args, undefined, signal)
     const outputStat = await stat(outputPath)
     if (!outputStat.size || outputStat.size > MAX_OUTPUT_BYTES) {
       throw new Error('O vídeo com narração está vazio ou excede 30 MB.')

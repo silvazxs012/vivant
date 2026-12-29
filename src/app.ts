@@ -725,7 +725,7 @@ app.post('/api/media/images/generate', async (c) => {
     return c.json({ error: 'JSON inválido.' }, 400)
   }
   try {
-    const result = await generateImage(body.prompt as string)
+    const result = await generateImage(body.prompt as string, c.req.raw.signal)
     return c.json({ image: result })
   } catch (error) {
     return c.json({
@@ -745,7 +745,7 @@ app.post('/api/media/images/edit', async (c) => {
     return c.json({ error: 'Envie uma imagem e descreva a edição.' }, 400)
   }
   try {
-    const result = await editImage(file, prompt)
+    const result = await editImage(file, prompt, fetch, c.req.raw.signal)
     return c.json({ image: result })
   } catch (error) {
     return c.json({
@@ -802,7 +802,7 @@ app.post('/api/media/audio/edit', async (c) => {
   }
   if (!(file instanceof File)) return c.json({ error: 'Envie um arquivo de áudio.' }, 400)
   try {
-    const audio = await editAudio(file, edit)
+    const audio = await editAudio(file, edit, undefined, c.req.raw.signal)
     return c.json({ audio })
   } catch (error) {
     const message = error instanceof Error ? error.message : 'Não foi possível editar o áudio.'
@@ -816,7 +816,7 @@ app.post('/api/media/voice/generate', async (c) => {
     return c.json({ error: 'JSON inválido.' }, 400)
   }
   try {
-    const voice = await generateVoice(body)
+    const voice = await generateVoice(body, undefined, c.req.raw.signal)
     return c.json({ voice })
   } catch (error) {
     const message = error instanceof Error ? error.message : 'Não foi possível gerar a voz.'
@@ -830,7 +830,7 @@ app.post('/api/media/video/generate', async (c) => {
     return c.json({ error: 'JSON inválido.' }, 400)
   }
   try {
-    const video = await generateVideo(body.prompt as string)
+    const video = await generateVideo(body.prompt as string, fetch, c.req.raw.signal)
     return c.json({ video })
   } catch (error) {
     const message = error instanceof Error ? error.message : 'Não foi possível gerar o vídeo.'
@@ -850,7 +850,7 @@ app.post('/api/media/video/edit', async (c) => {
   }
   if (!(file instanceof File)) return c.json({ error: 'Envie um arquivo de vídeo.' }, 400)
   try {
-    const video = await editVideo(file, edit)
+    const video = await editVideo(file, edit, undefined, c.req.raw.signal)
     return c.json({ video })
   } catch (error) {
     const message = error instanceof Error ? error.message : 'Não foi possível editar o vídeo.'
@@ -869,7 +869,7 @@ app.post('/api/media/analyze/image', async (c) => {
     return c.json({ error: 'Envie um arquivo e uma pergunta.' }, 400)
   }
   try {
-    const result = await analyzeMedia(file, 'image', prompt)
+    const result = await analyzeMedia(file, 'image', prompt, c.req.raw.signal)
     return c.json(result)
   } catch (error) {
     return c.json({
@@ -889,7 +889,7 @@ app.post('/api/media/analyze/video', async (c) => {
     return c.json({ error: 'Envie um vídeo e uma pergunta.' }, 400)
   }
   try {
-    const result = await analyzeMedia(file, 'video', prompt)
+    const result = await analyzeMedia(file, 'video', prompt, c.req.raw.signal)
     return c.json(result)
   } catch (error) {
     return c.json({
@@ -909,7 +909,7 @@ app.post('/api/media/analyze/audio', async (c) => {
     return c.json({ error: 'Envie um arquivo de áudio e uma instrução.' }, 400)
   }
   try {
-    const result = await analyzeMedia(file, 'audio', prompt)
+    const result = await analyzeMedia(file, 'audio', prompt, c.req.raw.signal)
     return c.json(result)
   } catch (error) {
     return c.json({
@@ -919,6 +919,11 @@ app.post('/api/media/analyze/audio', async (c) => {
 })
 
 
+// Benchmark execution can call external paid APIs and read private evaluation history.
+// Protect both listing and execution with the same explicit local/API-key boundary.
+app.use('/api/improvements/benchmarks', memoryManagementAuth)
+app.use('/api/improvements/benchmarks/*', memoryManagementAuth)
+
 // Curated live benchmarks are explicit, authenticated provider calls.
 app.get('/api/improvements/benchmarks', (c) => {
   try {
@@ -927,6 +932,20 @@ app.get('/api/improvements/benchmarks', (c) => {
   } catch (error) {
     return c.json({
       error: error instanceof Error ? error.message : 'Não foi possível listar benchmarks.'
+    }, 400)
+  }
+})
+
+app.get('/api/improvements/benchmarks/compare', (c) => {
+  try {
+    const baselineId = c.req.query('baselineId') || ''
+    const candidateId = c.req.query('candidateId') || ''
+    return c.json({
+      comparison: getBenchmarkStore().compare(baselineId, candidateId)
+    })
+  } catch (error) {
+    return c.json({
+      error: error instanceof Error ? error.message : 'Não foi possível comparar benchmarks.'
     }, 400)
   }
 })
@@ -1075,6 +1094,26 @@ app.get('/api/workspaces', (c) => {
   }
 })
 
+app.patch('/api/workspaces/:id', async (c) => {
+  let body: Record<string, unknown>
+  try { body = await c.req.json() } catch {
+    return c.json({ error: 'JSON inválido.' }, 400)
+  }
+  if (!body || typeof body !== 'object' || Array.isArray(body) ||
+      Object.keys(body).length !== 1 || typeof body.pinned !== 'boolean') {
+    return c.json({ error: 'Informe somente pinned como booleano.' }, 400)
+  }
+  const updated = getWorkspaceStore().setPinned(c.req.param('id'), body.pinned)
+  if (!updated) return c.json({ error: 'Conversa não encontrada.' }, 404)
+  return c.json({ updated: true, pinned: body.pinned })
+})
+
+app.delete('/api/workspaces/:id', (c) => {
+  const deleted = getWorkspaceStore().deleteWorkspace(c.req.param('id'))
+  if (!deleted) return c.json({ error: 'Conversa não encontrada.' }, 404)
+  return c.json({ deleted: true })
+})
+
 app.get('/api/workspaces/:id', (c) => {
   const workspace = getWorkspaceStore().getWorkspace(c.req.param('id'))
   if (!workspace) return c.json({ error: 'Conversa não encontrada.' }, 404)
@@ -1156,7 +1195,8 @@ app.post('/api/chat', async (c) => {
       typeof body.system === 'string' ? body.system : undefined,
       getWorkspaceStore(),
       new MemoryRetriever(memoryStore),
-      typeof body.workspaceId === 'string' ? body.workspaceId : undefined
+      typeof body.workspaceId === 'string' ? body.workspaceId : undefined,
+      c.req.raw.signal
     )
 
     // Persist only explicit, durable statements after a successful response.
@@ -1193,6 +1233,7 @@ app.post('/api/chat', async (c) => {
 
     return c.json({ ...result, memory: memoryResult, outcomeId })
   } catch (error) {
+    if (c.req.raw.signal.aborted) return c.json({ error: 'Execução cancelada.' }, 409)
     const requestId = randomUUID()
     const rawDetail = error instanceof Error
       ? `${error.name}: ${error.message}`

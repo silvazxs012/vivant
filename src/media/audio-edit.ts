@@ -51,8 +51,9 @@ export function validateAudioEdit(input: unknown): input is {
     value.speedFactor === undefined
 }
 
-async function runAudioFfmpeg(args: string[], timeoutMs = 120000): Promise<void> {
+async function runAudioFfmpeg(args: string[], timeoutMs = 120000, signal?: AbortSignal): Promise<void> {
   await new Promise<void>((resolve, reject) => {
+    if (signal?.aborted) { reject(signal.reason instanceof Error ? signal.reason : new Error('Edição de áudio cancelada.')); return }
     const child = spawn(process.env.FFMPEG_PATH?.trim() || 'ffmpeg', args, {
       shell: false,
       stdio: ['ignore', 'ignore', 'pipe']
@@ -67,9 +68,16 @@ async function runAudioFfmpeg(args: string[], timeoutMs = 120000): Promise<void>
       if (settled) return
       settled = true
       clearTimeout(timer)
+      signal?.removeEventListener('abort', onAbort)
       if (error) reject(error)
       else resolve()
     }
+    const onAbort = () => {
+      try { child.kill('SIGKILL') } catch {}
+      finish(signal?.reason instanceof Error ? signal.reason : new Error('Edição de áudio cancelada.'))
+    }
+    signal?.addEventListener('abort', onAbort, { once: true })
+    if (signal?.aborted) onAbort()
     child.stderr?.on('data', chunk => {
       stderr = (stderr + String(chunk)).slice(-4000)
     })
@@ -88,8 +96,10 @@ async function runAudioFfmpeg(args: string[], timeoutMs = 120000): Promise<void>
 export async function editAudio(
   file: AudioFile,
   edit: unknown,
-  runFfmpegImpl: (args: string[], timeoutMs?: number) => Promise<void> = runAudioFfmpeg
+  runFfmpegImpl: (args: string[], timeoutMs?: number, signal?: AbortSignal) => Promise<void> = runAudioFfmpeg,
+  signal?: AbortSignal
 ): Promise<EditedAudio> {
+  if (signal?.aborted) throw signal.reason instanceof Error ? signal.reason : new Error('Edição de áudio cancelada.')
   if (!validateMediaFile(file, 'audio')) {
     throw new Error('Envie MP3, WAV, M4A, AAC, OGG, WebM ou FLAC com até 20 MB.')
   }
@@ -100,6 +110,7 @@ export async function editAudio(
   const inputPath = join(directory, `input-${randomUUID()}.bin`)
   const outputPath = join(directory, 'processed.wav')
   try {
+    if (signal?.aborted) throw signal.reason instanceof Error ? signal.reason : new Error('Edição de áudio cancelada.')
     const bytes = Buffer.from(await file.arrayBuffer())
     if (bytes.length !== file.size || bytes.length > MAX_INPUT_BYTES) {
       throw new Error('O arquivo de áudio não corresponde ao tamanho declarado.')
@@ -117,7 +128,7 @@ export async function editAudio(
     if (edit.operation === 'normalize') args.push('-af', 'loudnorm=I=-16:TP=-1.5:LRA=11')
     if (edit.operation === 'speed') args.push('-af', `atempo=${edit.speedFactor}`)
     args.push('-c:a', 'pcm_s16le', '-ar', '24000', '-ac', '1', '-f', 'wav', outputPath)
-    await runFfmpegImpl(args)
+    await runFfmpegImpl(args, undefined, signal)
     const outputStat = await stat(outputPath)
     if (!outputStat.size || outputStat.size > MAX_OUTPUT_BYTES) {
       throw new Error('O áudio exportado está vazio ou excede 20 MB.')

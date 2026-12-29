@@ -83,6 +83,8 @@ test('orquestrador executa agentes e consolida resposta', async () => {
   assert.ok(result.agents.includes('synthesis'))
   assert.equal(calls.length, result.executions)
   assert.equal(result.provider, 'mock')
+  assert.equal(result.taskType, 'synthesis')
+  assert.equal(result.intentType, 'programming')
 })
 
 
@@ -163,14 +165,13 @@ test('roteamento prioriza especialidade e fallback segue a ordem definida', asyn
   )
 
   assert.ok(attempts.includes('groq'))
-  assert.ok(attempts.includes('openrouter'))
-  assert.equal(attempts.includes('gemini'), false)
+  assert.ok(attempts.includes('gemini'))
   assert.equal(result.text, 'Resposta final pelo provedor disponível.')
-  assert.equal(result.provider, 'openrouter')
+  assert.equal(result.provider, 'gemini')
 })
 
 
-test('ChatGPT participa como último fallback sem alterar prioridades anteriores', () => {
+test('ChatGPT permanece primário e Gemini entra como auxiliar', () => {
   const providers: AIProvider[] = [
     { name: 'chatgpt', model: 'gpt-test', async generate() {
       return { text: '', provider: 'chatgpt', model: 'gpt-test' }
@@ -186,7 +187,7 @@ test('ChatGPT participa como último fallback sem alterar prioridades anteriores
   const ordered = orderProvidersForAgent(providers, 'programming')
   assert.deepEqual(
     ordered.map(provider => provider.name),
-    ['groq', 'chatgpt']
+    ['chatgpt', 'groq', 'gemini']
   )
 })
 
@@ -423,14 +424,14 @@ test('honors an explicitly selected provider before agent fallback priorities', 
 })
 
 
-test('roteamento adaptativo respeita feedback confiável antes das prioridades padrão', () => {
+test('roteamento mantém ChatGPT primário e usa feedback para ordenar auxiliares', () => {
   const providers: AIProvider[] = [
     { name: 'groq', model: 'groq-model', async generate() { return { text: 'ok', provider: 'groq', model: 'groq-model' } } },
     { name: 'openrouter', model: 'openrouter-model', async generate() { return { text: 'ok', provider: 'openrouter', model: 'openrouter-model' } } },
     { name: 'chatgpt', model: 'chatgpt-model', async generate() { return { text: 'ok', provider: 'chatgpt', model: 'chatgpt-model' } } }
   ]
   const ordered = orderProvidersForAgent(providers, 'programming', ['openrouter'])
-  assert.deepEqual(ordered.map(provider => provider.name), ['openrouter', 'groq', 'chatgpt'])
+  assert.deepEqual(ordered.map(provider => provider.name), ['chatgpt', 'groq', 'openrouter'])
 })
 
 
@@ -513,4 +514,14 @@ test('continues with available agent results when one specialist fails', async (
   assert.equal(synthesisSawFailure, true)
   assert.match(result.text, /Produto final criado/)
   assert.ok(result.executions >= 2)
+})
+
+
+test('todos os agentes aplicam as regras globais de qualidade e honestidade', () => {
+  for (const agent of AGENTS) {
+    assert.ok(agent.systemPrompt.includes('objetivo real do usuário'), agent.id)
+    assert.ok(agent.systemPrompt.includes('informação indispensável'), agent.id)
+    assert.ok(agent.systemPrompt.includes('resultados efetivamente retornados'), agent.id)
+    assert.ok(agent.systemPrompt.includes('Não invente fatos'), agent.id)
+  }
 })

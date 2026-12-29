@@ -76,6 +76,7 @@ export interface OrchestrationResult {
   provider: string
   model: string
   taskType: string
+  intentType: string
   complexity: string
   agents: string[]
   executions: number
@@ -83,16 +84,16 @@ export interface OrchestrationResult {
   plan: PlannedTask[]
 }
 
-const ALLOWED_PROVIDERS = new Set(['groq', 'openrouter', 'chatgpt'])
+const ALLOWED_PROVIDERS = new Set(['groq', 'openrouter', 'gemini', 'chatgpt'])
 
 const PROVIDER_PRIORITIES: Record<string, string[]> = {
-  programming: ['groq', 'openrouter'],
-  research: ['openrouter', 'groq'],
-  communication: ['groq', 'openrouter'],
-  reasoning: ['groq', 'openrouter'],
-  audit: ['openrouter', 'groq'],
-  synthesis: ['groq', 'openrouter'],
-  media: ['openrouter', 'groq']
+  programming: ['chatgpt', 'groq', 'gemini', 'openrouter'],
+  research: ['chatgpt', 'openrouter', 'gemini', 'groq'],
+  communication: ['chatgpt', 'groq', 'gemini', 'openrouter'],
+  reasoning: ['chatgpt', 'groq', 'gemini', 'openrouter'],
+  audit: ['openrouter', 'gemini', 'groq', 'chatgpt'],
+  synthesis: ['chatgpt', 'groq', 'gemini', 'openrouter'],
+  media: ['chatgpt', 'openrouter', 'gemini', 'groq']
 }
 
 export function orderProvidersForAgent(
@@ -100,11 +101,11 @@ export function orderProvidersForAgent(
   agentId: string,
   learnedProviderOrder: string[] = getTaskOutcomeStore().recommendProviders(agentId)
 ): AIProvider[] {
-  // Feedback explícito só influencia o roteamento após amostra mínima e sem
-  // violações automáticas: provedores continuam limitados à allowlist existente.
+  // ChatGPT é o modelo principal; feedback confiável só ordena os provedores
+  // auxiliares. A escolha explícita do usuário continua tendo precedência.
   const priorities = [...new Set([
-    ...learnedProviderOrder,
-    ...(PROVIDER_PRIORITIES[agentId] || [])
+    ...(PROVIDER_PRIORITIES[agentId] || []),
+    ...learnedProviderOrder
   ])]
   const allowed = providers.filter(provider =>
     ALLOWED_PROVIDERS.has(provider.name)
@@ -220,6 +221,7 @@ export function createFallbackProvider(
           actualModel = candidate.model
           return result
         } catch (error) {
+          if (options.signal?.aborted) throw error
           lastError = error
         }
       }
@@ -280,7 +282,8 @@ export async function runOrchestration(
   system?: string,
   workspace?: WorkspaceStore,
   memoryRetriever?: MemoryRetrieverLike,
-  existingWorkspaceId?: string
+  existingWorkspaceId?: string,
+  signal?: AbortSignal
 ): Promise<OrchestrationResult> {
   const previousWorkspace = existingWorkspaceId
     ? workspace?.getWorkspace(existingWorkspaceId)
@@ -358,14 +361,15 @@ export async function runOrchestration(
           message.slice(0, 12000),
           hasAttachments ? 'Há arquivos anexados à conversa; considere as capacidades necessárias para trabalhar com eles.' : ''
         ].join('\n'),
-        system: 'Você é o avaliador de necessidade de capacidades da VIVANT. Seja conservador. Não instale por curiosidade, popularidade ou relação superficial. Instalação só se uma capacidade especializada puder elevar a qualidade, precisão ou eficiência da tarefa.'
+        system: 'Você é o avaliador de necessidade de capacidades da VIVANT. Seja conservador. Não instale por curiosidade, popularidade ou relação superficial. Instalação só se uma capacidade especializada puder elevar a qualidade, precisão ou eficiência da tarefa.',
+        signal
       })
       const decision = parseContextualSkillDecision(assessment.text)
       if (decision?.needSkill) {
         const installed = await toolRegistry.execute('reasoning', 'skills.find.install', {
           query: decision.searchQuery,
           context: message.slice(0, 12000)
-        })
+        }, signal)
         const result = installed.output as Record<string, unknown>
         const skill = result.skill && typeof result.skill === 'object'
           ? result.skill as Record<string, unknown> : {}
@@ -441,6 +445,7 @@ export async function runOrchestration(
     const failedTasks = new Map<string, string>()
 
     async function executeTask(task: PlannedTask): Promise<void> {
+      if (signal?.aborted) throw new Error('Execução cancelada pelo usuário.')
       const agent = getAgent(task.agentId)
 
       if (!agent) {
@@ -503,6 +508,7 @@ export async function runOrchestration(
         const execution = await executeAgent(
           {
             provider,
+            signal,
             message: [
             buildCollaborativeContext([
               `TAREFA ATRIBUÍDA AO AGENTE (${task.agentId}):`,
@@ -585,6 +591,7 @@ export async function runOrchestration(
     >()
 
     while (pending.size > 0 || running.size > 0) {
+      if (signal?.aborted) throw new Error('Execução cancelada pelo usuário.')
       const ready = plan.tasks.filter(task =>
         pending.has(task.key) &&
         !running.has(task.key) &&
@@ -613,6 +620,7 @@ export async function runOrchestration(
 
       // Assim que uma tarefa terminar, libera a vaga imediatamente.
       const completed = await Promise.race(running.values())
+      if (signal?.aborted) throw new Error('Execução cancelada pelo usuário.')
       running.delete(completed.key)
 
       if (!completed.ok) {
@@ -686,7 +694,8 @@ export async function runOrchestration(
       text: finalText,
       provider: finalProvider,
       model: synthesisModel,
-      taskType: plan.taskType,
+      taskType: resultTask?.agentId || plan.taskType,
+      intentType: plan.taskType,
       complexity: plan.complexity,
       agents: [...new Set(plan.tasks.map(task => task.agentId))],
       executions: outputs.size,
@@ -695,7 +704,8 @@ export async function runOrchestration(
     }
   } catch (error) {
     if (workspaceId) {
-      workspace!.failWorkspace(workspaceId)
+      if (signal?.aborted) workspace!.cancelWorkspace(workspaceId)
+      else workspace!.failWorkspace(workspaceId)
     }
     throw error
   }

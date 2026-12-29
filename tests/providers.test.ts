@@ -1,14 +1,26 @@
+import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { GeminiProvider } from '../src/providers/gemini.js'
 import { OpenAICompatibleProvider } from '../src/providers/openai-compatible.js'
 import { createProviderFromEnv, getProviderStatus } from '../src/providers/registry.js'
 
+test('example environment file has real lines and no duplicate keys', () => {
+  const content = readFileSync('.env.example', 'utf8')
+  assert.equal(content.includes('\\n'), false, 'example must not contain escaped newline sequences')
+  const keys = content.split(/\r?\n/)
+    .map(line => line.match(/^([A-Z][A-Z0-9_]*)=/)?.[1])
+    .filter((key): key is string => Boolean(key))
+  assert.equal(new Set(keys).size, keys.length, 'environment variable names must be unique')
+})
+
 test('Gemini envia mensagem e interpreta resposta', async () => {
   const provider = new GeminiProvider(
     'test-key',
     'test-model',
-    async (_url, init) => {
+    async (url, init) => {
+      assert.equal(String(url).includes('test-key'), false)
+      assert.equal(new Headers(init?.headers).get('x-goog-api-key'), 'test-key')
       const body = JSON.parse(String(init?.body))
       assert.equal(body.contents[0].parts[0].text, 'Olá')
 
@@ -57,6 +69,30 @@ test('Registro bloqueia Gemini mesmo quando configurado', () => {
 
   assert.equal(createProviderFromEnv(env), null)
   assert.equal(getProviderStatus(env).configured, false)
+})
+
+test('Registro habilita Gemini somente com confirmação explícita de gratuidade', () => {
+  const withoutConfirmation = createProviderFromEnv({
+    VIVANT_PROVIDER: 'gemini',
+    GEMINI_API_KEY: 'test-key',
+    GEMINI_MODEL: 'test-model'
+  })
+  assert.equal(withoutConfirmation, null)
+
+  const withConfirmation = createProviderFromEnv({
+    VIVANT_PROVIDER: 'gemini',
+    GEMINI_API_KEY: 'test-key',
+    GEMINI_MODEL: 'test-model',
+    GEMINI_FREE_TIER_CONFIRMED: 'true'
+  })
+  assert.equal(withConfirmation?.name, 'gemini')
+  assert.equal(withConfirmation?.model, 'test-model')
+  assert.equal(getProviderStatus({
+    VIVANT_PROVIDER: 'gemini',
+    GEMINI_API_KEY: 'test-key',
+    GEMINI_MODEL: 'test-model',
+    GEMINI_FREE_TIER_CONFIRMED: 'true'
+  }).supported.includes('gemini'), true)
 })
 
 test('Registro não expõe provedor sem credenciais', () => {

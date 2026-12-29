@@ -45,3 +45,43 @@ test('multiagent media tools save generated documents as workspace artifacts', a
     else process.env.VIVANT_API_KEY = previous
   }
 })
+
+
+test('media tool forwards cancellation and does not save an incomplete image artifact', async () => {
+  const previousKey = process.env.OPENAI_API_KEY
+  const previousFetch = globalThis.fetch
+  process.env.OPENAI_API_KEY = 'media-tool-cancellation-test-key'
+  const workspace = new WorkspaceStore(':memory:')
+  const workspaceId = workspace.createWorkspace('Cancelar geração de imagem')
+  const registry = new ToolRegistry()
+  registerMediaTools(registry, workspace, workspaceId)
+  const controller = new AbortController()
+  let providerSignal: AbortSignal | undefined
+  globalThis.fetch = (async (_input: RequestInfo | URL, init?: RequestInit) => {
+    providerSignal = init?.signal as AbortSignal
+    return await new Promise<Response>((_resolve, reject) => {
+      providerSignal?.addEventListener('abort', () => reject(
+        providerSignal?.reason instanceof Error
+          ? providerSignal.reason
+          : new Error('aborted')
+      ), { once: true })
+    })
+  }) as typeof fetch
+
+  try {
+    const pending = registry.execute('media', 'image.generate', {
+      prompt: 'Uma montanha ao amanhecer.'
+    }, controller.signal)
+    await new Promise(resolve => setTimeout(resolve, 0))
+    assert.ok(providerSignal)
+    controller.abort(new Error('cancelado pelo usuário'))
+    await assert.rejects(pending, /cancelado pelo usuário/)
+    assert.equal(providerSignal.aborted, true)
+    assert.equal(workspace.listArtifacts(workspaceId).length, 0)
+  } finally {
+    globalThis.fetch = previousFetch
+    workspace.close()
+    if (previousKey === undefined) delete process.env.OPENAI_API_KEY
+    else process.env.OPENAI_API_KEY = previousKey
+  }
+})

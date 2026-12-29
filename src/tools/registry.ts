@@ -152,7 +152,7 @@ export class ToolRegistry {
         ({ name, description, timeoutMs }))
   }
 
-  async execute(agentId: string, name: string, input: unknown) {
+  async execute(agentId: string, name: string, input: unknown, signal?: AbortSignal) {
     const started = Date.now()
 
     const auditFailure = (message: string): never => {
@@ -172,21 +172,50 @@ export class ToolRegistry {
       return auditFailure('Agente sem permissão para esta ferramenta.')
     if (!tool.validate(input))
       return auditFailure('Argumentos inválidos.')
+    if (signal?.aborted)
+      return auditFailure('Execução cancelada pelo usuário.')
 
     let timer: ReturnType<typeof setTimeout> | undefined
     const controller = new AbortController()
+    const forwardAbort = () => controller.abort(
+      signal?.reason ?? new Error('Execução cancelada pelo usuário.')
+    )
+    let rejectCancellation: (() => void) | undefined
 
     try {
+      signal?.addEventListener('abort', forwardAbort, { once: true })
+      if (signal?.aborted) forwardAbort()
+
       const timeout = new Promise<never>((_, reject) => {
         timer = setTimeout(() => {
-          controller.abort(new Error('Tempo limite excedido.'))
-          reject(new Error('Tempo limite excedido.'))
+          const error = new Error('Tempo limite excedido.')
+          controller.abort(error)
+          reject(error)
         }, tool.timeoutMs)
+      })
+      const cancelled = new Promise<never>((_, reject) => {
+        if (!signal) return
+        rejectCancellation = () => {
+          const error = signal.reason instanceof Error
+            ? signal.reason
+            : new Error('Execução cancelada pelo usuário.')
+          controller.abort(error)
+          reject(error)
+        }
+        signal.addEventListener('abort', rejectCancellation, { once: true })
+        if (signal.aborted) rejectCancellation()
       })
       const output = await Promise.race([
         Promise.resolve().then(() => tool.execute(input, controller.signal)),
-        timeout
+        timeout,
+        cancelled
       ])
+
+      if (signal?.aborted) {
+        throw signal.reason instanceof Error
+          ? signal.reason
+          : new Error('Execução cancelada pelo usuário.')
+      }
 
       const serialized = JSON.stringify(output ?? null)
       if (Buffer.byteLength(serialized, 'utf8') > MAX_OUTPUT_BYTES)
@@ -209,6 +238,10 @@ export class ToolRegistry {
       throw error
     } finally {
       if (timer) clearTimeout(timer)
+      signal?.removeEventListener('abort', forwardAbort)
+      if (rejectCancellation) {
+        signal?.removeEventListener('abort', rejectCancellation)
+      }
     }
   }
 }

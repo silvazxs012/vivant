@@ -7,8 +7,8 @@ A VIVANT utiliza uma API Hono com orquestração multiagente, provedores configu
 1. **API:** rotas de saúde, chat, memória, GitHub, Skills, recursos multimodais, documentos e workspaces.
 2. **Orquestrador:** classifica pedidos, cria planos com dependências e executa até três tarefas simultaneamente.
 3. **Agentes:** raciocínio, pesquisa, programação, comunicação, auditoria, mídia e síntese.
-4. **Provedores de texto:** Groq e OpenRouter, quando chave, modelo e confirmação explícita de uso gratuito estão configurados; ChatGPT SIWC quando as credenciais locais estão desbloqueadas. Gemini é usado para análise multimodal, não como provedor de texto registrado no chat.
-5. **Ferramentas:** registro com validação de argumentos, autorização por agente, timeout, limite de saída e trilha de auditoria.
+4. **Provedores de texto:** ChatGPT SIWC é priorizado quando as credenciais locais estão desbloqueadas; Groq e OpenRouter entram como alternativas quando chave, modelo e confirmação explícita de uso gratuito estão configurados. Gemini também pode atuar como alternativa de texto somente com GEMINI_API_KEY, GEMINI_MODEL e GEMINI_FREE_TIER_CONFIRMED=true. A confirmação é manual e não verifica preço ou cobrança da conta.
+5. **Ferramentas:** registro com validação de argumentos, autorização por agente, timeout, limite de saída, propagação de cancelamento e trilha de auditoria.
 6. **Workspace:** persiste planos, tarefas, mensagens, decisões, chamadas de ferramentas e anexos.
 7. **Memória:** SQLite/FTS5, escopos global/agente/workspace, relações, recuperação, consolidação e revisão.
 8. **Skills:** Find Skill unificado para busca pública/privada, instalação documental, inspeção heurística e ativação automática conservadora.
@@ -21,7 +21,7 @@ O chat é a entrada única para tarefas e anexos. O planejador detecta arquivos 
 
 ## Provedores e custos
 
-- Groq e OpenRouter só entram no registro quando as variáveis necessárias estão configuradas. A confirmação de plano gratuito é uma decisão explícita de configuração, não uma garantia de que a conta não será cobrada.
+- Groq, Gemini e OpenRouter só entram no registro quando as variáveis necessárias estão configuradas; Gemini exige opt-in adicional para inferência de texto. As confirmações de plano gratuito são decisões explícitas de configuração, não verificações de preço ou garantias de que a conta não será cobrada.
 - ChatGPT SIWC depende de elegibilidade, autorização e escopos efetivamente concedidos. A assinatura não equivale a uma chave genérica de API nem concede uso ilimitado.
 - Imagens e voz usam OPENAI_API_KEY; análise multimodal usa GEMINI_API_KEY; geração de vídeo usa Replicate; FFmpeg executa edição localmente.
 - A criação de documentos é local. Provedores externos podem ter cobrança e cotas separadas.
@@ -39,8 +39,8 @@ O chat é a entrada única para tarefas e anexos. O planejador detecta arquivos 
 
 - A criação de PDF/DOCX/PPTX/XLSX está implementada; edição de documentos Office existentes não está.
 - Análise de PDF é feita pela integração Gemini; leitura direta local está limitada a TXT e Markdown.
-- A análise heurística de Skills não certifica segurança; qualquer alerta impede ativação automática.
+- A análise heurística de Skills não certifica segurança; qualquer alerta impede ativação automática. Os documentos e referências também são reavaliados imediatamente antes de cada uso; conteúdo alterado que gere alertas desativa a Skill.
 - O roteamento de provedores aprende com avaliações explícitas: exige pelo menos cinco avaliações por tipo de tarefa/provedor e média mínima 3/5. Não treina pesos de modelos nem altera código, prompts ou permissões de produção.
-- Testes automatizados não substituem chamadas reais aos provedores, que dependem de credenciais, cotas, rede e disponibilidade.
+- O cancelamento do chat é propagado aos provedores e às ferramentas compatíveis; uma operação externa que ignore AbortSignal pode continuar até seu próprio limite.\n- Testes automatizados não substituem chamadas reais aos provedores, que dependem de credenciais, cotas, rede e disponibilidade.
 
 Consulte .env.example e os documentos em docs/ para configuração detalhada.

@@ -2,6 +2,9 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { getCapabilityCatalog } from '../src/capabilities/catalog.js'
 import { app } from '../src/app.js'
+import { mkdtemp, writeFile, chmod, rm } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 
 test('catalog reports implemented, configured and planned capabilities separately', () => {
   const catalog = getCapabilityCatalog({}, false)
@@ -63,4 +66,27 @@ test('voice generation capability requires the OpenAI key', () => {
 test('audio editing capability becomes available only with FFmpeg configured', () => {
   const catalog = getCapabilityCatalog({ FFMPEG_PATH: '/usr/bin/ffmpeg' }, true)
   assert.equal(catalog.find(item => item.id === 'audio.edit')?.status, 'available')
+})
+
+
+test('FFmpeg is detected from PATH when FFMPEG_PATH is not explicitly set', async () => {
+  const directory = await mkdtemp(join(tmpdir(), 'vivant-ffmpeg-path-'))
+  const executable = join(directory, 'ffmpeg')
+  try {
+    await writeFile(executable, ['#!/bin/sh', 'exit 0', ''].join(String.fromCharCode(10)), { mode: 0o700 })
+    await chmod(executable, 0o700)
+    const catalog = getCapabilityCatalog({ PATH: directory }, true)
+    const byId = new Map(catalog.map(item => [item.id, item]))
+    assert.equal(byId.get('video.edit')?.status, 'available')
+    assert.equal(byId.get('audio.edit')?.status, 'available')
+  } finally {
+    await rm(directory, { recursive: true, force: true })
+  }
+})
+
+test('FFmpeg is not reported available when it is absent from PATH', () => {
+  const catalog = getCapabilityCatalog({ PATH: '' }, true)
+  const byId = new Map(catalog.map(item => [item.id, item]))
+  assert.equal(byId.get('video.edit')?.status, 'needs_configuration')
+  assert.equal(byId.get('audio.edit')?.status, 'needs_configuration')
 })

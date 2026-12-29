@@ -62,7 +62,11 @@ export function buildExecutionPlan(message: string): ExecutionPlan {
     /\b(pesquise|pesquisa|fontes|referências|referencias|atual|atualmente|mercado|dados|evidências|evidencias|compare|potencial comercial|público-alvo|publico-alvo|concorrência|concorrencia|demanda|validação de mercado|validacao de mercado|produto digital|low ticket)\b/.test(text)
 
   const hasAttachedArtifacts = /\bARQUIVOS ANEXADOS DISPONÍVEIS\b/i.test(message)
-  const needsMedia = hasAttachedArtifacts || /\b(vídeo|video|imagem|foto|documento|pdf|docx|word|pptx|powerpoint|planilha|xlsx|voz|narração|narracao|áudio|audio|mp3|wav|mídia|midia|anexo|anexado|anexada|transcreva|transcrever|narre|narrar)\b/.test(text) || /\b(crie|criar|gere|gerar|monte|montar)\s+(?:uma\s+)?apresenta(?:ção|cao)\b/.test(text)
+  const mediaCreationSignals =
+    /\b(logo|logotipo|ilustração|ilustracao|ilustre|desenho|desenhe|desenhar|arte|capa|thumbnail|miniatura|infográfico|infografico|pôster|poster|cartaz|banner|avatar|ícone|icone)\b/.test(text)
+  const needsMedia = hasAttachedArtifacts || mediaCreationSignals ||
+    /\b(vídeo|video|imagem|foto|documento|pdf|docx|word|pptx|powerpoint|planilha|xlsx|voz|narração|narracao|áudio|audio|mp3|wav|mídia|midia|anexo|anexado|anexada|transcreva|transcrever|narre|narrar)\b/.test(text) ||
+    /\b(crie|criar|gere|gerar|monte|montar)\s+(?:uma\s+)?apresenta(?:ção|cao)\b/.test(text)
   if (needsMedia) specialists.add('media')
 
   const needsContentCreation = /\b(produto digital|produto low ticket|low ticket|ebook|e-book|curso digital|guia digital|copy|landing page|página de vendas|página de venda|oferta|crie um produto|criar um produto|monte um produto|desenvolva um produto|desenvolver um produto|estratégia de vendas|estrategia de vendas)\b/.test(text)
@@ -100,7 +104,10 @@ export function buildExecutionPlan(message: string): ExecutionPlan {
 
   const tasks: PlannedTask[] = [...specialistTasks]
 
-  const shouldAudit = complexity === 'complex'
+  // Multi-domain intermediate plans also benefit from an independent review.
+  // Keep small plans lean to avoid unnecessary latency and provider cost.
+  const shouldAudit = complexity === 'complex' ||
+    (complexity === 'intermediate' && specialistTasks.length >= 3)
 
   if (shouldAudit) {
     tasks.push({

@@ -106,3 +106,40 @@ test('produto digital low-ticket usa pesquisa, criação de conteúdo e síntese
   assert.ok(agents.includes('communication'))
   assert.equal(agents.at(-1), 'synthesis')
 })
+
+
+test('plano intermediário com três especialistas inclui auditoria independente', () => {
+  const plan = buildExecutionPlan(
+    'Compare dados atuais de APIs, escreva uma landing page e desenvolva código para integrar os serviços.'
+  )
+  const agents = plan.tasks.map(task => task.agentId)
+  const audit = plan.tasks.find(task => task.agentId === 'audit')
+  const synthesis = plan.tasks.find(task => task.agentId === 'synthesis')
+
+  assert.equal(plan.complexity, 'intermediate')
+  assert.ok(agents.includes('programming'))
+  assert.ok(agents.includes('research'))
+  assert.ok(agents.includes('communication'))
+  assert.ok(audit)
+  assert.ok(synthesis)
+  assert.ok(synthesis.dependsOn.includes('audit'))
+})
+
+
+test('logo, illustration, cover and infographic requests route to the media agent', () => {
+  const prompts = [
+    'Crie uma logo minimalista para uma cafeteria.',
+    'Desenhe uma ilustração de uma floresta futurista.',
+    'Faça uma capa para meu ebook.',
+    'Gere um infográfico sobre energia solar.',
+    'Crie um banner promocional para uma loja.'
+  ]
+
+  for (const prompt of prompts) {
+    const plan = buildExecutionPlan(prompt)
+    assert.ok(
+      plan.tasks.some(task => task.agentId === 'media'),
+      `O pedido deveria usar o agente de mídia: ${prompt}`
+    )
+  }
+})

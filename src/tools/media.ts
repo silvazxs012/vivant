@@ -71,8 +71,8 @@ export function registerMediaTools(
     agents: MEDIA_AGENTS,
     timeoutMs: 120000,
     validate: (input): input is Record<string, unknown> => validateVoiceRequest(input),
-    execute: async input => {
-      const audio = await generateVoice(input)
+    execute: async (input, signal) => {
+      const audio = await generateVoice(input, undefined, signal)
       return save(audio.filename, audio.mimeType, audio.base64)
     }
   })
@@ -84,8 +84,8 @@ export function registerMediaTools(
     timeoutMs: 120000,
     validate: (input): input is Record<string, unknown> =>
       object(input) && exactKeys(input, ['prompt']) && validateMediaPrompt(input.prompt),
-    execute: async input => {
-      const image = await generateImage(input.prompt as string)
+    execute: async (input, signal) => {
+      const image = await generateImage(input.prompt as string, signal)
       return save('vivant-imagem.png', image.mimeType, image.base64)
     }
   })
@@ -97,8 +97,8 @@ export function registerMediaTools(
     timeoutMs: 720000,
     validate: (input): input is Record<string, unknown> =>
       object(input) && exactKeys(input, ['prompt']) && validateMediaPrompt(input.prompt),
-    execute: async input => {
-      const video = await generateVideo(input.prompt as string)
+    execute: async (input, signal) => {
+      const video = await generateVideo(input.prompt as string, fetch, signal)
       return save(video.filename, video.mimeType, video.base64)
     }
   })
@@ -110,10 +110,10 @@ export function registerMediaTools(
     timeoutMs: 120000,
     validate: (input): input is Record<string, unknown> =>
       validArtifactRequest(input, ['prompt']) && validateMediaPrompt(input.prompt),
-    execute: async input => {
+    execute: async (input, signal) => {
       const artifact = workspace.getArtifact(workspaceId, input.artifactId as string)
       if (!artifact) throw new Error('Imagem anexada não encontrada nesta conversa.')
-      const image = await editImage(asFile(artifact), input.prompt as string)
+      const image = await editImage(asFile(artifact), input.prompt as string, fetch, signal)
       return save('vivant-imagem-editada.png', image.mimeType, image.base64)
     }
   })
@@ -125,10 +125,10 @@ export function registerMediaTools(
     timeoutMs: 150000,
     validate: (input): input is Record<string, unknown> =>
       validArtifactRequest(input, ['edit']) && validateVideoEdit(input.edit),
-    execute: async input => {
+    execute: async (input, signal) => {
       const artifact = workspace.getArtifact(workspaceId, input.artifactId as string)
       if (!artifact) throw new Error('Vídeo anexado não encontrado nesta conversa.')
-      const video = await editVideo(asFile(artifact), input.edit)
+      const video = await editVideo(asFile(artifact), input.edit, undefined, signal)
       return save(video.filename, video.mimeType, video.base64)
     }
   })
@@ -142,11 +142,11 @@ export function registerMediaTools(
       object(input) && exactKeys(input, ['videoArtifactId', 'audioArtifactId']) &&
       typeof input.videoArtifactId === 'string' && ARTIFACT_ID.test(input.videoArtifactId) &&
       typeof input.audioArtifactId === 'string' && ARTIFACT_ID.test(input.audioArtifactId),
-    execute: async input => {
+    execute: async (input, signal) => {
       const videoArtifact = workspace.getArtifact(workspaceId, input.videoArtifactId as string)
       const audioArtifact = workspace.getArtifact(workspaceId, input.audioArtifactId as string)
       if (!videoArtifact || !audioArtifact) throw new Error('Vídeo ou áudio anexado não encontrado nesta conversa.')
-      const video = await addAudioToVideo(asFile(videoArtifact), asFile(audioArtifact))
+      const video = await addAudioToVideo(asFile(videoArtifact), asFile(audioArtifact), undefined, signal)
       return save(video.filename, video.mimeType, video.base64)
     }
   })
@@ -158,10 +158,10 @@ export function registerMediaTools(
     timeoutMs: 150000,
     validate: (input): input is Record<string, unknown> =>
       validArtifactRequest(input, ['edit']) && validateAudioEdit(input.edit),
-    execute: async input => {
+    execute: async (input, signal) => {
       const artifact = workspace.getArtifact(workspaceId, input.artifactId as string)
       if (!artifact) throw new Error('Áudio anexado não encontrado nesta conversa.')
-      const audio = await editAudio(asFile(artifact), input.edit)
+      const audio = await editAudio(asFile(artifact), input.edit, undefined, signal)
       return save(audio.filename, audio.mimeType, audio.base64)
     }
   })
@@ -173,7 +173,7 @@ export function registerMediaTools(
     timeoutMs: 180000,
     validate: (input): input is Record<string, unknown> =>
       validArtifactRequest(input, ['prompt']) && validateMediaPrompt(input.prompt),
-    execute: async input => {
+    execute: async (input, signal) => {
       const artifact = workspace.getArtifact(workspaceId, input.artifactId as string)
       if (!artifact) throw new Error('Arquivo anexado não encontrado nesta conversa.')
       const kind = artifact.mimeType.startsWith('image/') ? 'image' :
@@ -181,7 +181,7 @@ export function registerMediaTools(
           artifact.mimeType.startsWith('audio/') ? 'audio' :
             artifact.mimeType === 'application/pdf' ? 'document' : null
       if (!kind) throw new Error('A análise multimodal aceita imagem, vídeo ou áudio.')
-      const result = await analyzeMedia(asFile(artifact), kind, input.prompt as string)
+      const result = await analyzeMedia(asFile(artifact), kind, input.prompt as string, signal)
       return { analysis: result.text.slice(0, 5500), model: result.model, artifactId: artifact.id }
     }
   })

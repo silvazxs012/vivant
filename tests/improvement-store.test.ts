@@ -18,7 +18,7 @@ const candidate: ImprovementMetrics = {
   privacyViolations: 0,
   costPerTask: 0.022,
   latencyMs: 1100,
-  evaluatedTasks: 30
+  evaluatedTasks: 100
 }
 
 test('stores eligible evaluations as pending human review', () => {

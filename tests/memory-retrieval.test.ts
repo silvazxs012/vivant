@@ -262,3 +262,64 @@ test('rejeita limites inválidos', () => {
     store.close()
   }
 })
+
+
+test('recupera memória relevante mesmo quando a consulta contém contexto adicional', () => {
+  const { store, retriever } = setup()
+  try {
+    store.create({
+      title: 'Preferência de respostas diretas em português',
+      content: 'Responder em português com clareza e sem rodeios.',
+      kind: 'semantic',
+      confidence: 0.95
+    })
+
+    const result = retriever.retrieve(
+      'Pode me ajudar a planejar meus estudos para a próxima semana, considerando minha preferência por respostas diretas em português e explicações claras?'
+    )
+
+    assert.ok(result.memories.some(item =>
+      item.memory.title.includes('respostas diretas')
+    ))
+  } finally {
+    store.close()
+  }
+})
+
+test('consulta composta ignora palavras funcionais e não exige todos os termos na memória', () => {
+  const { store, retriever } = setup()
+  try {
+    store.create({
+      title: 'Projeto de programação TypeScript',
+      content: 'A aplicação utiliza TypeScript e SQLite.',
+      kind: 'semantic'
+    })
+
+    const result = retriever.retrieve(
+      'Você pode me explicar como evoluir a arquitetura de programação TypeScript e quais são as melhores práticas para esse projeto?'
+    )
+
+    assert.ok(result.memories.some(item =>
+      item.memory.title === 'Projeto de programação TypeScript'
+    ))
+  } finally {
+    store.close()
+  }
+})
+
+test('consulta formada somente por palavras funcionais não dispara recuperação ampla', () => {
+  const { store, retriever } = setup()
+  try {
+    store.create({
+      title: 'Projeto VIVANT',
+      content: 'Arquitetura do assistente.',
+      kind: 'semantic'
+    })
+
+    const result = retriever.retrieve('como fazer isso para você e para mim')
+    assert.equal(result.totalFound, 0)
+    assert.equal(result.memories.length, 0)
+  } finally {
+    store.close()
+  }
+})

@@ -404,3 +404,106 @@ test('registry aborta a operação quando o timeout é atingido', async () => {
   )
   assert.equal(aborted, true)
 })
+
+
+test('agent cancellation aborts an active tool execution', async () => {
+  const controller = new AbortController()
+  let toolStarted = false
+  let toolAborted = false
+  const registry = new ToolRegistry()
+
+  registry.register({
+    name: 'test.longrunning',
+    description: 'Verifica cancelamento externo durante uma ferramenta.',
+    agents: ['reasoning'],
+    timeoutMs: 5000,
+    validate: (value): value is Record<string, unknown> =>
+      typeof value === 'object' && value !== null &&
+      !Array.isArray(value) && Object.keys(value).length === 0,
+    execute: (_input, signal) => new Promise((_, reject) => {
+      toolStarted = true
+      signal?.addEventListener('abort', () => {
+        toolAborted = true
+        reject(signal.reason)
+      }, { once: true })
+    })
+  })
+
+  const mock = mockProvider([toolCall('test.longrunning', {})])
+  const execution = executeAgent({
+    provider: mock.provider,
+    message: 'Execute a ferramenta.',
+    tools: registry,
+    signal: controller.signal
+  }, 'reasoning', 'Raciocínio', 'Você é um agente.')
+
+  for (let attempt = 0; attempt < 20 && !toolStarted; attempt++) {
+    await new Promise(resolve => setTimeout(resolve, 0))
+  }
+  assert.equal(toolStarted, true)
+  controller.abort(new Error('Execução cancelada pelo usuário.'))
+
+  await assert.rejects(execution, /Execução cancelada/)
+  assert.equal(toolAborted, true)
+})
+
+
+test('registry removes external abort listeners after a successful tool call', async () => {
+  const controller = new AbortController()
+  const signal = controller.signal
+  const originalAdd = signal.addEventListener.bind(signal)
+  const originalRemove = signal.removeEventListener.bind(signal)
+  let added = 0
+  let removed = 0
+  signal.addEventListener = ((type: string, listener: EventListenerOrEventListenerObject, options?: boolean | AddEventListenerOptions) => {
+    if (type === 'abort') added++
+    return originalAdd(type, listener, options)
+  }) as typeof signal.addEventListener
+  signal.removeEventListener = ((type: string, listener: EventListenerOrEventListenerObject, options?: boolean | EventListenerOptions) => {
+    if (type === 'abort') removed++
+    return originalRemove(type, listener, options)
+  }) as typeof signal.removeEventListener
+
+  const registry = new ToolRegistry()
+  registry.register({
+    name: 'test.quick',
+    description: 'Ferramenta rápida para verificar limpeza de listeners.',
+    agents: ['reasoning'],
+    timeoutMs: 1000,
+    validate: (value): value is Record<string, unknown> =>
+      typeof value === 'object' && value !== null &&
+      !Array.isArray(value) && Object.keys(value).length === 0,
+    execute: async () => ({ ok: true })
+  })
+
+  const result = await registry.execute('reasoning', 'test.quick', {}, signal)
+  assert.deepEqual(result.output, { ok: true })
+  assert.equal(added, 2)
+  assert.equal(removed, 2)
+})
+
+test('registry does not start a tool when the caller signal is already aborted', async () => {
+  const controller = new AbortController()
+  controller.abort(new Error('Execução cancelada pelo usuário.'))
+  let executed = false
+  const registry = new ToolRegistry()
+  registry.register({
+    name: 'test.neverstart',
+    description: 'Não deve iniciar após cancelamento.',
+    agents: ['reasoning'],
+    timeoutMs: 1000,
+    validate: (value): value is Record<string, unknown> =>
+      typeof value === 'object' && value !== null &&
+      !Array.isArray(value) && Object.keys(value).length === 0,
+    execute: async () => {
+      executed = true
+      return { ok: true }
+    }
+  })
+
+  await assert.rejects(
+    registry.execute('reasoning', 'test.neverstart', {}, controller.signal),
+    /Execução cancelada/
+  )
+  assert.equal(executed, false)
+})

@@ -264,7 +264,10 @@ async function findAndInstallBest(
   let relevanceThreshold = 0.48
 
   if (taskContext && semanticRanker) {
-    const shortlist = safeCandidates.filter(candidate => candidate.score >= 0.25).slice(0, 8)
+    // Lexical search is only a retrieval hint: Portuguese phrasing, synonyms and
+    // task descriptions often score low despite a genuinely relevant Skill.
+    // Let the semantic ranker compare the best safe candidates before rejecting.
+    const shortlist = safeCandidates.slice(0, 8)
     if (shortlist.length) {
       const selection = await semanticRanker(taskContext.slice(0, 12000), shortlist.map(candidate => ({
         name: candidate.name,
@@ -276,7 +279,7 @@ async function findAndInstallBest(
       if (selection && selection.confidence >= 0.72) {
         best = shortlist[selection.candidateIndex]
         semanticReason = selection.reason
-        relevanceThreshold = 0.25
+        relevanceThreshold = 0.20
       } else {
         best = safeCandidates[0]
       }

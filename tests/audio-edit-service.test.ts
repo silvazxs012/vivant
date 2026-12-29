@@ -55,3 +55,30 @@ test('audio editing rejects unsupported files before running FFmpeg', async () =
     throw new Error('FFmpeg must not run')
   }), /Envie MP3/)
 })
+
+
+test('audio editing forwards cancellation to the FFmpeg process runner', async () => {
+  const file = {
+    type: 'audio/wav',
+    size: 1,
+    arrayBuffer: async () => new Uint8Array([1]).buffer
+  }
+  const controller = new AbortController()
+  let receivedSignal: AbortSignal | undefined
+  let markStarted!: () => void
+  const started = new Promise<void>(resolve => { markStarted = resolve })
+  const pending = editAudio(file, { operation: 'convert' }, async (_args, _timeout, signal) => {
+    receivedSignal = signal
+    markStarted()
+    return await new Promise<void>((_resolve, reject) => {
+      signal?.addEventListener('abort', () => reject(
+        signal.reason instanceof Error ? signal.reason : new Error('cancelled')
+      ), { once: true })
+    })
+  }, controller.signal)
+
+  await started
+  assert.ok(receivedSignal)
+  controller.abort(new Error('edição de áudio cancelada'))
+  await assert.rejects(pending, /edição de áudio cancelada/)
+})

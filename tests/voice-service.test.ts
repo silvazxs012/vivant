@@ -75,3 +75,47 @@ test('voice generation rejects provider errors and missing credentials', async (
     if (previous !== undefined) process.env.OPENAI_API_KEY = previous
   }
 })
+
+
+test('cancels an active realtime voice session and closes its websocket', async () => {
+  const previous = process.env.OPENAI_API_KEY
+  process.env.OPENAI_API_KEY = 'realtime-voice-cancellation-test-key'
+  const controller = new AbortController()
+  let closed = false
+  const factory: VoiceSocketFactory = () => {
+    const handlers = new Map<string, Array<(...args: never[]) => void>>()
+    const emit = (event: string, ...args: never[]) => {
+      for (const handler of handlers.get(event) || []) handler(...args)
+    }
+    const socket = {
+      on(event: string, handler: (...args: never[]) => void) {
+        handlers.set(event, [...(handlers.get(event) || []), handler])
+        return socket
+      },
+      send(raw: string) {
+        const event = JSON.parse(raw) as { type: string }
+        if (event.type === 'session.update') {
+          queueMicrotask(() => emit('message', Buffer.from(JSON.stringify({
+            type: 'session.updated'
+          })) as never))
+        }
+      },
+      close() { closed = true }
+    }
+    queueMicrotask(() => emit('message', Buffer.from(JSON.stringify({
+      type: 'session.created'
+    })) as never))
+    return socket
+  }
+
+  try {
+    const pending = generateVoice({ text: 'Narração que será interrompida.' }, factory, controller.signal)
+    await new Promise(resolve => setTimeout(resolve, 0))
+    controller.abort(new Error('interrompida pelo usuário'))
+    await assert.rejects(pending, /interrompida pelo usuário/)
+    assert.equal(closed, true)
+  } finally {
+    if (previous === undefined) delete process.env.OPENAI_API_KEY
+    else process.env.OPENAI_API_KEY = previous
+  }
+})

@@ -20,7 +20,7 @@ const candidate: ImprovementMetrics = {
   privacyViolations: 0,
   costPerTask: 0.022,
   latencyMs: 1100,
-  evaluatedTasks: 30
+  evaluatedTasks: 100
 }
 
 test('candidate with measurable gain becomes eligible for review only', () => {
@@ -56,5 +56,35 @@ test('invalid metrics reject a candidate', () => {
 
 test('insufficient quality gain rejects a candidate', () => {
   const result = evaluateImprovement(baseline, { ...candidate, quality: 71 })
+  assert.equal(result.status, 'rejected')
+})
+
+
+test('baseline and candidate must use the same sample size', () => {
+  const result = evaluateImprovement(baseline, { ...candidate, evaluatedTasks: 30 })
+  assert.equal(result.status, 'insufficient_data')
+})
+
+test('baseline also needs the minimum number of evaluated tasks', () => {
+  const result = evaluateImprovement(
+    { ...baseline, evaluatedTasks: 10 },
+    { ...candidate, evaluatedTasks: 10 }
+  )
+  assert.equal(result.status, 'insufficient_data')
+})
+
+test('a free baseline rejects a candidate that introduces per-task cost', () => {
+  const result = evaluateImprovement(
+    { ...baseline, costPerTask: 0 },
+    { ...candidate, costPerTask: 0.001 }
+  )
+  assert.equal(result.status, 'rejected')
+})
+
+test('zero latency is rejected as an invalid measurement', () => {
+  const result = evaluateImprovement(
+    { ...baseline, latencyMs: 0 },
+    candidate
+  )
   assert.equal(result.status, 'rejected')
 })

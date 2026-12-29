@@ -60,3 +60,50 @@ test('restores user and assistant turns but excludes internal agent messages', (
   assert.doesNotMatch(context, /Nota interna da pesquisa/)
   assert.doesNotMatch(context, /AGENTE research/)
 })
+
+
+test('pins conversations first and can unpin them', () => {
+  const store = new WorkspaceStore(':memory:')
+  try {
+    const older = store.createWorkspace('Conversa antiga')
+    const newer = store.createWorkspace('Conversa nova')
+    assert.equal(store.setPinned(older, true), true)
+    const rows = store.listWorkspaces() as Array<{ id: string; pinned: number }>
+    assert.equal(rows[0].id, older)
+    assert.equal(rows[0].pinned, 1)
+    assert.equal(store.setPinned(older, false), true)
+    assert.equal((store.listWorkspaces() as Array<{ id: string }>)[0].id, newer)
+  } finally {
+    store.close()
+  }
+})
+
+test('deletes a conversation and cascades its messages', () => {
+  const store = new WorkspaceStore(':memory:')
+  try {
+    const id = store.createWorkspace('Conversa para apagar')
+    store.addMessage(id, 'user', 'Mensagem privada')
+    assert.equal(store.deleteWorkspace(id), true)
+    assert.equal(store.getWorkspace(id), null)
+    assert.equal(store.deleteWorkspace(id), false)
+  } finally {
+    store.close()
+  }
+})
+
+
+test('cancelling a workspace also cancels pending and running tasks', () => {
+  const store = new WorkspaceStore(':memory:')
+  try {
+    const id = store.createWorkspace('Tarefa interrompida')
+    const task = store.createTask(id, 'research', 'Pesquisar')
+    store.updateTask(task, 'in_progress')
+    store.cancelWorkspace(id)
+    const restored = store.getWorkspace(id)
+    assert.ok(restored)
+    assert.equal((restored.workspace as Record<string, unknown>).status, 'cancelled')
+    assert.equal((restored.tasks[0] as Record<string, unknown>).status, 'cancelled')
+  } finally {
+    store.close()
+  }
+})

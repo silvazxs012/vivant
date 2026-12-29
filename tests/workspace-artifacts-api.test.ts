@@ -33,6 +33,23 @@ test('workspace artifact upload and signed download are connected end to end', a
     const download = await app.request(artifact.downloadUrl)
     assert.equal(download.status, 200)
     assert.equal(await download.text(), 'arquivo para análise')
+    const history = await app.request(`/api/workspaces/${workspaceId}`, {
+      headers: { Authorization: `Bearer ${process.env.VIVANT_API_KEY}` }
+    })
+    assert.equal(history.status, 200)
+    const saved = await history.json() as { artifacts: Array<{ id: string; filename: string }> }
+    assert.equal(saved.artifacts.length, 1)
+    assert.equal(saved.artifacts[0].id, artifact.id)
+    const removed = await app.request(
+      `/api/workspaces/${workspaceId}/artifacts/${artifact.id}`,
+      { method: 'DELETE', headers: { Authorization: `Bearer ${process.env.VIVANT_API_KEY}` } }
+    )
+    assert.equal(removed.status, 200)
+    const refreshed = await app.request(`/api/workspaces/${workspaceId}`, {
+      headers: { Authorization: `Bearer ${process.env.VIVANT_API_KEY}` }
+    })
+    const afterRemoval = await refreshed.json() as { artifacts: unknown[] }
+    assert.equal(afterRemoval.artifacts.length, 0)
   } finally {
     if (previousKey === undefined) delete process.env.VIVANT_API_KEY
     else process.env.VIVANT_API_KEY = previousKey
