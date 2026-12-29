@@ -100,8 +100,8 @@ export function orderProvidersForAgent(
   agentId: string,
   learnedProviderOrder: string[] = getTaskOutcomeStore().recommendProviders(agentId)
 ): AIProvider[] {
-  // Feedback explícito só influencia o roteamento após amostra mínima e sem
-  // violações automáticas: provedores continuam limitados à allowlist existente.
+  // ChatGPT é o modelo principal; feedback confiável só ordena os provedores
+  // auxiliares. A escolha explícita do usuário continua tendo precedência.
   const priorities = [...new Set([
     ...(PROVIDER_PRIORITIES[agentId] || []),
     ...learnedProviderOrder
