@@ -170,7 +170,7 @@ test('roteamento prioriza especialidade e fallback segue a ordem definida', asyn
 })
 
 
-test('ChatGPT participa como último fallback sem alterar prioridades anteriores', () => {
+test('ChatGPT permanece primário e Gemini entra como auxiliar', () => {
   const providers: AIProvider[] = [
     { name: 'chatgpt', model: 'gpt-test', async generate() {
       return { text: '', provider: 'chatgpt', model: 'gpt-test' }
@@ -186,7 +186,7 @@ test('ChatGPT participa como último fallback sem alterar prioridades anteriores
   const ordered = orderProvidersForAgent(providers, 'programming')
   assert.deepEqual(
     ordered.map(provider => provider.name),
-    ['chatgpt', 'groq']
+    ['chatgpt', 'groq', 'gemini']
   )
 })
 
