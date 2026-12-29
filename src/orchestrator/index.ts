@@ -16,6 +16,7 @@ import {
 } from './planner.js'
 
 const MAX_PARALLEL_TASKS = 3
+const SKILL_CONSUMER_AGENTS = new Set(['research', 'communication', 'media', 'programming'])
 
 /**
  * Compartilha descobertas já concluídas com os próximos agentes.
@@ -339,7 +340,8 @@ export async function runOrchestration(
   const contextualSkillPromise = (async (): Promise<string> => {
     let contextualSkillContext = ''
   const hasAttachments = Boolean(artifactContext)
-  if (shouldEvaluateSkillNeed(message, hasAttachments)) {
+  if (plan.tasks.some(task => SKILL_CONSUMER_AGENTS.has(task.agentId)) &&
+      shouldEvaluateSkillNeed(message, hasAttachments)) {
     try {
       const evaluator = createFallbackProvider(providers, 'reasoning', new Set())
       const assessment = await evaluator.generate({
@@ -479,7 +481,7 @@ export async function runOrchestration(
           avoidProviders
         )
 
-        const contextualSkillContext = ['communication', 'media', 'programming'].includes(task.agentId)
+        const contextualSkillContext = SKILL_CONSUMER_AGENTS.has(task.agentId)
           ? await contextualSkillPromise
           : ''
 
