@@ -54,6 +54,9 @@ try {
   const composerBox = await composer.boundingBox()
   if (!composerBox || composerBox.width > 370) throw new Error('Composer excede a largura móvel.')
 
+  await page.setViewportSize({ width: 1365, height: 900 })
+  await page.reload({ waitUntil: 'domcontentloaded' })
+
   const originHeaders = { Origin: baseURL }
   const created = await page.request.post(baseURL + '/api/workspaces', {
     headers: originHeaders,
