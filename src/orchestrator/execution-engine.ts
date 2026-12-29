@@ -56,6 +56,27 @@ function abortError(signal?: AbortSignal): Error {
   return reason instanceof Error ? reason : new Error('Execução cancelada.')
 }
 
+async function raceWithAbort<T>(
+  promises: Iterable<Promise<T>>,
+  signal?: AbortSignal
+): Promise<T> {
+  const work = Promise.race(promises)
+  if (!signal) return work
+  if (signal.aborted) throw abortError(signal)
+
+  let onAbort: (() => void) | undefined
+  const aborted = new Promise<never>((_resolve, reject) => {
+    onAbort = () => reject(abortError(signal))
+    signal.addEventListener('abort', onAbort, { once: true })
+  })
+
+  try {
+    return await Promise.race([work, aborted])
+  } finally {
+    if (onAbort) signal.removeEventListener('abort', onAbort)
+  }
+}
+
 /** Validate the entire graph before any task can perform side effects. */
 export function validateExecutionGraph(nodes: readonly ExecutionNode[]): void {
   if (!Array.isArray(nodes) || nodes.length === 0 || nodes.length > MAX_NODES) {
@@ -201,7 +222,7 @@ export async function executeTaskGraph<T>(
     }
 
     if (running.size) {
-      const settled = await Promise.race(running.values())
+      const settled = await raceWithAbort(running.values(), options.signal)
       running.delete(settled.key)
       if (!settled.ok) failures.set(settled.key, settled.error)
       else results.set(settled.key, settled.value as T)
