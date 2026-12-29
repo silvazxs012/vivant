@@ -217,7 +217,7 @@ async function openWorkspaceHistory(id){
     const data=await api('/api/workspaces/'+encodeURIComponent(id));
     resetChat();
     (Array.isArray(data.messages)?data.messages:[])
-      .filter(message=>['user','agent','assistant'].includes(message.sender))
+      .filter(message=>['user','assistant'].includes(message.sender))
       .forEach(message=>{
         const isUser=message.sender==='user';
         addMessage(isUser?'user':'assistant',message.content||'',isUser?'VOCÊ':'VIVANT',message.agent_id||'');
