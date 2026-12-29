@@ -215,7 +215,7 @@ export class ProjectHistory {
         if (relativePath !== undefined && record.path !== relativePath) continue
         records.push({
           id: record.id,
-          path: record.path,
+          path: record.path.slice(0, 240),
           existed: record.existed,
           createdAt: record.createdAt,
           status: record.status as 'committed' | 'rolled_back'
@@ -224,7 +224,7 @@ export class ProjectHistory {
         // Corrupted records are excluded from listings and never used for rollback.
       }
     }
-    return records.sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, 50)
+    return records.sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, 20)
   }
 
   async rollback(id: string): Promise<{ path: string; restored: 'previous_version' | 'removed_created_file' }> {
