@@ -329,7 +329,7 @@ export async function runOrchestration(
         'Se nenhuma candidata for realmente adequada, retorne JSON com candidateIndex -1 e confidence 0.',
         'Responda somente JSON: {"candidateIndex":0,"confidence":0.0,"reason":"motivo curto"}.',
         'Só selecione com confiança >= 0.72.'
-      ].join('\\n')
+      ].join('\n')
     })
     return parseSemanticSkillRanking(ranking.text, candidates.length)
   })
