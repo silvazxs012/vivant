@@ -413,7 +413,7 @@ test('agent cancellation aborts an active tool execution', async () => {
   const registry = new ToolRegistry()
 
   registry.register({
-    name: 'test.long-running',
+    name: 'test.longrunning',
     description: 'Verifica cancelamento externo durante uma ferramenta.',
     agents: ['reasoning'],
     timeoutMs: 5000,
@@ -429,7 +429,7 @@ test('agent cancellation aborts an active tool execution', async () => {
     })
   })
 
-  const mock = mockProvider([toolCall('test.long-running', {})])
+  const mock = mockProvider([toolCall('test.longrunning', {})])
   const execution = executeAgent({
     provider: mock.provider,
     message: 'Execute a ferramenta.',
@@ -488,7 +488,7 @@ test('registry does not start a tool when the caller signal is already aborted',
   let executed = false
   const registry = new ToolRegistry()
   registry.register({
-    name: 'test.never-start',
+    name: 'test.neverstart',
     description: 'Não deve iniciar após cancelamento.',
     agents: ['reasoning'],
     timeoutMs: 1000,
@@ -502,7 +502,7 @@ test('registry does not start a tool when the caller signal is already aborted',
   })
 
   await assert.rejects(
-    registry.execute('reasoning', 'test.never-start', {}, controller.signal),
+    registry.execute('reasoning', 'test.neverstart', {}, controller.signal),
     /Execução cancelada/
   )
   assert.equal(executed, false)
