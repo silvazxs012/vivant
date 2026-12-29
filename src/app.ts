@@ -1198,7 +1198,7 @@ app.post('/api/chat', async (c) => {
       ? `${error.name}: ${error.message}`
       : String(error || 'Erro desconhecido')
     const detail = rawDetail
-      .replace(/(?:sk-[A-Za-z0-9_-]{16,}|gsk_[A-Za-z0-9_-]{16,}|Bearer\s+[^\s]+)/gi, '[credencial ocultada]')
+      .replace(/(?:sk-[A-Za-z0-9_-]{16,}|gsk_[A-Za-z0-9_-]{16,}|AIza[0-9A-Za-z_-]{20,}|or-v1-[0-9A-Za-z_-]{20,}|xai-[0-9A-Za-z_-]{20,}|AIza[0-9A-Za-z_-]{20,}|or-v1-[0-9A-Za-z_-]{20,}|xai-[0-9A-Za-z_-]{20,}|Bearer\s+[^\s]+)/gi, '[credencial ocultada]')
       .slice(0, 600)
     console.error(`[VIVANT_CHAT_ERROR] requestId=${requestId} ${detail}`)
     if (typeof body.workspaceId === 'string') {
