@@ -423,14 +423,14 @@ test('honors an explicitly selected provider before agent fallback priorities', 
 })
 
 
-test('roteamento adaptativo respeita feedback confiável antes das prioridades padrão', () => {
+test('roteamento mantém ChatGPT primário e usa feedback para ordenar auxiliares', () => {
   const providers: AIProvider[] = [
     { name: 'groq', model: 'groq-model', async generate() { return { text: 'ok', provider: 'groq', model: 'groq-model' } } },
     { name: 'openrouter', model: 'openrouter-model', async generate() { return { text: 'ok', provider: 'openrouter', model: 'openrouter-model' } } },
     { name: 'chatgpt', model: 'chatgpt-model', async generate() { return { text: 'ok', provider: 'chatgpt', model: 'chatgpt-model' } } }
   ]
   const ordered = orderProvidersForAgent(providers, 'programming', ['openrouter'])
-  assert.deepEqual(ordered.map(provider => provider.name), ['chatgpt', 'openrouter', 'groq'])
+  assert.deepEqual(ordered.map(provider => provider.name), ['chatgpt', 'groq', 'openrouter'])
 })
 
 
