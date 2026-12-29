@@ -140,7 +140,7 @@ export async function executeTaskGraph<T>(
   const failures = new Map<string, unknown>()
   const states = new Map<string, ExecutionNodeResult<T>>()
   const pending = new Set(nodes.map(node => node.key))
-  const running = new Map<string, Promise<{ key: string; value?: T; error?: unknown; attempts: number }>>()
+  const running = new Map<string, Promise<{ key: string; ok: boolean; value?: T; error?: unknown; attempts: number }>>()
   const byKey = new Map(nodes.map(node => [node.key, node]))
 
   const emit = (node: ExecutionNode, status: ExecutionNodeStatus, attempts: number, value?: T, error?: unknown) => {
@@ -157,13 +157,13 @@ export async function executeTaskGraph<T>(
       try {
         const value = await execute(node, { results, failures, signal: options.signal, attempt })
         emit(node, 'completed', attempt, value)
-        return { key: node.key, value, attempts: attempt }
+        return { key: node.key, ok: true, value, attempts: attempt }
       } catch (error) {
         const retry = attempt <= maxRetries &&
           options.shouldRetry?.(error, attempt, node) === true
         if (!retry || options.signal?.aborted) {
           emit(node, 'failed', attempt, undefined, error)
-          return { key: node.key, error, attempts: attempt }
+          return { key: node.key, ok: false, error, attempts: attempt }
         }
       }
     }
@@ -203,7 +203,7 @@ export async function executeTaskGraph<T>(
     if (running.size) {
       const settled = await Promise.race(running.values())
       running.delete(settled.key)
-      if (settled.error !== undefined) failures.set(settled.key, settled.error)
+      if (!settled.ok) failures.set(settled.key, settled.error)
       else results.set(settled.key, settled.value as T)
       changed = true
     } else if (pending.size && !changed) {
