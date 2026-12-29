@@ -5,7 +5,7 @@ import { buildAdaptiveExecutionPlan } from '../src/orchestrator/adaptive-planner
 test('uses semantic specialist selection for complex requests and adds audit plus synthesis', async () => {
   let called = false
   const plan = await buildAdaptiveExecutionPlan(
-    'Construa um sistema completo com pesquisa de mercado, aplicação web e identidade visual integrada.',
+    'Construa um sistema completo e complexo com pesquisa de mercado, aplicação web e identidade visual integrada.',
     async (message, system) => {
       called = true
       assert.match(message, /SOLICITAÇÃO ORIGINAL/)
@@ -63,7 +63,7 @@ test('rejects unknown agents, duplicate agents and excessive specialists', async
 })
 
 test('falls back to deterministic planning when model output is malformed or provider fails', async () => {
-  const message = 'Desenvolva uma plataforma completa e integrada do zero com múltiplos módulos.'
+  const message = 'Desenvolva uma arquitetura completa do zero com múltiplos módulos.'
   const malformed = await buildAdaptiveExecutionPlan(message, async () => 'not json')
   const unavailable = await buildAdaptiveExecutionPlan(message, async () => {
     throw new Error('provider unavailable')
@@ -77,7 +77,7 @@ test('propagates cancellation rather than silently falling back', async () => {
   const controller = new AbortController()
   controller.abort(new Error('cancelled'))
   await assert.rejects(buildAdaptiveExecutionPlan(
-    'Desenvolva uma plataforma completa e integrada do zero.',
+    'Desenvolva uma arquitetura completa do zero.',
     async () => '{}',
     controller.signal
   ), /cancelled/)
