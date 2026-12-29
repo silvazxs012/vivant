@@ -73,7 +73,7 @@ test('FFmpeg is detected from PATH when FFMPEG_PATH is not explicitly set', asyn
   const directory = await mkdtemp(join(tmpdir(), 'vivant-ffmpeg-path-'))
   const executable = join(directory, 'ffmpeg')
   try {
-    await writeFile(executable, '#!/bin/sh\nexit 0\n', { mode: 0o700 })
+    await writeFile(executable, ['#!/bin/sh', 'exit 0', ''].join(String.fromCharCode(10)), { mode: 0o700 })
     await chmod(executable, 0o700)
     const catalog = getCapabilityCatalog({ PATH: directory }, true)
     const byId = new Map(catalog.map(item => [item.id, item]))
