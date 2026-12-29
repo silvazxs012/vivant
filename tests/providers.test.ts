@@ -9,7 +9,7 @@ test('Gemini envia mensagem e interpreta resposta', async () => {
     'test-key',
     'test-model',
     async (url, init) => {
-      assert.equal(url.includes('test-key'), false)
+      assert.equal(String(url).includes('test-key'), false)
       assert.equal(new Headers(init?.headers).get('x-goog-api-key'), 'test-key')
       const body = JSON.parse(String(init?.body))
       assert.equal(body.contents[0].parts[0].text, 'Olá')
