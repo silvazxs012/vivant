@@ -91,7 +91,7 @@ const PROVIDER_PRIORITIES: Record<string, string[]> = {
   communication: ['groq', 'openrouter'],
   reasoning: ['groq', 'openrouter'],
   audit: ['openrouter', 'groq'],
-  synthesis: ['groq', 'openrouter'],
+  synthesis: ['chatgpt', 'groq', 'openrouter'],
   media: ['openrouter', 'groq']
 }
 
