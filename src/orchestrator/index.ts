@@ -14,6 +14,7 @@ import {
   buildExecutionPlan,
   type PlannedTask
 } from './planner.js'
+import { executeTaskGraph, validateExecutionGraph } from './execution-engine.js'
 
 const MAX_PARALLEL_TASKS = 3
 const SKILL_CONSUMER_AGENTS = new Set(['research', 'communication', 'media', 'programming'])
@@ -233,49 +234,6 @@ export function createFallbackProvider(
   }
 }
 
-function validatePlan(tasks: PlannedTask[]): void {
-  const keys = new Set<string>()
-
-  for (const task of tasks) {
-    if (!task.key || keys.has(task.key)) {
-      throw new Error(`Tarefa inválida ou duplicada: ${task.key}`)
-    }
-
-    if (!getAgent(task.agentId)) {
-      throw new Error(`Agente inexistente: ${task.agentId}`)
-    }
-
-    if (!Array.isArray(task.dependsOn)) {
-      throw new Error(`Dependências inválidas: ${task.key}`)
-    }
-
-    keys.add(task.key)
-  }
-
-  for (const task of tasks) {
-    for (const dependency of task.dependsOn) {
-      if (!keys.has(dependency)) {
-        throw new Error(`Dependência inexistente: ${dependency}`)
-      }
-
-      if (dependency === task.key) {
-        throw new Error(`Autodependência detectada: ${task.key}`)
-      }
-
-      const dependencyIndex = tasks.findIndex(
-        item => item.key === dependency
-      )
-      const taskIndex = tasks.findIndex(
-        item => item.key === task.key
-      )
-
-      if (dependencyIndex >= taskIndex) {
-        throw new Error(`Ordem inválida na dependência: ${task.key}`)
-      }
-    }
-  }
-}
-
 export async function runOrchestration(
   providers: AIProvider | AIProvider[],
   message: string,
@@ -309,7 +267,7 @@ export async function runOrchestration(
     : message
 
   const plan = buildExecutionPlan(planningMessage)
-  validatePlan(plan.tasks)
+  validateExecutionGraph(plan.tasks)
 
   const outputs = new Map<string, string>()
   const usedProviders = new Map<string, string>()
@@ -582,57 +540,41 @@ export async function runOrchestration(
       }
     }
 
-    const running = new Map<
-      string,
-      Promise<
-        | { key: string; ok: true }
-        | { key: string; ok: false; error: unknown }
-      >
-    >()
-
-    while (pending.size > 0 || running.size > 0) {
-      if (signal?.aborted) throw new Error('Execução cancelada pelo usuário.')
-      const ready = plan.tasks.filter(task =>
-        pending.has(task.key) &&
-        !running.has(task.key) &&
-        task.dependsOn.every(dependency =>
-          outputs.has(dependency) || failedTasks.has(dependency)
-        )
-      )
-
-      // Preenche todas as vagas disponíveis sem esperar um lote inteiro.
-      for (const task of ready) {
-        if (running.size >= MAX_PARALLEL_TASKS) break
-
-        const promise = executeTask(task).then(
-          () => ({ key: task.key, ok: true as const }),
-          error => ({ key: task.key, ok: false as const, error })
-        )
-
-        running.set(task.key, promise)
+    const graph = await executeTaskGraph(
+      plan.tasks.map(task => ({
+        ...task,
+        // Auditoria e síntese podem trabalhar com resultados parciais,
+        // mas recebem avisos explícitos sobre dependências que falharam.
+        allowFailedDependencies: task.agentId === 'audit' || task.agentId === 'synthesis'
+      })),
+      async node => {
+        await executeTask(node as PlannedTask)
+        return outputs.get(node.key) || ''
+      },
+      {
+        maxConcurrency: MAX_PARALLEL_TASKS,
+        signal,
+        onProgress: progress => {
+          if (progress.status === 'failed' || progress.status === 'blocked') {
+            const reason = progress.error instanceof Error
+              ? progress.error.message.slice(0, 500)
+              : 'Falha desconhecida na tarefa.'
+            failedTasks.set(progress.node.key, reason)
+            const taskId = taskIds.get(progress.node.key)
+            if (taskId && progress.status === 'blocked') {
+              workspace!.updateTask(taskId, 'failed', null, reason)
+            }
+          }
+        }
       }
+    )
 
-      if (running.size === 0) {
-        throw new Error(
-          'Task Graph bloqueado: dependência circular ou tarefa impossível de executar.'
-        )
+    for (const [key, error] of graph.failures) {
+      if (!failedTasks.has(key)) {
+        failedTasks.set(key, error instanceof Error
+          ? error.message.slice(0, 500)
+          : 'Falha desconhecida na tarefa.')
       }
-
-      // Assim que uma tarefa terminar, libera a vaga imediatamente.
-      const completed = await Promise.race(running.values())
-      if (signal?.aborted) throw new Error('Execução cancelada pelo usuário.')
-      running.delete(completed.key)
-
-      if (!completed.ok) {
-        const reason = completed.error instanceof Error
-          ? completed.error.message.slice(0, 500)
-          : 'Falha desconhecida na tarefa.'
-        failedTasks.set(completed.key, reason)
-        pending.delete(completed.key)
-        continue
-      }
-
-      pending.delete(completed.key)
     }
 
     const finalTask = [...plan.tasks].reverse().find(
