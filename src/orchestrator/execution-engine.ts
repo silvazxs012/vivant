@@ -91,7 +91,7 @@ export function validateExecutionGraph(nodes: readonly ExecutionNode[]): void {
     }
     if (byKey.has(node.key)) throw new Error(`Tarefa duplicada: ${node.key}`)
     if (!Array.isArray(node.dependsOn) ||
-        node.dependsOn.some(dep => typeof dep !== 'string') ||
+        node.dependsOn.some((dep: unknown) => typeof dep !== 'string') ||
         new Set(node.dependsOn).size !== node.dependsOn.length) {
       throw new Error(`Dependências inválidas: ${node.key}`)
     }
