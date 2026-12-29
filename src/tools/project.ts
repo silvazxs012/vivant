@@ -108,7 +108,10 @@ export function registerProjectTools(
   registry: ToolRegistry,
   options: { allowWrite?: boolean } = {}
 ): void {
-  const history = new ProjectHistory(rootPath())
+  const history = new ProjectHistory(
+    rootPath(),
+    process.env.VIVANT_PROJECT_HISTORY_DIR?.trim() || undefined
+  )
 
   registry.register({
     name: 'project.list',
