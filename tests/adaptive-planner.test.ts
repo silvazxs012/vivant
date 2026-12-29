@@ -47,7 +47,7 @@ test('uses semantic planning for intermediate multi-domain requests without over
   ])
 })
 
-test('does not invoke an adaptive model for simple or intermediate requests', async () => {
+test('does not invoke an adaptive model for simple requests', async () => {
   let called = false
   const plan = await buildAdaptiveExecutionPlan('Explique fotossíntese.', async () => {
     called = true
