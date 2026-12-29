@@ -84,8 +84,8 @@ export function registerMediaTools(
     timeoutMs: 120000,
     validate: (input): input is Record<string, unknown> =>
       object(input) && exactKeys(input, ['prompt']) && validateMediaPrompt(input.prompt),
-    execute: async input => {
-      const image = await generateImage(input.prompt as string)
+    execute: async (input, signal) => {
+      const image = await generateImage(input.prompt as string, signal)
       return save('vivant-imagem.png', image.mimeType, image.base64)
     }
   })
@@ -110,10 +110,10 @@ export function registerMediaTools(
     timeoutMs: 120000,
     validate: (input): input is Record<string, unknown> =>
       validArtifactRequest(input, ['prompt']) && validateMediaPrompt(input.prompt),
-    execute: async input => {
+    execute: async (input, signal) => {
       const artifact = workspace.getArtifact(workspaceId, input.artifactId as string)
       if (!artifact) throw new Error('Imagem anexada não encontrada nesta conversa.')
-      const image = await editImage(asFile(artifact), input.prompt as string)
+      const image = await editImage(asFile(artifact), input.prompt as string, fetch, signal)
       return save('vivant-imagem-editada.png', image.mimeType, image.base64)
     }
   })
@@ -173,7 +173,7 @@ export function registerMediaTools(
     timeoutMs: 180000,
     validate: (input): input is Record<string, unknown> =>
       validArtifactRequest(input, ['prompt']) && validateMediaPrompt(input.prompt),
-    execute: async input => {
+    execute: async (input, signal) => {
       const artifact = workspace.getArtifact(workspaceId, input.artifactId as string)
       if (!artifact) throw new Error('Arquivo anexado não encontrado nesta conversa.')
       const kind = artifact.mimeType.startsWith('image/') ? 'image' :
@@ -181,7 +181,7 @@ export function registerMediaTools(
           artifact.mimeType.startsWith('audio/') ? 'audio' :
             artifact.mimeType === 'application/pdf' ? 'document' : null
       if (!kind) throw new Error('A análise multimodal aceita imagem, vídeo ou áudio.')
-      const result = await analyzeMedia(asFile(artifact), kind, input.prompt as string)
+      const result = await analyzeMedia(asFile(artifact), kind, input.prompt as string, signal)
       return { analysis: result.text.slice(0, 5500), model: result.model, artifactId: artifact.id }
     }
   })
