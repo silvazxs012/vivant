@@ -30,20 +30,21 @@ function cleanQuery(value: unknown): string {
 
 function safeSource(value: NonNullable<TavilyResponse['results']>[number]): ResearchSource | null {
   if (!value || typeof value !== 'object') return null
-  const title = typeof value.title === 'string' ? value.title.trim().slice(0, 180) : ''
-  const content = typeof value.content === 'string' ? value.content.trim().slice(0, 420) : ''
+  const title = typeof value.title === 'string' ? value.title.trim().slice(0, 120) : ''
+  const content = typeof value.content === 'string' ? value.content.trim().slice(0, 320) : ''
   if (typeof value.url !== 'string' || !title || !content) return null
   try {
     const parsed = new URL(value.url)
     if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') return null
     parsed.hash = ''
+    if (parsed.toString().length > 350) return null
     const score = typeof value.score === 'number' && Number.isFinite(value.score)
       ? Math.max(0, Math.min(1, value.score))
       : 0
     return {
       title,
-      url: parsed.toString().slice(0, 1000),
-      domain: parsed.hostname.toLowerCase().slice(0, 180),
+      url: parsed.toString(),
+      domain: parsed.hostname.toLowerCase().slice(0, 120),
       content,
       score
     }
@@ -119,7 +120,7 @@ export async function deepResearch(
 
   const sources = [...unique.values()]
     .sort((a, b) => b.score - a.score)
-    .slice(0, 10)
+    .slice(0, 6)
 
   return {
     queries,
