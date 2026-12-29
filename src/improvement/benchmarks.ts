@@ -111,6 +111,9 @@ export async function runBenchmarks(
     const controller = new AbortController()
     const abort = () => controller.abort()
     options.signal?.addEventListener('abort', abort, { once: true })
+    // Close the narrow race where cancellation happens between the loop check
+    // and listener registration.
+    if (options.signal?.aborted) abort()
     const start = Date.now()
     let timer: ReturnType<typeof setTimeout> | undefined
     let externalAbort: (() => void) | undefined
@@ -137,6 +140,7 @@ export async function runBenchmarks(
       results.push(scoreBenchmarkAnswer(testCase, answer, Date.now() - start))
     } finally {
       if (timer) clearTimeout(timer)
+      options.signal?.removeEventListener('abort', abort)
       if (externalAbort) options.signal?.removeEventListener('abort', externalAbort)
     }
   }
