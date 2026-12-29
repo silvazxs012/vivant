@@ -39,7 +39,7 @@ function validMetrics(metrics: ImprovementMetrics): boolean {
     metrics.safetyViolations >= 0 &&
     metrics.privacyViolations >= 0 &&
     metrics.costPerTask >= 0 &&
-    metrics.latencyMs >= 0 &&
+    metrics.latencyMs > 0 &&
     Number.isInteger(metrics.evaluatedTasks) &&
     metrics.evaluatedTasks >= 0
 }
@@ -74,15 +74,28 @@ export function evaluateImprovement(
     }
   }
 
-  if (candidate.evaluatedTasks < policy.minimumTasks) {
+  if (
+    baseline.evaluatedTasks < policy.minimumTasks ||
+    candidate.evaluatedTasks < policy.minimumTasks
+  ) {
     return {
       status: 'insufficient_data',
-      reasons: [`São necessárias pelo menos ${policy.minimumTasks} tarefas avaliadas.`]
+      reasons: [`Baseline e candidato precisam de pelo menos ${policy.minimumTasks} tarefas avaliadas cada.`]
     }
   }
 
-  if (baseline.costPerTask > 0 &&
-      candidate.costPerTask > baseline.costPerTask * policy.maximumCostIncreaseRatio) {
+  if (baseline.evaluatedTasks !== candidate.evaluatedTasks) {
+    return {
+      status: 'insufficient_data',
+      reasons: ['Baseline e candidato precisam ser avaliados sobre a mesma quantidade de tarefas para uma comparação justa.']
+    }
+  }
+
+  if (
+    (baseline.costPerTask === 0 && candidate.costPerTask > 0) ||
+    (baseline.costPerTask > 0 &&
+      candidate.costPerTask > baseline.costPerTask * policy.maximumCostIncreaseRatio)
+  ) {
     return { status: 'rejected', reasons: ['Custo por tarefa excede o limite permitido.'] }
   }
 
