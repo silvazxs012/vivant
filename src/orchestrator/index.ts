@@ -360,14 +360,15 @@ export async function runOrchestration(
           message.slice(0, 12000),
           hasAttachments ? 'Há arquivos anexados à conversa; considere as capacidades necessárias para trabalhar com eles.' : ''
         ].join('\n'),
-        system: 'Você é o avaliador de necessidade de capacidades da VIVANT. Seja conservador. Não instale por curiosidade, popularidade ou relação superficial. Instalação só se uma capacidade especializada puder elevar a qualidade, precisão ou eficiência da tarefa.'
+        system: 'Você é o avaliador de necessidade de capacidades da VIVANT. Seja conservador. Não instale por curiosidade, popularidade ou relação superficial. Instalação só se uma capacidade especializada puder elevar a qualidade, precisão ou eficiência da tarefa.',
+        signal
       })
       const decision = parseContextualSkillDecision(assessment.text)
       if (decision?.needSkill) {
         const installed = await toolRegistry.execute('reasoning', 'skills.find.install', {
           query: decision.searchQuery,
           context: message.slice(0, 12000)
-        })
+        }, signal)
         const result = installed.output as Record<string, unknown>
         const skill = result.skill && typeof result.skill === 'object'
           ? result.skill as Record<string, unknown> : {}
