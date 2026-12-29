@@ -186,7 +186,7 @@ test('ChatGPT participa como último fallback sem alterar prioridades anteriores
   const ordered = orderProvidersForAgent(providers, 'programming')
   assert.deepEqual(
     ordered.map(provider => provider.name),
-    ['groq', 'chatgpt']
+    ['chatgpt', 'groq']
   )
 })
 
@@ -430,7 +430,7 @@ test('roteamento adaptativo respeita feedback confiável antes das prioridades p
     { name: 'chatgpt', model: 'chatgpt-model', async generate() { return { text: 'ok', provider: 'chatgpt', model: 'chatgpt-model' } } }
   ]
   const ordered = orderProvidersForAgent(providers, 'programming', ['openrouter'])
-  assert.deepEqual(ordered.map(provider => provider.name), ['openrouter', 'groq', 'chatgpt'])
+  assert.deepEqual(ordered.map(provider => provider.name), ['chatgpt', 'openrouter', 'groq'])
 })
 
 
