@@ -99,9 +99,10 @@ test('cancelling a workspace also cancels pending and running tasks', () => {
     const task = store.createTask(id, 'research', 'Pesquisar')
     store.updateTask(task, 'in_progress')
     store.cancelWorkspace(id)
-    const restored = store.getWorkspace(id) as { workspace: { status: string }; tasks: Array<{ status: string }> }
-    assert.equal(restored.workspace.status, 'cancelled')
-    assert.equal(restored.tasks[0].status, 'cancelled')
+    const restored = store.getWorkspace(id)
+    assert.ok(restored)
+    assert.equal((restored.workspace as Record<string, unknown>).status, 'cancelled')
+    assert.equal((restored.tasks[0] as Record<string, unknown>).status, 'cancelled')
   } finally {
     store.close()
   }
