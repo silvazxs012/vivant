@@ -640,7 +640,7 @@ export async function runOrchestration(
       ? outputs.get(resultTask.key) || ''
       : ''
     const finalText = finalTextBase && synthesis && !synthesisSucceeded
-      ? `${finalTextBase}\\n\\nAviso: a síntese final não pôde ser concluída. Esta é a melhor contribuição disponível e pode estar incompleta.`
+      ? `${finalTextBase}\n\nAviso: a síntese final não pôde ser concluída. Esta é a melhor contribuição disponível e pode estar incompleta.`
       : finalTextBase
 
     if (!finalText.trim()) {
@@ -665,9 +665,11 @@ export async function runOrchestration(
 
       workspace!.addDecision(
         workspaceId,
-        synthesis
+        synthesisSucceeded
           ? 'Execução paralela concluída e resultados consolidados'
-          : 'Resposta direta concluída sem etapas adicionais',
+          : synthesis
+            ? 'Resposta parcial preservada após falha na síntese'
+            : 'Resposta direta concluída sem etapas adicionais',
         `${plan.reasoning} Limite de concorrência: ${MAX_PARALLEL_TASKS}. ${failedTasks.size ? `${failedTasks.size} tarefa(s) falharam; a síntese recebeu os avisos e continuou com os resultados disponíveis.` : 'Todas as tarefas foram concluídas.'}`
       )
 
