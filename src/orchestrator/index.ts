@@ -102,9 +102,14 @@ export function orderProvidersForAgent(
 ): AIProvider[] {
   // ChatGPT é o modelo principal; feedback confiável só ordena os provedores
   // auxiliares. A escolha explícita do usuário continua tendo precedência.
+  const staticPriorities = PROVIDER_PRIORITIES[agentId] || []
+  const learnedFallbacks = learnedProviderOrder.filter(name =>
+    ALLOWED_PROVIDERS.has(name) && name !== 'chatgpt'
+  )
   const priorities = [...new Set([
-    ...(PROVIDER_PRIORITIES[agentId] || []),
-    ...learnedProviderOrder
+    ...(staticPriorities.includes('chatgpt') ? ['chatgpt'] : []),
+    ...learnedFallbacks,
+    ...staticPriorities.filter(name => name !== 'chatgpt')
   ])]
   const allowed = providers.filter(provider =>
     ALLOWED_PROVIDERS.has(provider.name)
