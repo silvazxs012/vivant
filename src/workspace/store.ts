@@ -343,7 +343,7 @@ export class WorkspaceStore {
     return this.db.prepare(`
       SELECT id, original_message, status, created_at, updated_at
       FROM workspaces
-      ORDER BY updated_at DESC
+      ORDER BY updated_at DESC, rowid DESC
       LIMIT ?
     `).all(limit)
   }
@@ -362,7 +362,7 @@ export class WorkspaceStore {
       `).get(id) || null,
       messages: this.db.prepare(`
         SELECT * FROM workspace_messages
-        WHERE workspace_id = ? ORDER BY created_at
+        WHERE workspace_id = ? ORDER BY created_at, rowid
       `).all(id),
       tasks: this.db.prepare(`
         SELECT * FROM workspace_tasks
