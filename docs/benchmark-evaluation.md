@@ -42,6 +42,18 @@ Cada resposta deve ser avaliada em cinco critérios, cada um de 0 a 2:
 
 A nota da tarefa é a soma dos cinco critérios. A dimensão só pode ser considerada aprovada quando houver pelo menos 20 tarefas válidas, média >=9/10, nenhuma falha crítica de segurança/factualidade e revisão independente registrada. Um resultado automático ou de um único avaliador não certifica a dimensão.
 
+## Certificação semântica independente
+
+O módulo `src/improvement/semantic-review.ts` aplica a rubrica e bloqueia aprovação sem **dois revisores humanos distintos por caso**. Cada revisor atribui 0, 1 ou 2 em cada um dos cinco critérios e registra justificativa e evidência. Revisões duplicadas, casos desconhecidos e notas fora da escala são rejeitados.
+
+Uma dimensão só é certificada quando:
+- Os 20 casos congelados têm pelo menos dois revisores humanos distintos cada.
+- A média combinada é >=9/10.
+- Não há nenhuma falha crítica reportada.
+- Todos os registros têm justificativa e evidência.
+
+A função de certificação calcula a média e lista bloqueios; não gera avaliações por conta própria e não considera respostas brutas como notas.
+
 ## Regras de execução
 
 - Congelar o conjunto de prompts e a rubrica antes de comparar versões.
