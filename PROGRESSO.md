@@ -128,3 +128,11 @@ Added 12 local documentary adaptations, bringing the library to 22 skills. Sourc
 ## Focused programming and AI engineering skills
 
 Added nine documentary adaptations/extensions, total 31. Consolidated integration and contract testing; existing architecture, review, performance, evaluation, feedback and tracing guidance covers remaining overlapping requests. No framework migration, dependencies, application code or runtime activation. Effectiveness not yet measured. Selective consultation and regression rejection policy added to AGENTS.md. No merge performed.
+
+## Laboratório de engenharia — 30/12/2026
+
+- Orientações consultadas: async-programming, automated-testing, code-review, security-audit e adaptive-model-routing.
+- DAG: cancelamento síncrono interrompe novos disparos. Uma exceção síncrona ao comunicar conclusão é propagada sem repetir o trabalho. Tarefas já iniciadas ainda dependem de cancelamento cooperativo.
+- Roteamento: intenção explícita de pesquisa, documento ou escrita precede verbos genéricos. Referências a código mantêm prioridade.
+- Node 24 local com imports .ts: reproduzidas duas falhas de execução e quatro de classificação antes das correções. Após ajustes, 13 testes do executor e 8 de seleção passaram. CI de bb089ed aprovado. Conferir CI e laboratório da revisão final no GitHub Actions.
+- Pendentes: comparação com modelo individual, custos, latência, 140 casos reais e revisão humana independente. Nenhuma chamada paga iniciada.
