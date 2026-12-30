@@ -141,6 +141,14 @@ export class ChatGPTProvider implements AIProvider {
     }
 
     if (options.system) body.instructions = options.system
+    // Reasoning effort is supported by reasoning-capable model families.
+    // Do not send it to older/general models that may reject the parameter.
+    if (options.reasoningEffort && /^(gpt-5|o[1-9])/i.test(selectedModel)) {
+      body.reasoning = { effort: options.reasoningEffort }
+    }
+    if (options.responseFormat === 'json') {
+      body.text = { format: { type: 'json_object' } }
+    }
 
     const response = await fetch('https://api.openai.com/v1/responses', {
       method: 'POST',
