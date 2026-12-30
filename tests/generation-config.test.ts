@@ -6,11 +6,13 @@ import { GeminiProvider } from '../src/providers/gemini.js'
 
 test('perfis adaptativos mantêm criatividade e orçamento específicos por agente', () => {
   const programming = getAdaptiveGenerationConfig('programming', 'complex', {})
+  const reasoningIntermediate = getAdaptiveGenerationConfig('reasoning', 'intermediate', {})
   const communication = getAdaptiveGenerationConfig('communication', 'simple', {})
 
   assert.equal(programming.temperature, 0.1)
   assert.equal(programming.reasoningEffort, 'high')
   assert.equal(programming.maxTokens, 5625)
+  assert.equal(reasoningIntermediate.reasoningEffort, 'medium')
   assert.equal(communication.temperature, 0.7)
   assert.equal(communication.maxTokens, 3750)
   assert.equal(communication.maxToolCalls, 4)
