@@ -167,6 +167,7 @@ test('orquestração injeta memória e persiste plano, tarefas e mensagens no wo
     )
 
     assert.equal(result.text, 'Síntese funcional concluída.')
+    assert.deepEqual(result.skillsUsed, {})
     assert.ok(result.workspaceId)
     assert.ok(seen.some(options =>
       (options.message + '\n' + (options.system || '')).includes('contexto de memória persistente')

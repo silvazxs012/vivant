@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - feature/vivant-omnis-generation
+      - feature/vivant-quality-9plus
       - feature/vivant-adaptive-intelligence
       - feature/adaptive-generation-remaining
       - audit/functional-validation
@@ -39,6 +40,7 @@ on:
   pull_request:
     branches:
       - feature/vivant-omnis-generation
+      - feature/vivant-quality-9plus
       - audit/functional-validation
       - audit/security-and-consistency
       - feature/apple-inspired-interface

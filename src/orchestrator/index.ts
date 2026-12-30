@@ -83,18 +83,19 @@ export interface OrchestrationResult {
   executions: number
   workspaceId: string | null
   plan: PlannedTask[]
+  skillsUsed: Record<string, string[]>
 }
 
-const ALLOWED_PROVIDERS = new Set(['groq', 'openrouter', 'gemini', 'chatgpt', 'muse-puter'])
+const ALLOWED_PROVIDERS = new Set(['groq', 'openrouter', 'gemini', 'chatgpt', 'openai-api', 'muse-puter'])
 
 const PROVIDER_PRIORITIES: Record<string, string[]> = {
-  programming: ['chatgpt', 'groq', 'gemini', 'openrouter', 'muse-puter'],
-  research: ['chatgpt', 'openrouter', 'gemini', 'groq', 'muse-puter'],
-  communication: ['chatgpt', 'groq', 'gemini', 'openrouter', 'muse-puter'],
-  reasoning: ['chatgpt', 'groq', 'gemini', 'openrouter', 'muse-puter'],
-  audit: ['chatgpt', 'openrouter', 'gemini', 'groq', 'muse-puter'],
-  synthesis: ['chatgpt', 'groq', 'gemini', 'openrouter', 'muse-puter'],
-  media: ['chatgpt', 'openrouter', 'gemini', 'groq', 'muse-puter']
+  programming: ['chatgpt', 'openai-api', 'groq', 'gemini', 'openrouter', 'muse-puter'],
+  research: ['chatgpt', 'openai-api', 'openrouter', 'gemini', 'groq', 'muse-puter'],
+  communication: ['chatgpt', 'openai-api', 'groq', 'gemini', 'openrouter', 'muse-puter'],
+  reasoning: ['chatgpt', 'openai-api', 'groq', 'gemini', 'openrouter', 'muse-puter'],
+  audit: ['chatgpt', 'openai-api', 'openrouter', 'gemini', 'groq', 'muse-puter'],
+  synthesis: ['chatgpt', 'openai-api', 'groq', 'gemini', 'openrouter', 'muse-puter'],
+  media: ['chatgpt', 'openai-api', 'openrouter', 'gemini', 'groq', 'muse-puter']
 }
 
 export function orderProvidersForAgent(
@@ -299,6 +300,7 @@ export async function runOrchestration(
   const outputs = new Map<string, string>()
   const usedProviders = new Map<string, string>()
   const usedModels = new Map<string, string>()
+  const skillsUsedByAgent = new Map<string, Set<string>>()
   const workspaceId = existingWorkspaceId || workspace?.createWorkspace(message) || null
   const toolRegistry = workspace && workspaceId
     ? createWorkspaceToolRegistry(workspace, workspaceId)
@@ -489,8 +491,8 @@ export async function runOrchestration(
           ? await contextualSkillPromise
           : ''
 
-        const [skillInstructions, memoryContext] = await Promise.all([
-          skillManager.getInstructionsForAgent(task.agentId),
+        const [skillContext, memoryContext] = await Promise.all([
+          skillManager.getSkillContextForAgent(task.agentId),
           Promise.resolve(
             memoryRetriever?.retrieve(message, {
               agentId: task.agentId,
@@ -498,6 +500,13 @@ export async function runOrchestration(
             }).context
           )
         ])
+        const skillInstructions = skillContext.instructions
+        const activeSkillNames = skillContext.skillNames
+        if (activeSkillNames.length) {
+          const used = skillsUsedByAgent.get(task.agentId) || new Set<string>()
+          for (const name of activeSkillNames) used.add(name)
+          skillsUsedByAgent.set(task.agentId, used)
+        }
 
         const execution = await executeAgent(
           {
@@ -679,7 +688,8 @@ export async function runOrchestration(
       agents: [...new Set(plan.tasks.map(task => task.agentId))],
       executions: outputs.size,
       workspaceId,
-      plan: plan.tasks
+      plan: plan.tasks,
+      skillsUsed: Object.fromEntries([...skillsUsedByAgent.entries()].map(([agent, names]) => [agent, [...names].sort()]))
     }
   } catch (error) {
     if (workspaceId) {

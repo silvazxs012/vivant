@@ -314,7 +314,8 @@ $('#chat-form').addEventListener('submit',async event=>{
     const result=await api('/api/chat',{method:'POST',body:JSON.stringify({message,workspaceId:currentWorkspaceId}),signal:activeChatController.signal});
     currentWorkspaceId=result.workspaceId||currentWorkspaceId;
     const responseText=typeof result.text==='string'&&result.text.trim()?result.text:'A execução terminou sem texto de resposta.';
-    const meta=[result.provider,result.model].filter(Boolean).join(' · ');
+    const usedSkills=result.skillsUsed&&typeof result.skillsUsed==='object'?Object.values(result.skillsUsed).flatMap(items=>Array.isArray(items)?items:[]):[];
+    const meta=[result.provider,result.model,usedSkills.length?'Skills: '+[...new Set(usedSkills)].join(', '):''].filter(Boolean).join(' · ');
     const assistantMessage=addMessage('assistant',responseText,'VIVANT',meta);
     addOutcomeFeedback(assistantMessage,result.outcomeId);
     const agentCount=Array.isArray(result.agents)?result.agents.length:0;
