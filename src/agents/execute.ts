@@ -213,7 +213,7 @@ export async function executeAgent(
   const cacheable = context.complexity === 'simple' &&
     agentId !== 'research' &&
     agentId !== 'media' &&
-    !/(agora|hoje|atual|últim[oa]s?|preço|cotação|clima|tempo|notícia|notícias|mercado|ações?|weather|news|price|current|latest|today|now)/i.test(context.message)
+    !/(?:^|[^\p{L}\p{N}])(?:agora|hoje|atual|últim[oa]s?|preço|cotação|clima|tempo|notícia|notícias|mercado|ações?|weather|news|price|current|latest|today|now)(?:$|[^\p{L}\p{N}])/iu.test(context.message)
 
   const toolInstructions = availableTools.length
     ? [
