@@ -8,6 +8,8 @@ import {
 
 function review(caseId: string, reviewerId: string, overrides: Partial<SemanticReview> = {}): SemanticReview {
   return {
+    runId: 'benchmark-run-1234567890',
+    answerSha256: 'a'.repeat(64),
     caseId,
     reviewerId,
     reviewerType: 'human',
@@ -78,6 +80,20 @@ test('rejeita notas inválidas, revisores duplicados e casos desconhecidos', () 
       scores: { ...base[0].scores, correctness: 3 }
     })
   ]), /Nota inválida/)
+})
+
+test('rejeita revisões misturadas de execuções diferentes', () => {
+  const reviews = [
+    review('reasoning-01', 'reviewer-a'),
+    review('reasoning-01', 'reviewer-b', { runId: 'benchmark-run-other-123456' })
+  ]
+  assert.throws(() => certifySemanticReviews(reviews), /única execução/)
+})
+
+test('exige identificador da execução e hash SHA-256 da resposta', () => {
+  assert.throws(() => certifySemanticReviews([
+    review('reasoning-01', 'reviewer-a', { runId: '', answerSha256: 'invalid' })
+  ]), /inválido/)
 })
 
 test('não permite reduzir a exigência para um único revisor', () => {
