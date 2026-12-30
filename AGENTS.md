@@ -12,3 +12,20 @@ Read PROGRESSO.md and relevant source before editing. Read matching skills befor
 - [.skills/prompt-engineering/SKILL.md](.skills/prompt-engineering/SKILL.md)
 - [.skills/rag-memory/SKILL.md](.skills/rag-memory/SKILL.md)
 - [.skills/performance-optimization/SKILL.md](.skills/performance-optimization/SKILL.md)
+
+## Complementary skills
+
+Use verification-before-completion for every completion claim, systematic-debugging for failures, and writing-plans/brainstorming for complex changes. Select other skills by relevance.
+
+- [.skills/systematic-debugging/SKILL.md](.skills/systematic-debugging/SKILL.md)
+- [.skills/verification-before-completion/SKILL.md](.skills/verification-before-completion/SKILL.md)
+- [.skills/writing-plans/SKILL.md](.skills/writing-plans/SKILL.md)
+- [.skills/brainstorming/SKILL.md](.skills/brainstorming/SKILL.md)
+- [.skills/error-handling-patterns/SKILL.md](.skills/error-handling-patterns/SKILL.md)
+- [.skills/distributed-tracing/SKILL.md](.skills/distributed-tracing/SKILL.md)
+- [.skills/github-actions-templates/SKILL.md](.skills/github-actions-templates/SKILL.md)
+- [.skills/secrets-management/SKILL.md](.skills/secrets-management/SKILL.md)
+- [.skills/hybrid-search-implementation/SKILL.md](.skills/hybrid-search-implementation/SKILL.md)
+- [.skills/architecture-decision-records/SKILL.md](.skills/architecture-decision-records/SKILL.md)
+- [.skills/typescript-advanced-types/SKILL.md](.skills/typescript-advanced-types/SKILL.md)
+- [.skills/api-design-principles/SKILL.md](.skills/api-design-principles/SKILL.md)
