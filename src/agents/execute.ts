@@ -185,9 +185,6 @@ export async function executeAgent(
     context.complexity || 'intermediate'
   )
   const responseTokenLimit = generationConfig.maxTokens
-  const requestSignal = () => context.signal
-    ? AbortSignal.any([context.signal, AbortSignal.timeout(generationConfig.timeoutMs)])
-    : AbortSignal.timeout(generationConfig.timeoutMs)
 
   const findings = context.previousFindings?.length
     ? `\n\nRESULTADOS ANTERIORES:\n${context.previousFindings.join('\n\n')}`
@@ -249,7 +246,8 @@ export async function executeAgent(
     frequencyPenalty: generationConfig.frequencyPenalty,
     ...(generationConfig.reasoningEffort ? { reasoningEffort: generationConfig.reasoningEffort } : {}),
     maxTokens: responseTokenLimit,
-    signal: requestSignal()
+    timeoutMs: generationConfig.timeoutMs,
+    signal: context.signal
   })
 
   let request = context.tools
@@ -325,12 +323,13 @@ export async function executeAgent(
           : `Você ainda pode executar ferramentas, respeitando o limite total de ${generationConfig.maxToolCalls}.`
       ].join('\n'),
       temperature: generationConfig.temperature,
-    topP: generationConfig.topP,
-    presencePenalty: generationConfig.presencePenalty,
-    frequencyPenalty: generationConfig.frequencyPenalty,
-    ...(generationConfig.reasoningEffort ? { reasoningEffort: generationConfig.reasoningEffort } : {}),
+      topP: generationConfig.topP,
+      presencePenalty: generationConfig.presencePenalty,
+      frequencyPenalty: generationConfig.frequencyPenalty,
+      ...(generationConfig.reasoningEffort ? { reasoningEffort: generationConfig.reasoningEffort } : {}),
       maxTokens: responseTokenLimit,
-      signal: requestSignal()
+      timeoutMs: generationConfig.timeoutMs,
+    signal: context.signal
     })
 
     request = context.tools
@@ -360,12 +359,13 @@ export async function executeAgent(
         'Use somente os resultados disponíveis.'
       ].join('\n'),
       temperature: generationConfig.temperature,
-    topP: generationConfig.topP,
-    presencePenalty: generationConfig.presencePenalty,
-    frequencyPenalty: generationConfig.frequencyPenalty,
-    ...(generationConfig.reasoningEffort ? { reasoningEffort: generationConfig.reasoningEffort } : {}),
+      topP: generationConfig.topP,
+      presencePenalty: generationConfig.presencePenalty,
+      frequencyPenalty: generationConfig.frequencyPenalty,
+      ...(generationConfig.reasoningEffort ? { reasoningEffort: generationConfig.reasoningEffort } : {}),
       maxTokens: responseTokenLimit,
-      signal: requestSignal()
+      timeoutMs: generationConfig.timeoutMs,
+    signal: context.signal
     })
 
     if (parseToolRequest(result.text)) {
