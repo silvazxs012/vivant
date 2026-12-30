@@ -800,9 +800,17 @@ export class SkillManager {
     await rm(folder, { recursive: true, force: false })
   }
 
-  async getInstructionsForAgent(agentId: string): Promise<string> {
+  async getSkillContextForAgent(agentId: string): Promise<{
+    instructions: string
+    skillNames: string[]
+  }> {
+    if (typeof agentId !== 'string' || !/^[a-z0-9_-]{1,80}$/i.test(agentId)) {
+      throw new Error('Identificador de agente inválido.')
+    }
+
     const skills = await this.list()
     const instructions: string[] = []
+    const skillNames: string[] = []
 
     for (const skill of skills) {
       if (!skill.enabled || !skill.compatible) continue
@@ -823,8 +831,6 @@ export class SkillManager {
           'linked-references.md': references
         })
 
-        // Revalidate at the moment of use: installed files may have changed
-        // after installation. Any new warning disables the Skill immediately.
         if (security.riskLevel !== 'no_known_signals') {
           await this.disable(skill.id)
           continue
@@ -841,31 +847,24 @@ export class SkillManager {
           'INÍCIO DO CONTEÚDO DA SKILL:\n' + body + '\nFIM DO CONTEÚDO DA SKILL.' +
           (references ? '\n\nREFERÊNCIAS DOCUMENTAIS:\n' + references : '')
         )
+        skillNames.push(skill.name)
       } catch {
-        // Fail closed if a document is missing, malformed or cannot be audited.
         await this.disable(skill.id)
       }
     }
 
-    return instructions.join('\n\n')
+    return {
+      instructions: instructions.join('\n\n'),
+      skillNames: skillNames.sort((a, b) => a.localeCompare(b))
+    }
   }
 
-  /**
-   * Returns only Skills whose instructions survived getInstructionsForAgent's
-   * per-use security validation. Call after loading instructions.
-   */
+  async getInstructionsForAgent(agentId: string): Promise<string> {
+    return (await this.getSkillContextForAgent(agentId)).instructions
+  }
+
   async getActiveSkillNamesForAgent(agentId: string): Promise<string[]> {
-    if (typeof agentId !== 'string' || !/^[a-z0-9_-]{1,80}$/i.test(agentId)) {
-      throw new Error('Identificador de agente inválido.')
-    }
-    return (await this.list())
-      .filter(skill =>
-        skill.enabled &&
-        skill.compatible &&
-        (!skill.agents.length || skill.agents.includes(agentId))
-      )
-      .map(skill => skill.name)
-      .sort((a, b) => a.localeCompare(b))
+    return (await this.getSkillContextForAgent(agentId)).skillNames
   }
 
   async installFromDocuments(files: Record<string, string>): Promise<InstalledSkill> {
