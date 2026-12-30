@@ -32,6 +32,10 @@ Variáveis opcionais:
 
 Os valores são limitados no código para impedir configurações acidentais excessivas.
 
+## Cache de geração
+
+A VIVANT mantém um cache LRU somente em memória, com TTL curto e limite de entradas. O cache é opt-in por chamada e o agente só o habilita para tarefas simples, sem ferramentas disponíveis e que não sejam pesquisa ou mídia. Chamadas de ferramenta, saídas incompletas e tarefas dinâmicas não são armazenadas. O cache é perdido ao reiniciar o processo.
+
 ## Saúde dos provedores
 
 O circuit breaker abre após três falhas consecutivas e mantém o provedor em cooldown por 30 segundos. Provedores saudáveis são priorizados; se todos estiverem em cooldown, apenas o mais próximo de recuperação é testado.
