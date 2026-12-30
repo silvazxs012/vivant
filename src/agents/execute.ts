@@ -386,8 +386,8 @@ export async function executeAgent(
       ...(generationConfig.reasoningEffort ? { reasoningEffort: generationConfig.reasoningEffort } : {}),
       maxTokens: responseTokenLimit,
       timeoutMs: generationConfig.timeoutMs,
-    cacheable,
-    signal: context.signal
+      cacheable: false,
+      signal: context.signal
     })
 
     if (parseToolRequest(result.text)) {
