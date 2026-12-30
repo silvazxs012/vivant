@@ -115,3 +115,8 @@ Para validar uma integração real de provedor, configurar somente as variáveis
 - Benchmarks de 9/10: dataset agora tem 140 prompts, mas ainda não houve execução semântica nem revisão independente; não há pontuação geral confiável.
 - CI: workflow validou a branch; 483/483 testes, TypeScript, build, sintaxe JS e auditoria de dependências aprovados no commit `86936c5068cd679a71c511ee6b7247d7e8933e0b`. PR #41 continua em rascunho.
 - Nenhuma dimensão está certificada como >=9/10.
+
+
+## Development skills — feature/development-skills
+
+Ten VIVANT-specific documentary skills added under `.skills/`, with upstream links and blob identifiers from Superpowers and Wshobson Agents. AGENTS.md defines consultation and evidence protocol. Local adaptations, not complete upstream packages; no scripts, dependencies or runtime activation. Application code unchanged. Effectiveness and CI not yet measured. No merge performed.
