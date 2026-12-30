@@ -110,5 +110,5 @@ Para validar uma integração real de provedor, configurar somente as variáveis
 - Plano: registrado.
 - Implementações de provedor OpenAI e Codex: pendentes.
 - Benchmarks de 9/10: dataset agora tem 140 prompts, mas ainda não houve execução semântica nem revisão independente; não há pontuação geral confiável.
-- CI: workflow validou a branch; 480/480 testes, TypeScript, build, sintaxe JS e auditoria de dependências aprovados no commit `fee1f93b52dc8cc56454f771c3ded1efa4037b54`. PR #41 continua em rascunho.
+- CI: workflow validou a branch; 480/480 testes, TypeScript, build, sintaxe JS e auditoria de dependências aprovados no commit `673e5844366f3e70d43e564cdc083e6a840d8074`. PR #41 continua em rascunho.
 - Nenhuma dimensão está certificada como >=9/10.
