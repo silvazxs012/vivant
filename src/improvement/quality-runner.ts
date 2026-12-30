@@ -93,7 +93,7 @@ export async function runQualityBenchmark(
         caseId: item.id,
         dimension: item.dimension,
         difficulty: item.difficulty,
-        status: generated.incomplete ? 'incomplete' : 'completed',
+        status: !answer ? 'failed' : generated.incomplete ? 'incomplete' : 'completed',
         answer: answer || null,
         error: answer ? null : 'O provedor retornou resposta vazia.',
         durationMs: Date.now() - start
