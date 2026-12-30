@@ -11,6 +11,7 @@ export interface GenerateOptions {
   responseFormat?: 'text' | 'json'
   reasoningEffort?: 'low' | 'medium' | 'high'
   timeoutMs?: number
+  cacheable?: boolean
   signal?: AbortSignal
 }
 
