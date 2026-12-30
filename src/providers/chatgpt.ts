@@ -147,6 +147,12 @@ export class ChatGPTProvider implements AIProvider {
     }
 
     if (options.system) body.instructions = options.system
+    // Responses API supports sampling controls for non-reasoning models.
+    // Reasoning models reject temperature/top_p overrides.
+    if (!/^(gpt-5|o[1-9])/i.test(selectedModel)) {
+      if (options.temperature !== undefined) body.temperature = options.temperature
+      if (options.topP !== undefined) body.top_p = options.topP
+    }
     // Reasoning effort is supported by reasoning-capable model families.
     // Do not send it to older/general models that may reject the parameter.
     if (options.reasoningEffort && /^(gpt-5|o[1-9])/i.test(selectedModel)) {

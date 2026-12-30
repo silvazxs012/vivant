@@ -9,11 +9,11 @@ test('perfis adaptativos mantêm criatividade e orçamento específicos por agen
   const reasoningIntermediate = getAdaptiveGenerationConfig('reasoning', 'intermediate', {})
   const communication = getAdaptiveGenerationConfig('communication', 'simple', {})
 
-  assert.equal(programming.temperature, 0.1)
+  assert.equal(programming.temperature, 0.15)
   assert.equal(programming.reasoningEffort, 'high')
   assert.equal(programming.maxTokens, 5625)
   assert.equal(reasoningIntermediate.reasoningEffort, 'medium')
-  assert.equal(communication.temperature, 0.7)
+  assert.equal(communication.temperature, 0.65)
   assert.equal(communication.maxTokens, 3750)
   assert.equal(communication.maxToolCalls, 4)
 })
@@ -103,4 +103,32 @@ test('adaptador Gemini traduz parâmetros para generationConfig', async () => {
     seed: 7,
     responseMimeType: 'application/json'
   })
+})
+
+
+test('complexidade ajusta temperatura e topP; seed e stop são opcionais e validados', () => {
+  const simple = getAdaptiveGenerationConfig('reasoning', 'simple', {})
+  const complex = getAdaptiveGenerationConfig('reasoning', 'complex', {})
+  const configured = getAdaptiveGenerationConfig('programming', 'complex', {
+    VIVANT_GENERATION_SEED: '42',
+    VIVANT_STOP_SEQUENCES: 'FIM,END'
+  })
+
+  assert.equal(simple.temperature, 0.15)
+  assert.equal(complex.temperature, 0.25)
+  assert.equal(simple.topP, 0.98)
+  assert.equal(complex.topP, 0.95)
+  assert.equal(configured.seed, 42)
+  assert.deepEqual(configured.stop, ['FIM', 'END'])
+  const multiline = getAdaptiveGenerationConfig('programming', 'simple', { VIVANT_STOP_SEQUENCES: ['FIM', 'INVALID'].join(String.fromCharCode(10)) })
+  assert.equal(multiline.stop, undefined)
+})
+
+test('seed inválido é ignorado e complexidade desconhecida usa perfil intermediário', () => {
+  const config = getAdaptiveGenerationConfig('reasoning', 'unexpected' as never, {
+    VIVANT_GENERATION_SEED: '-1'
+  })
+  assert.equal(config.seed, undefined)
+  assert.equal(config.temperature, 0.2)
+  assert.equal(config.topP, 1)
 })

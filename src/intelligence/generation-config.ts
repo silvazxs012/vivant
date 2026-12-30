@@ -5,6 +5,8 @@ export type ResponseFormat = 'text' | 'json'
 export interface AdaptiveGenerationConfig {
   temperature: number
   topP: number
+  stop?: string[]
+  seed?: number
   maxTokens: number
   presencePenalty: number
   frequencyPenalty: number
@@ -16,6 +18,7 @@ export interface AdaptiveGenerationConfig {
 
 interface AgentProfile {
   temperature: number
+  topP?: number
   maxTokens: number
   presencePenalty?: number
   frequencyPenalty?: number
@@ -50,7 +53,8 @@ export function getAdaptiveGenerationConfig(
   env: NodeJS.ProcessEnv = process.env
 ): AdaptiveGenerationConfig {
   const profile = PROFILES[agentId] || { temperature: 0.3, maxTokens: 3000, maxToolCalls: 4 }
-  const multiplier = COMPLEXITY_MULTIPLIER[complexity] ?? 1
+  const safeComplexity: TaskComplexity = isTaskComplexity(complexity) ? complexity : 'intermediate'
+  const multiplier = COMPLEXITY_MULTIPLIER[safeComplexity]
   const configuredMax = Number(env.VIVANT_MAX_OUTPUT_TOKENS)
   const maxTokens = boundedInteger(
     Number.isFinite(configuredMax) && configuredMax > 0
@@ -67,14 +71,25 @@ export function getAdaptiveGenerationConfig(
     ? Math.min(defaultToolCalls, boundedInteger(configuredToolCalls, defaultToolCalls, 1, 12))
     : defaultToolCalls
 
+  const temperatureDelta: Record<TaskComplexity, number> = { simple: -0.05, intermediate: 0, complex: 0.05 }
+  const temperature = Math.round(Math.min(1, Math.max(0, profile.temperature + temperatureDelta[safeComplexity])) * 100) / 100
+  const topP = Math.min(1, Math.max(0.1, (profile.topP ?? 1) - (safeComplexity === 'complex' ? 0.05 : safeComplexity === 'simple' ? 0.02 : 0)))
+  const configuredSeed = env.VIVANT_GENERATION_SEED
+  const parsedSeed = configuredSeed === undefined || configuredSeed.trim() === '' ? NaN : Number(configuredSeed)
+  const seed = Number.isInteger(parsedSeed) && parsedSeed >= 0 && parsedSeed <= 2147483647 ? parsedSeed : undefined
+  const stopInput = env.VIVANT_STOP_SEQUENCES || ''
+  const stop = /[\r\n]/.test(stopInput) ? [] : stopInput.split(',').map(value => value.trim()).filter(value => value.length > 0 && value.length <= 64).slice(0, 4)
+
   return {
-    temperature: profile.temperature,
-    topP: 1,
+    temperature,
+    topP,
+    ...(stop.length ? { stop } : {}),
+    ...(seed !== undefined ? { seed } : {}),
     maxTokens,
     presencePenalty: profile.presencePenalty ?? 0,
     frequencyPenalty: profile.frequencyPenalty ?? 0,
     ...(profile.reasoningEffort ? {
-      reasoningEffort: complexity === 'complex' ? 'high' : complexity === 'intermediate' ? 'medium' : 'low'
+      reasoningEffort: safeComplexity === 'complex' ? 'high' : safeComplexity === 'intermediate' ? 'medium' : 'low'
     } : {}),
     responseFormat: 'text',
     maxToolCalls,

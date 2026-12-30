@@ -92,7 +92,7 @@ const PROVIDER_PRIORITIES: Record<string, string[]> = {
   research: ['chatgpt', 'openrouter', 'gemini', 'groq'],
   communication: ['chatgpt', 'groq', 'gemini', 'openrouter'],
   reasoning: ['chatgpt', 'groq', 'gemini', 'openrouter'],
-  audit: ['openrouter', 'gemini', 'groq', 'chatgpt'],
+  audit: ['chatgpt', 'openrouter', 'gemini', 'groq'],
   synthesis: ['chatgpt', 'groq', 'gemini', 'openrouter'],
   media: ['chatgpt', 'openrouter', 'gemini', 'groq']
 }
