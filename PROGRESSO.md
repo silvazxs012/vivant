@@ -124,3 +124,7 @@ Ten VIVANT-specific documentary skills added under `.skills/`, with upstream lin
 ## Complementary development skills
 
 Added 12 local documentary adaptations, bringing the library to 22 skills. Sources and upstream blob identifiers are recorded in each file. AGENTS.md updated. No application code, dependencies, workflows or runtime activation changed. Effectiveness and CI remain unmeasured; no merge performed.
+
+## Focused programming and AI engineering skills
+
+Added nine documentary adaptations/extensions, total 31. Consolidated integration and contract testing; existing architecture, review, performance, evaluation, feedback and tracing guidance covers remaining overlapping requests. No framework migration, dependencies, application code or runtime activation. Effectiveness not yet measured. Selective consultation and regression rejection policy added to AGENTS.md. No merge performed.
