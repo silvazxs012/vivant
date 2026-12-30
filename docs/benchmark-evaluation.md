@@ -54,6 +54,8 @@ Uma dimensão só é certificada quando:
 
 A função de certificação calcula a média e lista bloqueios; não gera avaliações por conta própria e não considera respostas brutas como notas.
 
+Para gerar o relatório a partir de `reports/quality-reviews.json`, use `npm run benchmark:certify`. O comando grava `reports/quality-certification.json` e retorna código diferente de zero enquanto qualquer dimensão estiver bloqueada. Um arquivo alternativo pode ser informado como argumento: `npm run benchmark:certify -- caminho/para/revisoes.json`.
+
 ## Regras de execução
 
 - Congelar o conjunto de prompts e a rubrica antes de comparar versões.
