@@ -72,7 +72,7 @@ export function getAdaptiveGenerationConfig(
     : defaultToolCalls
 
   const temperatureDelta: Record<TaskComplexity, number> = { simple: -0.05, intermediate: 0, complex: 0.05 }
-  const temperature = Math.min(1, Math.max(0, profile.temperature + temperatureDelta[safeComplexity]))
+  const temperature = Math.round(Math.min(1, Math.max(0, profile.temperature + temperatureDelta[safeComplexity])) * 100) / 100
   const topP = Math.min(1, Math.max(0.1, (profile.topP ?? 1) - (safeComplexity === 'complex' ? 0.05 : safeComplexity === 'simple' ? 0.02 : 0)))
   const configuredSeed = env.VIVANT_GENERATION_SEED
   const parsedSeed = configuredSeed === undefined || configuredSeed.trim() === '' ? NaN : Number(configuredSeed)
