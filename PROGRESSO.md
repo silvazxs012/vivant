@@ -36,7 +36,7 @@ Elevar a qualidade da VIVANT com evidências reproduzíveis. Meta do projeto: ca
 - [x] Implementar certificação semântica: dois revisores humanos distintos por caso, cinco critérios de 0–2, justificativa/evidência obrigatórias, média >=9 e zero falhas críticas.
 - [x] Criar `npm run benchmark:certify` para validar revisões humanas e gerar relatório de certificação sem nota automática.
 - [x] Adicionar testes estruturais para cobertura, unicidade, distribuição adversarial e imutabilidade (`tests/quality-benchmark.test.ts`).
-- [x] CI no GitHub Actions aprovado no commit `d3eff6cfd93185884ce1643936484da77f52700e`: 473 testes passaram, 0 falharam; `npm run check`, `npm run build` e auditoria de dependências passaram.
+- [x] CI no GitHub Actions aprovado no commit `fee1f93b52dc8cc56454f771c3ded1efa4037b54`: 480 testes passaram, 0 falharam; `npm run check`, `npm run build`, sintaxe JS e auditoria de dependências passaram.
 - [ ] Executar baseline semântico com provedor real e registrar respostas/evidências; depende de credenciais configuradas e pode gerar custo.
 - [ ] Aplicar revisões independentes reais aos 140 resultados e registrar as sete certificações.
 - [ ] Adicionar testes automatizados para a nova classificação e validar `npm test`, `npm run check` e `npm run build` localmente.
@@ -103,12 +103,12 @@ Para validar uma integração real de provedor, configurar somente as variáveis
 ## Estado atual
 
 - Diagnóstico inicial: concluído com leitura do código e documentação principal.
-- Protocolo de avaliação semântica: documentado; dataset de 140 prompts e executor de evidências criados; execução semântica e baseline ainda pendentes.
+- Protocolo de avaliação semântica: documentado; dataset de 140 prompts, executor com parada segura e gate de certificação por dois revisores humanos criados; execução semântica e baseline ainda pendentes.
 - OpenAI Responses API independente: implementação e testes mockados adicionados; CI aprovado; nenhuma chamada real feita e nenhuma cobrança gerada.
 - Skills: rastreamento de uso adicionado ao resultado da orquestração e à interface; CI aprovado.
 - Pontuação do benchmark: explicitamente identificada como checklist determinístico, não como nota de qualidade.
 - Plano: registrado.
 - Implementações de provedor OpenAI e Codex: pendentes.
 - Benchmarks de 9/10: dataset agora tem 140 prompts, mas ainda não houve execução semântica nem revisão independente; não há pontuação geral confiável.
-- CI: workflow validou a branch; 473/473 testes, TypeScript, build, sintaxe JS e auditoria de dependências aprovados no commit `8f40b60d625a1d0c2218851d3f297e11904b7d8f`. PR #41 continua em rascunho.
+- CI: workflow validou a branch; 480/480 testes, TypeScript, build, sintaxe JS e auditoria de dependências aprovados no commit `fee1f93b52dc8cc56454f771c3ded1efa4037b54`. PR #41 continua em rascunho.
 - Nenhuma dimensão está certificada como >=9/10.
