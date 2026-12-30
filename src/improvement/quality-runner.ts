@@ -64,7 +64,7 @@ export async function runQualityBenchmark(
 
     const start = Date.now()
     let timer: ReturnType<typeof setTimeout> | undefined
-    let rejectAbort: ((reason: Error) => void) | undefined
+    let rejectAbort: (() => void) | undefined
     const timeout = new Promise<never>((_, reject) => {
       timer = setTimeout(() => {
         controller.abort()
