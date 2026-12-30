@@ -2,7 +2,16 @@ export interface GenerateOptions {
   system?: string
   message: string
   temperature?: number
+  topP?: number
   maxTokens?: number
+  presencePenalty?: number
+  frequencyPenalty?: number
+  stop?: string[]
+  seed?: number
+  responseFormat?: 'text' | 'json'
+  reasoningEffort?: 'low' | 'medium' | 'high'
+  timeoutMs?: number
+  cacheable?: boolean
   signal?: AbortSignal
 }
 

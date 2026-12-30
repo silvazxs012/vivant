@@ -3,6 +3,9 @@ name: CI # Includes memory review concurrency regression
 on:
   push:
     branches:
+      - feature/vivant-omnis-generation
+      - feature/vivant-adaptive-intelligence
+      - feature/adaptive-generation-remaining
       - audit/functional-validation
       - audit/security-and-consistency
       - feature/apple-inspired-interface
@@ -35,6 +38,7 @@ on:
       - master
   pull_request:
     branches:
+      - feature/vivant-omnis-generation
       - audit/functional-validation
       - audit/security-and-consistency
       - feature/apple-inspired-interface

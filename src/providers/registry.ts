@@ -2,6 +2,7 @@ import type { AIProvider } from './types.js'
 import { OpenAICompatibleProvider } from './openai-compatible.js'
 import { ChatGPTProvider, isChatGPTUnlocked } from './chatgpt.js'
 import { GeminiProvider } from './gemini.js'
+import { PuterProvider } from './puter.js'
 
 type ProviderConfig = {
   name: 'groq' | 'openrouter'
@@ -67,6 +68,19 @@ export function createProvidersFromEnv(
     providers.push(new ChatGPTProvider())
   }
 
+  // Puter stays opt-in: both switches and an auth token are required.
+  // This prevents accidental account-credit or paid usage on startup.
+  if (
+    env.PUTER_ENABLED === 'true' &&
+    env.PUTER_FREE_TIER_CONFIRMED === 'true' &&
+    env.PUTER_AUTH_TOKEN?.trim()
+  ) {
+    providers.push(new PuterProvider(
+      env.PUTER_AUTH_TOKEN,
+      env.PUTER_MODEL || 'meta/muse-glimmer-1.5'
+    ))
+  }
+
   const selected = env.VIVANT_PROVIDER?.toLowerCase()
   if (selected && providers.some(provider => provider.name === selected)) {
     // An explicit user choice wins, but only if that provider is configured.
@@ -101,7 +115,7 @@ export function getProviderStatus(env: NodeJS.ProcessEnv = process.env) {
     requested: env.VIVANT_PROVIDER?.toLowerCase() || null,
     selected: providers[0]?.name || null,
     configured: providers.length > 0,
-    supported: ['groq', 'openrouter', 'gemini', 'chatgpt'],
+    supported: ['groq', 'openrouter', 'gemini', 'chatgpt', 'muse-puter'],
     providers: providers.map(provider => ({
       name: provider.name,
       model: provider.model

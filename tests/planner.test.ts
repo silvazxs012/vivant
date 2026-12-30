@@ -49,6 +49,20 @@ test('plano complexo inclui especialistas, auditoria e síntese', () => {
   assert.equal(agents.at(-1), 'synthesis')
 })
 
+test('planos complexos verificam a resposta depois da primeira síntese', () => {
+  const plan = buildExecutionPlan(
+    'Crie um sistema completo com arquitetura, pesquisa e implementação detalhada.'
+  )
+  const finalReview = plan.tasks.find(task => task.key === 'final-review')
+  const finalAnswer = plan.tasks.find(task => task.key === 'final-answer')
+
+  assert.ok(finalReview)
+  assert.ok(finalAnswer)
+  assert.deepEqual(finalReview.dependsOn, ['synthesis'])
+  assert.deepEqual(finalAnswer.dependsOn, ['final-review'])
+  assert.equal(plan.tasks.at(-1)?.key, 'final-answer')
+})
+
 test('auditoria depende dos especialistas e síntese depende da auditoria', () => {
   const plan = buildExecutionPlan(
     'Crie um sistema completo com arquitetura e integração detalhada.'

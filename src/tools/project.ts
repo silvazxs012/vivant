@@ -3,6 +3,7 @@ import path from 'node:path'
 import { execFile } from 'node:child_process'
 import { promisify } from 'node:util'
 import type { ToolRegistry } from './registry.js'
+import { ProjectHistory } from './project-history.js'
 
 const execFileAsync = promisify(execFile)
 const BLOCKED = new Set([
@@ -38,6 +39,20 @@ function validWrite(input: unknown): input is Record<string, unknown> {
     input.path.length <= 500 &&
     typeof input.content === 'string' &&
     input.content.length <= 30000
+}
+
+function validHistory(input: unknown): input is Record<string, unknown> {
+  if (!validArgs(input)) return false
+  return Object.keys(input).every(key => key === 'path') &&
+    (input.path === undefined ||
+      (typeof input.path === 'string' && input.path.length <= 500))
+}
+
+function validRollback(input: unknown): input is Record<string, unknown> {
+  return validArgs(input) &&
+    Object.keys(input).length === 1 &&
+    typeof input.snapshotId === 'string' &&
+    /^[0-9a-f-]{36}$/i.test(input.snapshotId)
 }
 
 function validCheck(input: unknown): input is Record<string, unknown> {
@@ -93,6 +108,11 @@ export function registerProjectTools(
   registry: ToolRegistry,
   options: { allowWrite?: boolean } = {}
 ): void {
+  const history = new ProjectHistory(
+    rootPath(),
+    process.env.VIVANT_PROJECT_HISTORY_DIR?.trim() || undefined
+  )
+
   registry.register({
     name: 'project.list',
     description: 'Lista arquivos e diretórios do projeto autorizado.',
@@ -132,26 +152,65 @@ export function registerProjectTools(
   })
 
   if (options.allowWrite === true) {
-  registry.register({
+    registry.register({
       name: 'project.write',
-      description: 'Cria ou atualiza arquivo no projeto autorizado.',
+      description: 'Cria ou atualiza arquivo no projeto autorizado, com snapshot recuperável e proteção contra edição concorrente.',
       agents: ['programming'],
       timeoutMs: 10000,
       validate: validWrite,
       execute: async ({ path: relative, content }) => {
         const target = await resolveSafe(String(relative), true)
+        const snapshotId = await history.prepare(String(relative), String(content))
         const temp = `${target}.vivant-${process.pid}-${Date.now()}.tmp`
+        let wrote = false
         try {
           await fs.writeFile(temp, String(content), {
             encoding: 'utf8',
             flag: 'wx'
           })
+          await history.verifyUnchanged(snapshotId)
           await fs.rename(temp, target)
+          wrote = true
+          await history.commit(snapshotId)
+        } catch (error) {
+          if (wrote) {
+            // If snapshot confirmation fails after the write, restore the
+            // previous bytes while the prepared backup is still available.
+            await history.abortPrepared(snapshotId).catch(() => undefined)
+          } else {
+            await history.discard(snapshotId).catch(() => undefined)
+          }
+          throw error
         } finally {
           await fs.rm(temp, { force: true })
         }
-        return { success: true, path: relative }
+        return { success: true, path: relative, snapshotId }
       }
+    })
+  }
+
+  registry.register({
+    name: 'project.history',
+    description: 'Lista versões anteriores gravadas pela VIVANT, com identificadores de snapshot para reversão segura.',
+    agents: ['programming', 'audit'],
+    timeoutMs: 5000,
+    validate: validHistory,
+    execute: async ({ path: relative }) => ({
+      snapshots: await history.list(typeof relative === 'string' ? relative : undefined)
+    })
+  })
+
+  if (options.allowWrite === true) {
+    registry.register({
+      name: 'project.rollback',
+      description: 'Reverte um snapshot de arquivo criado por project.write; recusa a reversão se o arquivo mudou desde o snapshot.',
+      agents: ['programming'],
+      timeoutMs: 10000,
+      validate: validRollback,
+      execute: async ({ snapshotId }) => ({
+        success: true,
+        ...(await history.rollback(String(snapshotId)))
+      })
     })
   }
 

@@ -13,6 +13,8 @@ import { MemoryRetriever } from './memory/retrieval.js'
 import { getMemoryStore } from './memory/store.js'
 import { getImprovementStore, type ImprovementReviewStatus } from './improvement/store.js'
 import { getTaskOutcomeStore } from './improvement/outcomes.js'
+import { getProviderHealthRegistry } from './providers/health.js'
+import { listAdaptiveGenerationProfiles } from './intelligence/generation-config.js'
 import type { ImprovementMetrics } from './improvement/evaluation.js'
 import { consolidateConversationMemory, type MemoryConsolidationResult } from './memory/consolidation.js'
 import {
@@ -1137,7 +1139,17 @@ app.get('/api/capabilities', (c) => {
 })
 
 app.get('/api/models', (c) => {
-  return c.json(getProviderStatus())
+  return c.json({
+    ...getProviderStatus(),
+    providerHealth: getProviderHealthRegistry().snapshot()
+  })
+})
+
+app.get('/api/intelligence/config', (c) => {
+  return c.json({
+    profiles: listAdaptiveGenerationProfiles(),
+    generatedAt: new Date().toISOString()
+  })
 })
 
 app.get('/api/agents', (c) => {

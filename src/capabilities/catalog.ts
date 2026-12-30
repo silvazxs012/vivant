@@ -78,10 +78,19 @@ export function getCapabilityCatalog(
       id: 'development.assist',
       name: 'Programação e análise de projetos',
       category: 'development',
-      description: 'Agentes de programação podem analisar código e usar ferramentas de projeto autorizadas.',
+      description: 'Agentes de programação podem analisar código, executar verificações e usar ferramentas de projeto autorizadas com snapshots e reversão segura.',
       status: textProviderReady ? 'available' : 'needs_configuration',
       execution: 'native',
       requirements: textProviderReady ? [] : ['Configure um provedor de texto.']
+    },
+    {
+      id: 'research.deep',
+      name: 'Pesquisa profunda na web',
+      category: 'intelligence',
+      description: 'Executa até cinco pesquisas complementares, deduplica fontes e retorna evidências com URLs para auditoria.',
+      status: env.TAVILY_API_KEY?.trim() ? 'available' : 'needs_configuration',
+      execution: 'external_provider',
+      requirements: env.TAVILY_API_KEY?.trim() ? [] : ['Configure TAVILY_API_KEY.']
     },
     {
       id: 'image.generate',
