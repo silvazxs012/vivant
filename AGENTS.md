@@ -43,3 +43,12 @@ Load only relevant skills, not the entire library. Existing project constraints 
 - [.skills/ai-guardrails/SKILL.md](.skills/ai-guardrails/SKILL.md)
 - [.skills/adaptive-model-routing/SKILL.md](.skills/adaptive-model-routing/SKILL.md)
 - [.skills/ai-evidence-verification/SKILL.md](.skills/ai-evidence-verification/SKILL.md)
+
+## General assistant skills — independent projects
+
+VIVANT development is paused. This library also serves unrelated user projects. Consult only matching skills; VIVANT-specific rules apply only to VIVANT. No native activation or external execution is implied.
+
+- [.skills/find-skills/SKILL.md](.skills/find-skills/SKILL.md)
+- [.skills/frontend-design/SKILL.md](.skills/frontend-design/SKILL.md)
+- [.skills/grill-me/SKILL.md](.skills/grill-me/SKILL.md)
+- [.skills/prospectar-empresas-locais/SKILL.md](.skills/prospectar-empresas-locais/SKILL.md)
