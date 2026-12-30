@@ -48,3 +48,30 @@ test('executeAgent reduz orçamento e esforço em tarefas simples', async () => 
   assert.equal(received.maxTokens, 2250)
   assert.equal(received.reasoningEffort, 'low')
 })
+
+
+test('executeAgent propaga seed e stop configurados ao provedor', async () => {
+  const previousSeed = process.env.VIVANT_GENERATION_SEED
+  const previousStop = process.env.VIVANT_STOP_SEQUENCES
+  process.env.VIVANT_GENERATION_SEED = '123'
+  process.env.VIVANT_STOP_SEQUENCES = 'FIM,END'
+  try {
+    const mock = captureProvider()
+    await executeAgent(
+      { provider: mock.provider, message: 'Faça uma análise.', complexity: 'complex' },
+      'audit',
+      'Auditoria',
+      'Você é um agente de auditoria.'
+    )
+    assert.ok(mock.received)
+    assert.equal(mock.received.seed, 123)
+    assert.deepEqual(mock.received.stop, ['FIM', 'END'])
+    assert.equal(mock.received.temperature, 0.15)
+    assert.equal(mock.received.topP, 0.95)
+  } finally {
+    if (previousSeed === undefined) delete process.env.VIVANT_GENERATION_SEED
+    else process.env.VIVANT_GENERATION_SEED = previousSeed
+    if (previousStop === undefined) delete process.env.VIVANT_STOP_SEQUENCES
+    else process.env.VIVANT_STOP_SEQUENCES = previousStop
+  }
+})
