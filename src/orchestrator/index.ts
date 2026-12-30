@@ -512,7 +512,8 @@ export async function runOrchestration(
             system: task.agentId === 'synthesis' ? undefined : system,
             previousFindings: dependencyResults,
             memoryContext,
-            tools: toolRegistry
+            tools: toolRegistry,
+            complexity: plan.complexity
           },
           agent.id,
           agent.name,
