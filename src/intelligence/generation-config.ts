@@ -73,7 +73,9 @@ export function getAdaptiveGenerationConfig(
     maxTokens,
     presencePenalty: profile.presencePenalty ?? 0,
     frequencyPenalty: profile.frequencyPenalty ?? 0,
-    ...(profile.reasoningEffort ? { reasoningEffort: complexity === 'simple' ? 'low' : profile.reasoningEffort } : {}),
+    ...(profile.reasoningEffort ? {
+      reasoningEffort: complexity === 'complex' ? 'high' : complexity === 'intermediate' ? 'medium' : 'low'
+    } : {}),
     responseFormat: 'text',
     maxToolCalls,
     timeoutMs
