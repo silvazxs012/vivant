@@ -61,12 +61,11 @@ export function getAdaptiveGenerationConfig(
     16384
   )
   const timeoutMs = boundedInteger(Number(env.VIVANT_AGENT_TIMEOUT_MS), 60000, 5000, 180000)
-  const maxToolCalls = boundedInteger(
-    Number(env.VIVANT_MAX_TOOL_CALLS),
-    profile.maxToolCalls ?? 5,
-    1,
-    12
-  )
+  const defaultToolCalls = profile.maxToolCalls ?? 5
+  const configuredToolCalls = Number(env.VIVANT_MAX_TOOL_CALLS)
+  const maxToolCalls = Number.isFinite(configuredToolCalls) && configuredToolCalls > 0
+    ? Math.min(defaultToolCalls, boundedInteger(configuredToolCalls, defaultToolCalls, 1, 12))
+    : defaultToolCalls
 
   return {
     temperature: profile.temperature,
