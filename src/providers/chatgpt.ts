@@ -123,15 +123,21 @@ export class ChatGPTProvider implements AIProvider {
   model = process.env.CHATGPT_MODEL || 'auto'
 
   async generate(options: GenerateOptions): Promise<GenerateResult> {
+    const timeoutMs = Number.isInteger(options.timeoutMs) && (options.timeoutMs || 0) >= 1000
+      ? Math.min(options.timeoutMs || 60000, 180000)
+      : 60000
+    const requestSignal = options.signal
+      ? AbortSignal.any([options.signal, AbortSignal.timeout(timeoutMs)])
+      : AbortSignal.timeout(timeoutMs)
     const current = await getCredentials()
-    await refreshIfNeeded(current, options.signal)
+    await refreshIfNeeded(current, requestSignal)
 
     const headers = {
       Authorization: `Bearer ${current.credentials.access_token}`,
       'Content-Type': 'application/json'
     }
 
-    const selectedModel = await selectModel(headers, this.model, options.signal)
+    const selectedModel = await selectModel(headers, this.model, requestSignal)
     const body: Record<string, unknown> = {
       model: selectedModel,
       input: [{ role: 'user', content: [{ type: 'input_text', text: options.message }] }],
@@ -141,12 +147,20 @@ export class ChatGPTProvider implements AIProvider {
     }
 
     if (options.system) body.instructions = options.system
+    // Reasoning effort is supported by reasoning-capable model families.
+    // Do not send it to older/general models that may reject the parameter.
+    if (options.reasoningEffort && /^(gpt-5|o[1-9])/i.test(selectedModel)) {
+      body.reasoning = { effort: options.reasoningEffort }
+    }
+    if (options.responseFormat === 'json') {
+      body.text = { format: { type: 'json_object' } }
+    }
 
     const response = await fetch('https://api.openai.com/v1/responses', {
       method: 'POST',
       headers,
       body: JSON.stringify(body),
-      signal: options.signal
+      signal: requestSignal
     })
 
     if (!response.ok) {

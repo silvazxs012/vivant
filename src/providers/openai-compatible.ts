@@ -24,6 +24,13 @@ export class OpenAICompatibleProvider implements AIProvider {
       { role: 'user', content: options.message }
     ]
 
+    const timeoutMs = Number.isInteger(options.timeoutMs) && (options.timeoutMs || 0) >= 1000
+      ? Math.min(options.timeoutMs || 60000, 180000)
+      : 60000
+    const signal = options.signal
+      ? AbortSignal.any([options.signal, AbortSignal.timeout(timeoutMs)])
+      : AbortSignal.timeout(timeoutMs)
+
     const response = await this.request(endpoint, {
       method: 'POST',
       headers: {
@@ -34,11 +41,17 @@ export class OpenAICompatibleProvider implements AIProvider {
         model: this.model,
         messages,
         temperature: options.temperature ?? 0.7,
+        ...(options.topP !== undefined ? { top_p: options.topP } : {}),
+        ...(options.presencePenalty !== undefined ? { presence_penalty: options.presencePenalty } : {}),
+        ...(options.frequencyPenalty !== undefined ? { frequency_penalty: options.frequencyPenalty } : {}),
+        ...(options.stop?.length ? { stop: options.stop } : {}),
+        ...(options.seed !== undefined ? { seed: options.seed } : {}),
+        ...(options.responseFormat === 'json' ? { response_format: { type: 'json_object' } } : {}),
         ...(options.maxTokens
           ? { max_tokens: options.maxTokens }
           : {})
       }),
-      signal: options.signal ?? AbortSignal.timeout(60000)
+      signal
     })
 
     const responseText = await response.text()

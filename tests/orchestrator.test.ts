@@ -1,10 +1,13 @@
-import test from 'node:test'
+import test, { beforeEach } from 'node:test'
 import assert from 'node:assert/strict'
 import { AGENTS, getAgent } from '../src/agents/catalog.js'
 import { classifyTask, selectAgents } from '../src/orchestrator/router.js'
 import { runOrchestration, orderProvidersForAgent } from '../src/orchestrator/index.js'
 import { buildCollaborativeContext } from '../src/orchestrator/index.js'
 import type { AIProvider, GenerateOptions, GenerateResult } from '../src/providers/types.js'
+import { getProviderHealthRegistry, ProviderHealthRegistry } from '../src/providers/health.js'
+
+beforeEach(() => getProviderHealthRegistry().reset())
 
 
 test('preserves ChatGPT as primary while learned feedback reorders fallback providers', () => {
@@ -189,7 +192,13 @@ test('roteamento prioriza especialidade e fallback segue a ordem definida', asyn
       makeProvider('groq'),
       makeProvider('openrouter')
     ],
-    'Crie um sistema completo com arquitetura complexa e integração ponta a ponta em TypeScript'
+    'Crie um sistema completo com arquitetura complexa e integração ponta a ponta em TypeScript',
+    undefined,
+    undefined,
+    undefined,
+    undefined,
+    undefined,
+    new ProviderHealthRegistry()
   )
 
   assert.ok(attempts.includes('groq'))
@@ -331,7 +340,7 @@ test('fallback descarta resposta incompleta e tenta o próximo provedor', async 
   }
 
   const result = await createFallbackProvider(
-    [primary, fallback], 'programming', new Set()
+    [primary, fallback], 'programming', new Set(), new ProviderHealthRegistry()
   ).generate({ message: 'Teste' })
 
   assert.deepEqual(attempts, ['groq', 'openrouter'])
@@ -490,8 +499,8 @@ test('allocates larger output budgets to content creation and final synthesis', 
   )
 
   assert.equal(result.text, 'Produto final completo.')
-  assert.equal(budgets.get('communication'), 5000)
-  assert.equal(budgets.get('synthesis'), 8192)
+  assert.equal(budgets.get('communication'), 6250)
+  assert.equal(budgets.get('synthesis'), 10240)
 })
 
 
