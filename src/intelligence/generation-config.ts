@@ -5,6 +5,8 @@ export type ResponseFormat = 'text' | 'json'
 export interface AdaptiveGenerationConfig {
   temperature: number
   topP: number
+  stop?: string[]
+  seed?: number
   maxTokens: number
   presencePenalty: number
   frequencyPenalty: number
@@ -16,6 +18,7 @@ export interface AdaptiveGenerationConfig {
 
 interface AgentProfile {
   temperature: number
+  topP?: number
   maxTokens: number
   presencePenalty?: number
   frequencyPenalty?: number
@@ -67,9 +70,19 @@ export function getAdaptiveGenerationConfig(
     ? Math.min(defaultToolCalls, boundedInteger(configuredToolCalls, defaultToolCalls, 1, 12))
     : defaultToolCalls
 
+  const temperatureDelta: Record<TaskComplexity, number> = { simple: -0.05, intermediate: 0, complex: 0.05 }
+  const temperature = Math.min(1, Math.max(0, profile.temperature + temperatureDelta[complexity]))
+  const topP = Math.min(1, Math.max(0.1, (profile.topP ?? 1) - (complexity === 'complex' ? 0.05 : complexity === 'simple' ? 0.02 : 0)))
+  const configuredSeed = env.VIVANT_GENERATION_SEED
+  const parsedSeed = configuredSeed === undefined || configuredSeed.trim() === '' ? NaN : Number(configuredSeed)
+  const seed = Number.isInteger(parsedSeed) && parsedSeed >= 0 && parsedSeed <= 2147483647 ? parsedSeed : undefined
+  const stop = (env.VIVANT_STOP_SEQUENCES || '').split(',').map(value => value.trim()).filter(value => value.length > 0 && value.length <= 64 && !/[\\r\\n]/.test(value)).slice(0, 4)
+
   return {
-    temperature: profile.temperature,
-    topP: 1,
+    temperature,
+    topP,
+    ...(stop.length ? { stop } : {}),
+    ...(seed !== undefined ? { seed } : {}),
     maxTokens,
     presencePenalty: profile.presencePenalty ?? 0,
     frequencyPenalty: profile.frequencyPenalty ?? 0,
