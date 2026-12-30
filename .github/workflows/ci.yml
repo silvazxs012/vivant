@@ -3,6 +3,7 @@ name: CI # Includes memory review concurrency regression
 on:
   push:
     branches:
+      - feature/vivant-engineering-lab
       - feature/vivant-omnis-generation
       - feature/vivant-quality-9plus
       - feature/vivant-adaptive-intelligence
@@ -79,6 +80,7 @@ permissions:
 jobs:
   validate:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
@@ -110,7 +112,8 @@ jobs:
           node --input-type=module -e '
             import fs from "node:fs";
             const report = JSON.parse(fs.readFileSync("npm-audit.json", "utf8"));
-            const summary = report.metadata?.vulnerabilities ?? {};
+            if (report.error || !report.metadata?.vulnerabilities) throw new Error("Dependency audit did not return valid results.");
+            const summary = report.metadata.vulnerabilities;
             console.log("Dependency audit:", JSON.stringify(summary));
             if ((summary.high ?? 0) > 0 || (summary.critical ?? 0) > 0) {
               throw new Error("High or critical dependency vulnerabilities remain.");
