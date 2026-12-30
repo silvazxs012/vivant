@@ -32,6 +32,12 @@ export class GeminiProvider implements AIProvider {
         }],
         generationConfig: {
           temperature: options.temperature ?? 0.7,
+          ...(options.topP !== undefined ? { topP: options.topP } : {}),
+          ...(options.presencePenalty !== undefined ? { presencePenalty: options.presencePenalty } : {}),
+          ...(options.frequencyPenalty !== undefined ? { frequencyPenalty: options.frequencyPenalty } : {}),
+          ...(options.stop?.length ? { stopSequences: options.stop } : {}),
+          ...(options.seed !== undefined ? { seed: options.seed } : {}),
+          ...(options.responseFormat === 'json' ? { responseMimeType: 'application/json' } : {}),
           ...(options.maxTokens ? { maxOutputTokens: options.maxTokens } : {})
         }
       }),
