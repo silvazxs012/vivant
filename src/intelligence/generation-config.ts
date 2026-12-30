@@ -81,6 +81,15 @@ export function getAdaptiveGenerationConfig(
   }
 }
 
+export function listAdaptiveGenerationProfiles() {
+  return Object.keys(PROFILES).map(agentId => ({
+    agentId,
+    simple: getAdaptiveGenerationConfig(agentId, 'simple'),
+    intermediate: getAdaptiveGenerationConfig(agentId, 'intermediate'),
+    complex: getAdaptiveGenerationConfig(agentId, 'complex')
+  }))
+}
+
 export function isTaskComplexity(value: unknown): value is TaskComplexity {
   return value === 'simple' || value === 'intermediate' || value === 'complex'
 }
