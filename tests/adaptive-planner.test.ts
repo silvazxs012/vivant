@@ -51,7 +51,7 @@ test('uses semantic planning for intermediate multi-domain requests without over
 
 test('falls back to deterministic planning when semantic planning confidence is below threshold', async () => {
   const plan = await buildAdaptiveExecutionPlan(
-    'Desenvolva uma arquitetura completa com requisitos ainda ambíguos.',
+    'Desenvolva um sistema completo, integrado e complexo de gestão empresarial do zero com requisitos ainda ambíguos.',
     async () => JSON.stringify({
       confidence: 0.4,
       specialists: [
