@@ -59,3 +59,6 @@ te local*
 coverage/
 *.sqlite-shm
 *.sqlite-wal
+
+# Private benchmark answers and reviews
+/reports/
