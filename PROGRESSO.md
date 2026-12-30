@@ -32,6 +32,7 @@ Elevar a qualidade da VIVANT com evidências reproduzíveis. Meta do projeto: ca
 - [x] Construir 140 prompts semânticos congelados: 20 em cada uma das sete dimensões, com 5 casos adversariais por dimensão (`src/improvement/quality-benchmark.ts`).
 - [x] Criar executor que preserva respostas brutas, falhas, truncamentos, duração e cancelamento; não atribui nota automática (`src/improvement/quality-runner.ts`).
 - [x] Adicionar testes do executor para 140 casos, falhas, truncamentos, cancelamento e validação.
+- [x] Criar comando local `npm run benchmark:quality` que salva evidências brutas em `reports/` sem inventar nota; documentar opt-ins e custo.
 - [x] Adicionar testes estruturais para cobertura, unicidade, distribuição adversarial e imutabilidade (`tests/quality-benchmark.test.ts`).
 - [ ] Executar CI completo após as últimas alterações, corrigir falhas e registrar baseline de respostas reais/evidências.
 - [ ] Adicionar testes automatizados para a nova classificação e validar `npm test`, `npm run check` e `npm run build` localmente.
