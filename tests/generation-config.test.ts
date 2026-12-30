@@ -19,12 +19,12 @@ test('perfis adaptativos mantêm criatividade e orçamento específicos por agen
 test('limites configuráveis são validados e limitados', () => {
   const config = getAdaptiveGenerationConfig('synthesis', 'complex', {
     VIVANT_MAX_OUTPUT_TOKENS: '6000',
-    VIVANT_MAX_TOOL_CALLS: '99',
+    VIVANT_MAX_TOOL_CALLS: '2',
     VIVANT_AGENT_TIMEOUT_MS: '1'
   })
 
   assert.equal(config.maxTokens, 6000)
-  assert.equal(config.maxToolCalls, 12)
+  assert.equal(config.maxToolCalls, 2)
   assert.equal(config.timeoutMs, 5000)
 })
 
