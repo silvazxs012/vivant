@@ -120,7 +120,7 @@ test('complexidade ajusta temperatura e topP; seed e stop são opcionais e valid
   assert.equal(complex.topP, 0.95)
   assert.equal(configured.seed, 42)
   assert.deepEqual(configured.stop, ['FIM', 'END'])
-  const multiline = getAdaptiveGenerationConfig('programming', 'simple', { VIVANT_STOP_SEQUENCES: 'FIM,\\nINVALID' })
+  const multiline = getAdaptiveGenerationConfig('programming', 'simple', { VIVANT_STOP_SEQUENCES: ['FIM', 'INVALID'].join(String.fromCharCode(10)) })
   assert.equal(multiline.stop, undefined)
 })
 
