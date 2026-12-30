@@ -30,20 +30,24 @@ export function buildCollaborativeContext(
 ): string {
   if (!contributions.size) return message
 
-  const sections: string[] = []
-  let remaining = maxChars
-
-  for (const [agent, value] of contributions) {
-    if (remaining <= 0) break
-
+  // Reserve space for later contributors, including audit, before clipping.
+  const entries = [...contributions].map(([agent, value]) => {
     const content = String(value ?? '').trim()
-    if (!content) continue
-
-    const section = `\n[Contribuição concluída: ${agent}]\n${content}`
-    const clipped = section.slice(0, remaining)
-    sections.push(clipped)
-    remaining -= clipped.length
-  }
+    return content ? `\n[Contribuição concluída: ${agent}]\n${content}` : ''
+  }).filter(Boolean)
+  let remaining = Math.max(0, Math.floor(maxChars))
+  const sizes = new Map<number, number>()
+  const shortestFirst = entries.map((value, index) => ({ index, length: value.length }))
+    .sort((a, b) => a.length - b.length)
+  shortestFirst.forEach(({ index, length }, i) => {
+    const size = Math.min(length, Math.floor(remaining / (entries.length - i)))
+    sizes.set(index, size)
+    remaining -= size
+  })
+  const sections = entries.map((value, index) => {
+    const size = sizes.get(index) ?? 0
+    return value.length <= size ? value : size ? value.slice(0, size - 1) + '…' : ''
+  }).filter(Boolean)
 
   if (!sections.length) return message
 
@@ -551,6 +555,7 @@ export async function runOrchestration(
             system: task.agentId === 'synthesis' ? undefined : system,
             previousFindings: dependencyResults,
             memoryContext,
+            disableCache: isolated || Boolean(workspaceId),
             tools: toolRegistry,
             complexity: plan.complexity
           },
