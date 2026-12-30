@@ -14,7 +14,7 @@ import { buildWorkspaceConversationContext, type WorkspaceStore } from '../works
 import type { PlannedTask } from './planner.js'
 import { executeTaskGraph, validateExecutionGraph } from './execution-engine.js'
 import { buildAdaptiveExecutionPlan } from './adaptive-planner.js'
-import { getProviderHealthRegistry } from '../providers/health.js'
+import { getProviderHealthRegistry, type ProviderHealthRegistry } from '../providers/health.js'
 
 const MAX_PARALLEL_TASKS = 3
 const SKILL_CONSUMER_AGENTS = new Set(['research', 'communication', 'media', 'programming'])
@@ -165,7 +165,8 @@ function resolveProvider(
 export function createFallbackProvider(
   providers: AIProvider | AIProvider[],
   agentId: string,
-  avoid: Set<string>
+  avoid: Set<string>,
+  healthRegistry: ProviderHealthRegistry = getProviderHealthRegistry()
 ): AIProvider {
   const candidatesFromInput = Array.isArray(providers)
     ? providers
@@ -202,7 +203,7 @@ export function createFallbackProvider(
       provider.name !== primary.name && avoid.has(provider.name)
     )
   ]
-  const health = getProviderHealthRegistry()
+  const health = healthRegistry
 
   let actualProvider = primary.name
   let actualModel = primary.model
@@ -249,7 +250,8 @@ export async function runOrchestration(
   workspace?: WorkspaceStore,
   memoryRetriever?: MemoryRetrieverLike,
   existingWorkspaceId?: string,
-  signal?: AbortSignal
+  signal?: AbortSignal,
+  healthRegistry: ProviderHealthRegistry = getProviderHealthRegistry()
 ): Promise<OrchestrationResult> {
   const previousWorkspace = existingWorkspaceId
     ? workspace?.getWorkspace(existingWorkspaceId)
@@ -277,7 +279,7 @@ export async function runOrchestration(
   const plan = await buildAdaptiveExecutionPlan(
     planningMessage,
     async (plannerMessage, plannerSystem, plannerSignal) => {
-      const plannerProvider = createFallbackProvider(providers, 'reasoning', new Set())
+      const plannerProvider = createFallbackProvider(providers, 'reasoning', new Set(), healthRegistry)
       const result = await plannerProvider.generate({
         message: plannerMessage,
         system: plannerSystem,
