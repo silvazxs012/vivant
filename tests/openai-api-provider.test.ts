@@ -31,7 +31,7 @@ test('OpenAI Responses provider supports JSON mode and preserves incomplete stat
   const provider = new OpenAIResponsesProvider('sk-test-key-long-enough-for-validation', 'gpt-4.1-mini', async (_url, init) => {
     const body = JSON.parse(String(init?.body))
     assert.deepEqual(body.text, { format: { type: 'json_object' } })
-    assert.equal(body.temperature, 0.7)
+    assert.equal('temperature' in body, false)
     return new Response(JSON.stringify({
       status: 'incomplete',
       incomplete_details: { reason: 'max_output_tokens' },
