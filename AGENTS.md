@@ -85,3 +85,27 @@ Use product-marketing context before relevant marketing tasks. Read the upstream
 - [.skills/reverse-engineer-marketing/SKILL.md](.skills/reverse-engineer-marketing/SKILL.md)
 - [.skills/launch/SKILL.md](.skills/launch/SKILL.md)
 - [.skills/co-marketing/SKILL.md](.skills/co-marketing/SKILL.md)
+
+## Ecommerce, affiliates and video
+
+Affiliate-program-search is a compatibility entry; prefer find-and-verify-affiliate-program and do not load both. Some ecommerce upstream skills are beta. Read original references and verify current platform data before use.
+
+- [.skills/dropshipping-product-research/SKILL.md](.skills/dropshipping-product-research/SKILL.md)
+- [.skills/shopify-dropshipping/SKILL.md](.skills/shopify-dropshipping/SKILL.md)
+- [.skills/market-gap-analysis/SKILL.md](.skills/market-gap-analysis/SKILL.md)
+- [.skills/ecommerce-keyword-research/SKILL.md](.skills/ecommerce-keyword-research/SKILL.md)
+- [.skills/tiktok-shop-trending-products/SKILL.md](.skills/tiktok-shop-trending-products/SKILL.md)
+- [.skills/profit-margin-calculator-shopify/SKILL.md](.skills/profit-margin-calculator-shopify/SKILL.md)
+- [.skills/competitive-pricing-strategy/SKILL.md](.skills/competitive-pricing-strategy/SKILL.md)
+- [.skills/ecommerce-growth-strategy/SKILL.md](.skills/ecommerce-growth-strategy/SKILL.md)
+- [.skills/affiliate-program-search/SKILL.md](.skills/affiliate-program-search/SKILL.md)
+- [.skills/find-and-verify-affiliate-program/SKILL.md](.skills/find-and-verify-affiliate-program/SKILL.md)
+- [.skills/niche-opportunity-finder/SKILL.md](.skills/niche-opportunity-finder/SKILL.md)
+- [.skills/competitor-spy/SKILL.md](.skills/competitor-spy/SKILL.md)
+- [.skills/commission-calculator/SKILL.md](.skills/commission-calculator/SKILL.md)
+- [.skills/content-angle-ranker/SKILL.md](.skills/content-angle-ranker/SKILL.md)
+- [.skills/funnel-planner/SKILL.md](.skills/funnel-planner/SKILL.md)
+- [.skills/video-shorts/SKILL.md](.skills/video-shorts/SKILL.md)
+- [.skills/video-script/SKILL.md](.skills/video-script/SKILL.md)
+- [.skills/video-packaging/SKILL.md](.skills/video-packaging/SKILL.md)
+- [.skills/vsl-script/SKILL.md](.skills/vsl-script/SKILL.md)
