@@ -24,14 +24,14 @@ for (const agentId of [
     const ordered = orderProvidersForAgent(providers, agentId)
     assert.deepEqual(
       ordered.map(provider => provider.name).sort(),
-      ['chatgpt', 'gemini', 'groq', 'openrouter']
+      ['chatgpt', 'gemini', 'groq', 'muse-puter', 'openrouter']
     )
   })
 }
 
 test('bloqueia todos os provedores não autorizados', () => {
   const unauthorized = providers.filter(provider =>
-    !['groq', 'openrouter', 'gemini', 'chatgpt'].includes(provider.name)
+    !['groq', 'openrouter', 'gemini', 'chatgpt', 'muse-puter'].includes(provider.name)
   )
   assert.deepEqual(
     orderProvidersForAgent(unauthorized, 'programming'),

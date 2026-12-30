@@ -320,3 +320,38 @@ test('status informa o provedor efetivamente selecionado quando o preferido não
   assert.equal(status.selected, 'openrouter')
   assert.equal(status.configured, true)
 })
+
+
+test('Muse via Puter permanece desativado por padrão mesmo com token presente', async () => {
+  const { createProvidersFromEnv } = await import('../src/providers/registry.js')
+  const providers = createProvidersFromEnv({
+    PUTER_AUTH_TOKEN: 'test-token',
+    PUTER_MODEL: 'meta/muse-glimmer-1.5'
+  })
+  assert.equal(providers.some(provider => provider.name === 'muse-puter'), false)
+})
+
+test('Muse via Puter exige confirmação explícita de gratuidade', async () => {
+  const { createProvidersFromEnv } = await import('../src/providers/registry.js')
+  const providers = createProvidersFromEnv({
+    PUTER_ENABLED: 'true',
+    PUTER_AUTH_TOKEN: 'test-token',
+    PUTER_MODEL: 'meta/muse-glimmer-1.5'
+  })
+  assert.equal(providers.some(provider => provider.name === 'muse-puter'), false)
+})
+
+test('Muse via Puter é registrado somente com opt-in, token e confirmação explícita', async () => {
+  const { createProvidersFromEnv, getProviderStatus } = await import('../src/providers/registry.js')
+  const env = {
+    PUTER_ENABLED: 'true',
+    PUTER_FREE_TIER_CONFIRMED: 'true',
+    PUTER_AUTH_TOKEN: 'test-token',
+    PUTER_MODEL: 'meta/muse-glimmer-1.5'
+  }
+  const providers = createProvidersFromEnv(env)
+  const muse = providers.find(provider => provider.name === 'muse-puter')
+  assert.ok(muse)
+  assert.equal(muse.model, 'meta/muse-glimmer-1.5')
+  assert.equal(getProviderStatus(env).supported.includes('muse-puter'), true)
+})

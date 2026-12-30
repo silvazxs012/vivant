@@ -562,3 +562,18 @@ test('todos os agentes aplicam as regras globais de qualidade e honestidade', ()
     assert.ok(agent.systemPrompt.includes('Não invente fatos'), agent.id)
   }
 })
+
+
+test('Muse via Puter é aceito como fallback, mas fica depois dos provedores principais', () => {
+  const providers: AIProvider[] = ['chatgpt', 'groq', 'gemini', 'openrouter', 'muse-puter'].map(name => ({
+    name,
+    model: name + '-model',
+    async generate(): Promise<GenerateResult> {
+      return { text: 'ok', provider: name, model: name + '-model' }
+    }
+  }))
+  const ordered = orderProvidersForAgent(providers, 'programming', [])
+  assert.deepEqual(ordered.map(provider => provider.name), [
+    'chatgpt', 'groq', 'gemini', 'openrouter', 'muse-puter'
+  ])
+})
