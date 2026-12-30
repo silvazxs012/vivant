@@ -34,7 +34,7 @@ Os valores são limitados no código para impedir configurações acidentais exc
 
 ## Cache de geração
 
-A VIVANT mantém um cache LRU somente em memória, com TTL curto e limite de entradas. O cache é opt-in por chamada e o agente só o habilita para tarefas simples, sem ferramentas disponíveis e que não sejam pesquisa ou mídia. Chamadas de ferramenta, saídas incompletas e tarefas dinâmicas não são armazenadas. O cache é perdido ao reiniciar o processo.
+A VIVANT mantém um cache LRU somente em memória, com TTL curto e limite de entradas. O cache é opt-in por chamada e o agente só o habilita para tarefas simples e estáveis que não sejam pesquisa ou mídia. Apenas respostas diretas da primeira geração são armazenadas; solicitações de ferramenta e respostas após execução de ferramentas nunca são armazenadas. Chamadas de ferramenta, saídas incompletas e tarefas dinâmicas não são armazenadas. O cache é perdido ao reiniciar o processo.
 
 ## Saúde dos provedores
 
