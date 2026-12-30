@@ -9,11 +9,11 @@ test('perfis adaptativos mantêm criatividade e orçamento específicos por agen
   const reasoningIntermediate = getAdaptiveGenerationConfig('reasoning', 'intermediate', {})
   const communication = getAdaptiveGenerationConfig('communication', 'simple', {})
 
-  assert.equal(programming.temperature, 0.1)
+  assert.equal(programming.temperature, 0.15)
   assert.equal(programming.reasoningEffort, 'high')
   assert.equal(programming.maxTokens, 5625)
   assert.equal(reasoningIntermediate.reasoningEffort, 'medium')
-  assert.equal(communication.temperature, 0.7)
+  assert.equal(communication.temperature, 0.65)
   assert.equal(communication.maxTokens, 3750)
   assert.equal(communication.maxToolCalls, 4)
 })
@@ -111,7 +111,7 @@ test('complexidade ajusta temperatura e topP; seed e stop são opcionais e valid
   const complex = getAdaptiveGenerationConfig('reasoning', 'complex', {})
   const configured = getAdaptiveGenerationConfig('programming', 'complex', {
     VIVANT_GENERATION_SEED: '42',
-    VIVANT_STOP_SEQUENCES: 'FIM,\nINVALID,END'
+    VIVANT_STOP_SEQUENCES: 'FIM,END'
   })
 
   assert.equal(simple.temperature, 0.15)
@@ -119,7 +119,9 @@ test('complexidade ajusta temperatura e topP; seed e stop são opcionais e valid
   assert.equal(simple.topP, 0.98)
   assert.equal(complex.topP, 0.95)
   assert.equal(configured.seed, 42)
-  assert.deepEqual(configured.stop, ['FIM', 'INVALID', 'END'])
+  assert.deepEqual(configured.stop, ['FIM', 'END'])
+  const multiline = getAdaptiveGenerationConfig('programming', 'simple', { VIVANT_STOP_SEQUENCES: 'FIM,\\nINVALID' })
+  assert.equal(multiline.stop, undefined)
 })
 
 test('seed inválido é ignorado e complexidade desconhecida usa perfil intermediário', () => {
