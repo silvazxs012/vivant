@@ -185,6 +185,9 @@ export async function executeAgent(
     context.complexity || 'intermediate'
   )
   const responseTokenLimit = generationConfig.maxTokens
+  const requestSignal = () => context.signal
+    ? AbortSignal.any([context.signal, AbortSignal.timeout(generationConfig.timeoutMs)])
+    : AbortSignal.timeout(generationConfig.timeoutMs)
 
   const findings = context.previousFindings?.length
     ? `\n\nRESULTADOS ANTERIORES:\n${context.previousFindings.join('\n\n')}`
@@ -246,7 +249,7 @@ export async function executeAgent(
     frequencyPenalty: generationConfig.frequencyPenalty,
     ...(generationConfig.reasoningEffort ? { reasoningEffort: generationConfig.reasoningEffort } : {}),
     maxTokens: responseTokenLimit,
-    signal: context.signal
+    signal: requestSignal()
   })
 
   let request = context.tools
@@ -327,7 +330,7 @@ export async function executeAgent(
     frequencyPenalty: generationConfig.frequencyPenalty,
     ...(generationConfig.reasoningEffort ? { reasoningEffort: generationConfig.reasoningEffort } : {}),
       maxTokens: responseTokenLimit,
-      signal: context.signal
+      signal: requestSignal()
     })
 
     request = context.tools
@@ -362,7 +365,7 @@ export async function executeAgent(
     frequencyPenalty: generationConfig.frequencyPenalty,
     ...(generationConfig.reasoningEffort ? { reasoningEffort: generationConfig.reasoningEffort } : {}),
       maxTokens: responseTokenLimit,
-      signal: context.signal
+      signal: requestSignal()
     })
 
     if (parseToolRequest(result.text)) {
