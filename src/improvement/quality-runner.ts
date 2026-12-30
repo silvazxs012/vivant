@@ -21,6 +21,10 @@ export interface QualityBenchmarkRun {
   evaluationStatus: 'awaiting-independent-semantic-review'
   score: null
   total: number
+  expectedTotal: number
+  unrun: number
+  stoppedEarly: boolean
+  stopReason: 'cancelled' | 'consecutive_failures' | null
   completed: number
   failed: number
   incomplete: number
@@ -34,7 +38,7 @@ export interface QualityBenchmarkRun {
  */
 export async function runQualityBenchmark(
   provider: AIProvider,
-  options: { signal?: AbortSignal; timeoutMs?: number } = {}
+  options: { signal?: AbortSignal; timeoutMs?: number; maxConsecutiveFailures?: number } = {}
 ): Promise<QualityBenchmarkRun> {
   if (!provider || typeof provider.generate !== 'function' ||
       typeof provider.name !== 'string' || !provider.name.trim() ||
@@ -47,9 +51,17 @@ export async function runQualityBenchmark(
     throw new Error('Timeout deve estar entre 1000 e 300000 ms.')
   }
 
+  const maxConsecutiveFailures = options.maxConsecutiveFailures ?? 3
+  if (!Number.isInteger(maxConsecutiveFailures) || maxConsecutiveFailures < 1 || maxConsecutiveFailures > 10) {
+    throw new Error('O limite de falhas consecutivas deve estar entre 1 e 10.')
+  }
+
   const startedAt = new Date().toISOString()
   const results: QualityBenchmarkCaseResult[] = []
   let aborted = false
+  let stoppedEarly = false
+  let stopReason: QualityBenchmarkRun['stopReason'] = null
+  let consecutiveFailures = 0
 
   for (const item of QUALITY_BENCHMARKS) {
     if (options.signal?.aborted) {
@@ -98,6 +110,13 @@ export async function runQualityBenchmark(
         error: answer ? null : 'O provedor retornou resposta vazia.',
         durationMs: Date.now() - start
       })
+      if (answer) consecutiveFailures = 0
+      else consecutiveFailures++
+      if (consecutiveFailures >= maxConsecutiveFailures) {
+        stoppedEarly = true
+        stopReason = 'consecutive_failures'
+        break
+      }
     } catch (error) {
       const message = error instanceof Error ? error.message.slice(0, 500) : 'Falha desconhecida.'
       const wasAborted = options.signal?.aborted === true
@@ -112,6 +131,13 @@ export async function runQualityBenchmark(
       })
       if (wasAborted) {
         aborted = true
+        stopReason = 'cancelled'
+        break
+      }
+      consecutiveFailures++
+      if (consecutiveFailures >= maxConsecutiveFailures) {
+        stoppedEarly = true
+        stopReason = 'consecutive_failures'
         break
       }
     } finally {
@@ -134,6 +160,10 @@ export async function runQualityBenchmark(
     evaluationStatus: 'awaiting-independent-semantic-review',
     score: null,
     total: results.length,
+    expectedTotal: QUALITY_BENCHMARKS.length,
+    unrun: QUALITY_BENCHMARKS.length - results.length,
+    stoppedEarly,
+    stopReason,
     completed,
     failed,
     incomplete,
