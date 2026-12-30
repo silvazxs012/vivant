@@ -8,7 +8,7 @@ import {
 
 function review(caseId: string, reviewerId: string, overrides: Partial<SemanticReview> = {}): SemanticReview {
   return {
-    runId: 'benchmark-run-1234567890',
+    runId: '123e4567-e89b-12d3-a456-426614174000',
     answerSha256: 'a'.repeat(64),
     caseId,
     reviewerId,
@@ -85,7 +85,7 @@ test('rejeita notas inválidas, revisores duplicados e casos desconhecidos', () 
 test('rejeita revisões misturadas de execuções diferentes', () => {
   const reviews = [
     review('reasoning-01', 'reviewer-a'),
-    review('reasoning-01', 'reviewer-b', { runId: 'benchmark-run-other-123456' })
+    review('reasoning-01', 'reviewer-b', { runId: '123e4567-e89b-12d3-a456-426614174001' })
   ]
   assert.throws(() => certifySemanticReviews(reviews), /única execução/)
 })
