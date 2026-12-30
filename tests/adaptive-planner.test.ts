@@ -11,6 +11,7 @@ test('uses semantic specialist selection for complex requests and adds audit plu
       assert.match(message, /SOLICITAÇÃO ORIGINAL/)
       assert.match(system, /planejador/)
       return JSON.stringify({
+        confidence: 0.9,
         specialists: [
           { key: 'research', agentId: 'research', description: 'Pesquisar mercado, concorrentes e evidências atuais.', dependsOn: [] },
           { key: 'programming', agentId: 'programming', description: 'Projetar a aplicação web e seus componentes técnicos.', dependsOn: ['research'] },
@@ -33,6 +34,7 @@ test('uses semantic planning for intermediate multi-domain requests without over
   const plan = await buildAdaptiveExecutionPlan(
     'Compare duas arquiteturas e recomende uma solução para um aplicativo com análise de dados.',
     async () => JSON.stringify({
+      confidence: 0.85,
       specialists: [
         { key: 'reasoning', agentId: 'reasoning', description: 'Comparar as arquiteturas e explicitar os critérios de decisão.', dependsOn: [] },
         { key: 'programming', agentId: 'programming', description: 'Avaliar viabilidade técnica e componentes de implementação.', dependsOn: ['reasoning'] }
@@ -44,6 +46,21 @@ test('uses semantic planning for intermediate multi-domain requests without over
   assert.deepEqual(plan.tasks.map(task => task.agentId), [
     'reasoning', 'programming', 'synthesis'
   ])
+})
+
+
+test('falls back to deterministic planning when semantic planning confidence is below threshold', async () => {
+  const plan = await buildAdaptiveExecutionPlan(
+    'Desenvolva uma arquitetura completa com requisitos ainda ambíguos.',
+    async () => JSON.stringify({
+      confidence: 0.4,
+      specialists: [
+        { key: 'reasoning', agentId: 'reasoning', description: 'Tentar interpretar requisitos que ainda não foram esclarecidos.', dependsOn: [] }
+      ]
+    })
+  )
+
+  assert.match(plan.reasoning, /Plano complexo:/)
 })
 
 test('does not invoke an adaptive model for simple requests', async () => {
