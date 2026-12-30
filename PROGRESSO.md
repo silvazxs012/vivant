@@ -1,0 +1,96 @@
+# PROGRESSO.md — VIVANT
+
+Atualizado em: 2026-12-30
+Branch de trabalho: `feature/vivant-quality-9plus`
+Base: `ecfbdda0aaaf9523b05c8b1de024d9acfc5afd22`
+
+## Objetivo
+
+Elevar a qualidade da VIVANT com evidências reproduzíveis. Meta do projeto: cada dimensão avaliada deve atingir pelo menos 9/10 em benchmarks definidos antes de ser considerada aprovada. Não existe garantia antecipada de que a meta será atingida; resultados reais serão registrados.
+
+## Diagnóstico inicial confirmado
+
+- Aplicação Node.js/TypeScript com Hono, interface web, SQLite e orquestração multiagente.
+- Sete agentes: reasoning, research, programming, communication, media, audit e synthesis.
+- Provedores existentes no código: ChatGPT SIWC, Groq, Gemini, OpenRouter e Muse Puter.
+- O adaptador ChatGPT já usa a Responses API e trata parâmetros específicos de famílias de modelos.
+- O registro atual não possui um provedor OpenAI API independente, apesar de OPENAI_API_KEY já ser usada por recursos multimodais.
+- A documentação descreve Skills como pacotes documentais: instruções e referências Markdown são carregadas; scripts e dependências externas não são executados.
+- A ativação de Skills é conservadora e reavalia documentos antes do uso.
+- Há benchmarks automatizados básicos, mas somente nove casos CORE_BENCHMARKS, com pontuação baseada principalmente em presença/ausência de expressões. Isso não comprova qualidade semântica de 9/10.
+- Existe avaliação de melhorias e feedback humano, mas isso não substitui um benchmark amplo, cego, repetível e com critérios por dimensão.
+- A arquitetura já tem memória, pesquisa, auditoria, síntese, fallback, circuit breaker e limites de ferramentas.
+
+## Plano por etapas
+
+### Etapa 1 — Base de avaliação e documentação (em andamento)
+- Definir dimensões, critérios e limites de aprovação.
+- Separar testes determinísticos de avaliação semântica humana/modelo.
+- Registrar baseline sem inventar pontuações.
+- Manter este arquivo atualizado em cada etapa.
+
+### Etapa 2 — OpenAI como provedor de modelos
+- Implementar integração oficial e independente usando Responses API.
+- Configuração explícita, opt-in, sem confundir assinatura ChatGPT Pro com faturamento da API.
+- Validar modelos, parâmetros, erros, timeout, cancelamento e fallback com testes simulados.
+- Teste real somente se o usuário configurar uma chave API e autorizar chamadas que podem gerar cobrança.
+
+### Etapa 3 — Codex como agente especializado de programação
+- Tratar Codex CLI como ferramenta/agente local de engenharia, não como provedor genérico de chat.
+- Verificar instalação, versão, autenticação e suporte real no ambiente.
+- Usar apenas diretório de trabalho permitido, aprovação explícita para escritas e comandos, limites de tempo e logs.
+- Não expor tokens, não executar tarefas não confiáveis e não presumir que a assinatura Pro autoriza automação irrestrita.
+- Se Termux/Android não for suportado, documentar alternativa segura sem simular integração.
+
+### Etapa 4 — Precisão, instruções e transparência
+- Melhorar extração de requisitos, concisão adaptativa e retenção de restrições.
+- Reforçar separação entre fatos, hipóteses e dados não verificados.
+- Exigir evidência para afirmações sobre ferramentas, pesquisa, arquivos e testes.
+- Criar testes de regressão baseados nos erros observados.
+
+### Etapa 5 — Skills realmente utilizadas
+- Verificar injeção de instruções e seleção contextual por agente.
+- Exibir quais Skills foram carregadas/usadas em cada execução.
+- Garantir que status ativada/desativada corresponda ao comportamento efetivo.
+- Manter execução de scripts e permissões perigosas bloqueadas por padrão.
+
+### Etapa 6 — Colaboração e execução multiagente
+- Avaliar atribuição de tarefas, contexto compartilhado, auditoria e síntese.
+- Detectar redundância, contribuições vazias, falhas silenciosas e conclusões sem evidência.
+- Melhorar recuperação e validação de resultados de ferramentas.
+
+### Etapa 7 — Benchmarks e melhoria iterativa
+- Criar conjunto representativo de pelo menos 20 tarefas por dimensão, com rubricas explícitas e casos adversariais.
+- Comparar baseline e candidato nas mesmas tarefas.
+- Pontuar cada dimensão de 0 a 10 com evidências e revisão independente.
+- Corrigir e repetir até cada dimensão alcançar >=9; se não alcançar, registrar bloqueio e não declarar sucesso.
+- Medir custo e latência quando houver dados confiáveis; não inventar métricas.
+
+## Regras de segurança e custo
+
+- Nenhuma chave ou token deve ser commitado.
+- Chamadas reais à API podem gerar cobrança e exigem configuração explícita.
+- ChatGPT Pro/Codex incluído no plano não equivale a crédito genérico da OpenAI API.
+- Nenhuma Skill pode conceder permissões além das ferramentas autorizadas.
+- Nenhuma ferramenta deve executar ações destrutivas ou externas sem autorização específica.
+- Manter backup Git e alterações pequenas, revisáveis e reversíveis.
+
+## Como testar
+
+Na cópia local atualizada:
+```bash
+npm install
+npm test
+npm run check
+npm run build
+```
+
+Para validar uma integração real de provedor, configurar somente as variáveis documentadas, executar teste de conectividade controlado e verificar o resultado retornado. Testes mockados não contam como teste real de serviço.
+
+## Estado atual
+
+- Diagnóstico inicial: concluído com leitura do código e documentação principal.
+- Plano: registrado.
+- Implementações de provedor OpenAI e Codex: pendentes.
+- Benchmarks de 9/10: ainda insuficientes; não há pontuação geral confiável.
+- Nenhuma dimensão está certificada como >=9/10.
