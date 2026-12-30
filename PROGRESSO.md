@@ -97,6 +97,7 @@ Para validar uma integração real de provedor, configurar somente as variáveis
 
 - Diagnóstico inicial: concluído com leitura do código e documentação principal.
 - Protocolo de avaliação semântica: documentado; dataset de 140 prompts criado; execução semântica e baseline ainda pendentes.
+- OpenAI Responses API independente: implementação e testes mockados adicionados; validação CI pendente; nenhuma chamada real feita e nenhuma cobrança gerada.
 - Pontuação do benchmark: explicitamente identificada como checklist determinístico, não como nota de qualidade.
 - Plano: registrado.
 - Implementações de provedor OpenAI e Codex: pendentes.
