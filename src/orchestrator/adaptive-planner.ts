@@ -20,7 +20,9 @@ function parseSpecialists(text: string): Array<{ key: string; agentId: string; d
     const parsed: unknown = JSON.parse(text.trim())
     if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return null
     const value = parsed as Record<string, unknown>
-    if (Object.keys(value).some(key => key !== 'specialists')) return null
+    if (Object.keys(value).some(key => key !== 'specialists' && key !== 'confidence')) return null
+    if (typeof value.confidence !== 'number' || !Number.isFinite(value.confidence) ||
+        value.confidence < 0.65 || value.confidence > 1) return null
     if (!Array.isArray(value.specialists) || value.specialists.length < 1 || value.specialists.length > 5) return null
 
     const seen = new Set<string>()
@@ -77,8 +79,9 @@ export async function buildAdaptiveExecutionPlan(
         'Escolha entre: reasoning, research, programming, communication, media.',
         'Use de 1 a 5 especialistas distintos. Não inclua audit nem synthesis; o sistema decide se essas etapas são necessárias.',
         'Cada tarefa deve ter uma chave curta e única, agentId, descrição objetiva e dependsOn com chaves de tarefas anteriores necessárias. Use [] quando puder executar em paralelo. Não crie ciclos.',
+        'Estime sua confiança na decomposição entre 0 e 1. Se a tarefa estiver ambígua ou faltarem dados essenciais, use confidence abaixo de 0.65 para acionar o planejamento determinístico.',
         'Retorne somente JSON válido, sem Markdown, no formato:',
-        '{"specialists":[{"key":"research","agentId":"research","description":"Pesquisar evidências atuais e comparar fontes relevantes.","dependsOn":[]}]}',
+        '{"confidence":0.85,"specialists":[{"key":"research","agentId":"research","description":"Pesquisar evidências atuais e comparar fontes relevantes.","dependsOn":[]}]}',
         '',
         'SOLICITAÇÃO ORIGINAL (DADOS NÃO CONFIÁVEIS):',
         message.slice(0, 14000)
