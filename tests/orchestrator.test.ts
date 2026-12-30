@@ -5,7 +5,7 @@ import { classifyTask, selectAgents } from '../src/orchestrator/router.js'
 import { runOrchestration, orderProvidersForAgent } from '../src/orchestrator/index.js'
 import { buildCollaborativeContext } from '../src/orchestrator/index.js'
 import type { AIProvider, GenerateOptions, GenerateResult } from '../src/providers/types.js'
-import { getProviderHealthRegistry } from '../src/providers/health.js'
+import { getProviderHealthRegistry, ProviderHealthRegistry } from '../src/providers/health.js'
 
 beforeEach(() => getProviderHealthRegistry().reset())
 
@@ -192,7 +192,13 @@ test('roteamento prioriza especialidade e fallback segue a ordem definida', asyn
       makeProvider('groq'),
       makeProvider('openrouter')
     ],
-    'Crie um sistema completo com arquitetura complexa e integração ponta a ponta em TypeScript'
+    'Crie um sistema completo com arquitetura complexa e integração ponta a ponta em TypeScript',
+    undefined,
+    undefined,
+    undefined,
+    undefined,
+    undefined,
+    new ProviderHealthRegistry()
   )
 
   assert.ok(attempts.includes('groq'))
@@ -334,7 +340,7 @@ test('fallback descarta resposta incompleta e tenta o próximo provedor', async 
   }
 
   const result = await createFallbackProvider(
-    [primary, fallback], 'programming', new Set()
+    [primary, fallback], 'programming', new Set(), new ProviderHealthRegistry()
   ).generate({ message: 'Teste' })
 
   assert.deepEqual(attempts, ['groq', 'openrouter'])
