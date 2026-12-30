@@ -78,7 +78,7 @@ export function getAdaptiveGenerationConfig(
   const parsedSeed = configuredSeed === undefined || configuredSeed.trim() === '' ? NaN : Number(configuredSeed)
   const seed = Number.isInteger(parsedSeed) && parsedSeed >= 0 && parsedSeed <= 2147483647 ? parsedSeed : undefined
   const stopInput = env.VIVANT_STOP_SEQUENCES || ''
-  const stop = /[\\r\\n]/.test(stopInput) ? [] : stopInput.split(',').map(value => value.trim()).filter(value => value.length > 0 && value.length <= 64).slice(0, 4)
+  const stop = /[\r\n]/.test(stopInput) ? [] : stopInput.split(',').map(value => value.trim()).filter(value => value.length > 0 && value.length <= 64).slice(0, 4)
 
   return {
     temperature,
