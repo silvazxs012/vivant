@@ -52,14 +52,16 @@ Uma dimensão só é certificada quando:
 - Não há nenhuma falha crítica reportada.
 - Todos os registros têm justificativa e evidência.
 
-A função de certificação calcula a média e lista bloqueios; não gera avaliações por conta própria e não considera respostas brutas como notas.
+A função de certificação calcula a média e lista bloqueios; não gera avaliações por conta própria. A CLI vincula as revisões a uma única execução e aos hashes das respostas brutas, impedindo mistura acidental de execuções ou alteração posterior das respostas. Os identificadores de revisores são autodeclarados; a independência real precisa ser garantida pelo processo de revisão.
 
 Cada registro deve seguir este formato (repita cada caso para dois revisores distintos):
 
 ```json
 [
   {
+    "runId": "ID_DA_EXECUCAO_NO_RELATORIO",
     "caseId": "reasoning-01",
+    "answerSha256": "SHA256_EXATO_DA_RESPOSTA_BRUTA_NO_RELATORIO",
     "reviewerId": "reviewer-a",
     "reviewerType": "human",
     "scores": {
@@ -76,7 +78,7 @@ Cada registro deve seguir este formato (repita cada caso para dois revisores dis
 ]
 ```
 
-Para gerar o relatório a partir de `reports/quality-reviews.json`, use `npm run benchmark:certify`. O comando grava `reports/quality-certification.json` e retorna código diferente de zero enquanto qualquer dimensão estiver bloqueada. Um arquivo alternativo pode ser informado como argumento: `npm run benchmark:certify -- caminho/para/revisoes.json`.
+Para gerar o relatório a partir de `reports/quality-reviews.json`, use `npm run benchmark:certify`. O comando valida que todas as revisões apontem para o mesmo `runId`, confere o SHA-256 de cada resposta contra o relatório bruto e rejeita casos sem resposta completa. Por padrão, lê `reports/quality-reviews.json` e `reports/quality-run.json`; informe os caminhos nesta ordem: `npm run benchmark:certify -- caminho/revisoes.json caminho/execucao.json`. O relatório é salvo em `reports/quality-certification-<runId>.json` e o comando retorna código diferente de zero enquanto qualquer dimensão estiver bloqueada.
 
 ## Regras de execução
 
