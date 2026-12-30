@@ -165,6 +165,7 @@ export async function executeTaskGraph<T>(
   const byKey = new Map(nodes.map(node => [node.key, node]))
 
   const emit = (node: ExecutionNode, status: ExecutionNodeStatus, attempts: number, value?: T, error?: unknown) => {
+    if (states.get(node.key)?.status === 'cancelled') return
     states.set(node.key, { key: node.key, status, attempts, ...(value !== undefined ? { value } : {}), ...(error !== undefined ? { error } : {}) })
     options.onProgress?.({ node, status, attempts, ...(value !== undefined ? { value } : {}), ...(error !== undefined ? { error } : {}) })
   }
@@ -177,9 +178,14 @@ export async function executeTaskGraph<T>(
       emit(node, 'running', attempt)
       try {
         const value = await execute(node, { results, failures, signal: options.signal, attempt })
+        if (options.signal?.aborted) throw abortError(options.signal)
         emit(node, 'completed', attempt, value)
         return { key: node.key, ok: true, value, attempts: attempt }
       } catch (error) {
+        if (options.signal?.aborted) {
+          emit(node, 'cancelled', attempt, undefined, abortError(options.signal))
+          return { key: node.key, ok: false, error: abortError(options.signal), attempts: attempt }
+        }
         const retry = attempt <= maxRetries &&
           options.shouldRetry?.(error, attempt, node) === true
         if (!retry || options.signal?.aborted) {
@@ -190,6 +196,7 @@ export async function executeTaskGraph<T>(
     }
   }
 
+  try {
   while (pending.size || running.size) {
     if (options.signal?.aborted) {
       for (const key of pending) {
@@ -229,6 +236,16 @@ export async function executeTaskGraph<T>(
       changed = true
     } else if (pending.size && !changed) {
       throw new Error('O plano ficou bloqueado sem tarefas executáveis.')
+    }
+  }
+
+  } finally {
+    if (options.signal?.aborted) {
+      for (const key of [...pending, ...running.keys()]) {
+        const state = states.get(key)
+        if (state?.status === 'completed' || state?.status === 'failed') continue
+        emit(byKey.get(key)!, 'cancelled', state?.attempts ?? 0, undefined, abortError(options.signal))
+      }
     }
   }
 
