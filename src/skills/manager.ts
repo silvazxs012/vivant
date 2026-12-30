@@ -850,6 +850,24 @@ export class SkillManager {
     return instructions.join('\n\n')
   }
 
+  /**
+   * Returns only Skills whose instructions survived getInstructionsForAgent's
+   * per-use security validation. Call after loading instructions.
+   */
+  async getActiveSkillNamesForAgent(agentId: string): Promise<string[]> {
+    if (typeof agentId !== 'string' || !/^[a-z0-9_-]{1,80}$/i.test(agentId)) {
+      throw new Error('Identificador de agente inválido.')
+    }
+    return (await this.list())
+      .filter(skill =>
+        skill.enabled &&
+        skill.compatible &&
+        (!skill.agents.length || skill.agents.includes(agentId))
+      )
+      .map(skill => skill.name)
+      .sort((a, b) => a.localeCompare(b))
+  }
+
   async installFromDocuments(files: Record<string, string>): Promise<InstalledSkill> {
     await this.ensureRoot()
     if (!files || typeof files !== 'object' || Array.isArray(files)) {
