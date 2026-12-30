@@ -102,9 +102,10 @@ Para validar uma integração real de provedor, configurar somente as variáveis
 - Diagnóstico inicial: concluído com leitura do código e documentação principal.
 - Protocolo de avaliação semântica: documentado; dataset de 140 prompts e executor de evidências criados; execução semântica e baseline ainda pendentes.
 - OpenAI Responses API independente: implementação e testes mockados adicionados; CI aprovado; nenhuma chamada real feita e nenhuma cobrança gerada.
+- Skills: rastreamento de uso adicionado ao resultado da orquestração e à interface; CI aprovado.
 - Pontuação do benchmark: explicitamente identificada como checklist determinístico, não como nota de qualidade.
 - Plano: registrado.
 - Implementações de provedor OpenAI e Codex: pendentes.
 - Benchmarks de 9/10: dataset agora tem 140 prompts, mas ainda não houve execução semântica nem revisão independente; não há pontuação geral confiável.
-- CI: workflow validou a branch; 473/473 testes, TypeScript, build e auditoria de dependências aprovados no commit `d3eff6cfd93185884ce1643936484da77f52700e`. PR #41 continua em rascunho.
+- CI: workflow validou a branch; 473/473 testes, TypeScript, build, sintaxe JS e auditoria de dependências aprovados no commit `8f40b60d625a1d0c2218851d3f297e11904b7d8f`. PR #41 continua em rascunho.
 - Nenhuma dimensão está certificada como >=9/10.
