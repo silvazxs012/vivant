@@ -104,3 +104,29 @@ test('adaptador Gemini traduz parâmetros para generationConfig', async () => {
     responseMimeType: 'application/json'
   })
 })
+
+
+test('complexidade ajusta temperatura e topP; seed e stop são opcionais e validados', () => {
+  const simple = getAdaptiveGenerationConfig('reasoning', 'simple', {})
+  const complex = getAdaptiveGenerationConfig('reasoning', 'complex', {})
+  const configured = getAdaptiveGenerationConfig('programming', 'complex', {
+    VIVANT_GENERATION_SEED: '42',
+    VIVANT_STOP_SEQUENCES: 'FIM,\nINVALID,END'
+  })
+
+  assert.equal(simple.temperature, 0.15)
+  assert.equal(complex.temperature, 0.25)
+  assert.equal(simple.topP, 0.98)
+  assert.equal(complex.topP, 0.95)
+  assert.equal(configured.seed, 42)
+  assert.deepEqual(configured.stop, ['FIM', 'INVALID', 'END'])
+})
+
+test('seed inválido é ignorado e complexidade desconhecida usa perfil intermediário', () => {
+  const config = getAdaptiveGenerationConfig('reasoning', 'unexpected' as never, {
+    VIVANT_GENERATION_SEED: '-1'
+  })
+  assert.equal(config.seed, undefined)
+  assert.equal(config.temperature, 0.2)
+  assert.equal(config.topP, 1)
+})
