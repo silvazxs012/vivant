@@ -27,6 +27,10 @@ Elevar a qualidade da VIVANT com evidências reproduzíveis. Meta do projeto: ca
 - Definir dimensões, critérios e limites de aprovação.
 - Separar testes determinísticos de avaliação semântica humana/modelo.
 - Registrar baseline sem inventar pontuações.
+- [x] Documentar protocolo semântico, sete dimensões, rubrica 0–10 e critérios mínimos de aprovação em `docs/benchmark-evaluation.md`.
+- [x] Marcar no tipo de resultado que a pontuação legada é apenas checklist determinístico e exige revisão semântica (`scoreType` e `semanticReviewRequired`).
+- [ ] Construir pelo menos 20 casos por dimensão (140 no total), executar baseline e registrar respostas/evidências.
+- [ ] Adicionar testes automatizados para a nova classificação e validar `npm test`, `npm run check` e `npm run build` localmente.
 - Manter este arquivo atualizado em cada etapa.
 
 ### Etapa 2 — OpenAI como provedor de modelos
@@ -90,6 +94,8 @@ Para validar uma integração real de provedor, configurar somente as variáveis
 ## Estado atual
 
 - Diagnóstico inicial: concluído com leitura do código e documentação principal.
+- Protocolo de avaliação semântica: documentado; ainda não executado.
+- Pontuação do benchmark: explicitamente identificada como checklist determinístico, não como nota de qualidade.
 - Plano: registrado.
 - Implementações de provedor OpenAI e Codex: pendentes.
 - Benchmarks de 9/10: ainda insuficientes; não há pontuação geral confiável.
