@@ -14,6 +14,7 @@ import { buildWorkspaceConversationContext, type WorkspaceStore } from '../works
 import type { PlannedTask } from './planner.js'
 import { executeTaskGraph, validateExecutionGraph } from './execution-engine.js'
 import { buildAdaptiveExecutionPlan } from './adaptive-planner.js'
+import { getProviderHealthRegistry } from '../providers/health.js'
 
 const MAX_PARALLEL_TASKS = 3
 const SKILL_CONSUMER_AGENTS = new Set(['research', 'communication', 'media', 'programming'])
@@ -201,6 +202,7 @@ export function createFallbackProvider(
       provider.name !== primary.name && avoid.has(provider.name)
     )
   ]
+  const health = getProviderHealthRegistry()
 
   let actualProvider = primary.name
   let actualModel = primary.model
@@ -212,7 +214,7 @@ export function createFallbackProvider(
     async generate(options) {
       let lastError: unknown
 
-      for (const candidate of candidates) {
+      for (const candidate of health.order(candidates)) {
         try {
           const result = await candidate.generate(options)
 
@@ -222,11 +224,13 @@ export function createFallbackProvider(
             )
           }
 
+          health.recordSuccess(candidate.name)
           actualProvider = candidate.name
           actualModel = candidate.model
           return result
         } catch (error) {
           if (options.signal?.aborted) throw error
+          health.recordFailure(candidate.name)
           lastError = error
         }
       }
