@@ -91,7 +91,7 @@ Para gerar o relatório a partir de `reports/quality-reviews.json`, use `npm run
 
 ## Execução do conjunto semântico
 
-O conjunto congelado está em `src/improvement/quality-benchmark.ts` (140 prompts; 20 por dimensão). O executor `src/improvement/quality-runner.ts` guarda respostas brutas, falhas, truncamentos e duração, sem fabricar uma nota.
+O conjunto congelado está em `src/improvement/quality-benchmark.ts` (140 prompts; 20 por dimensão). O executor `src/improvement/quality-runner.ts` guarda respostas brutas, falhas, truncamentos e duração, sem fabricar uma nota. Ele interrompe automaticamente após três falhas consecutivas por padrão para evitar chamadas repetidas sem utilidade; o relatório registra casos não executados e o motivo da parada.
 
 Com um provedor configurado e selecionado, execute:
 
