@@ -6,7 +6,7 @@ interface ResponsesPayload {
   output_text?: string
   output?: Array<{
     type?: string
-    content?: Array<{ type?: string; text?: string }>
+    content?: Array<{ type?: string; text?: string; refusal?: string }>
   }>
   incomplete_details?: { reason?: string } | null
   error?: { message?: string }
@@ -17,8 +17,11 @@ function extractOutputText(data: ResponsesPayload): string {
   return (data.output || [])
     .filter(item => item.type === 'message')
     .flatMap(item => item.content || [])
-    .filter(part => part.type === 'output_text' && typeof part.text === 'string')
-    .map(part => part.text || '')
+    .filter(part =>
+      (part.type === 'output_text' && typeof part.text === 'string') ||
+      (part.type === 'refusal' && typeof part.refusal === 'string')
+    )
+    .map(part => part.type === 'refusal' ? part.refusal || '' : part.text || '')
     .join('')
     .trim()
 }
