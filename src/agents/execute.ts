@@ -7,6 +7,7 @@ import type {
   GenerateResult
 } from '../providers/types.js'
 import { getAdaptiveGenerationConfig } from '../intelligence/generation-config.js'
+import { getGenerationCache } from '../intelligence/generation-cache.js'
 
 interface ToolRequest {
   name: string
@@ -137,7 +138,19 @@ async function generateResponse(
   context: AgentContext,
   options: GenerateOptions
 ): Promise<GenerateResult> {
+  const cache = getGenerationCache()
+  const cached = cache.get(context.provider.name, context.provider.model, options)
+  if (cached) return cached
+
   const result = await context.provider.generate(options)
+
+  if (
+    options.cacheable === true &&
+    !parseToolRequest(result.text) &&
+    !looksLikeMalformedToolRequest(result.text)
+  ) {
+    cache.set(result.provider, result.model, options, result)
+  }
 
   if (
     !context.tools ||
@@ -195,6 +208,12 @@ export async function executeAgent(
     : ''
 
   const availableTools = context.tools?.listForAgent(agentId) || []
+  // Cache only short-lived, deterministic simple tasks with no available tools.
+  // Dynamic research and tool-driven actions are never cached.
+  const cacheable = context.complexity === 'simple' &&
+    availableTools.length === 0 &&
+    agentId !== 'research' &&
+    agentId !== 'media'
 
   const toolInstructions = availableTools.length
     ? [
@@ -247,6 +266,7 @@ export async function executeAgent(
     ...(generationConfig.reasoningEffort ? { reasoningEffort: generationConfig.reasoningEffort } : {}),
     maxTokens: responseTokenLimit,
     timeoutMs: generationConfig.timeoutMs,
+    cacheable,
     signal: context.signal
   })
 
@@ -329,6 +349,7 @@ export async function executeAgent(
       ...(generationConfig.reasoningEffort ? { reasoningEffort: generationConfig.reasoningEffort } : {}),
       maxTokens: responseTokenLimit,
       timeoutMs: generationConfig.timeoutMs,
+    cacheable,
     signal: context.signal
     })
 
@@ -365,6 +386,7 @@ export async function executeAgent(
       ...(generationConfig.reasoningEffort ? { reasoningEffort: generationConfig.reasoningEffort } : {}),
       maxTokens: responseTokenLimit,
       timeoutMs: generationConfig.timeoutMs,
+    cacheable,
     signal: context.signal
     })
 
