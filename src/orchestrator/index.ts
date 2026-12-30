@@ -304,7 +304,7 @@ export async function runOrchestration(
     ? createWorkspaceToolRegistry(workspace, workspaceId)
     : new ToolRegistry()
   registerAutonomousSkillTool(toolRegistry, async (taskContext, candidates) => {
-    const ranker = createFallbackProvider(providers, 'reasoning', new Set())
+    const ranker = createFallbackProvider(providers, 'reasoning', new Set(), healthRegistry)
     const ranking = await ranker.generate({
       message: JSON.stringify({
         task: taskContext,
@@ -336,7 +336,7 @@ export async function runOrchestration(
   if (plan.tasks.some(task => SKILL_CONSUMER_AGENTS.has(task.agentId)) &&
       shouldEvaluateSkillNeed(message, hasAttachments)) {
     try {
-      const evaluator = createFallbackProvider(providers, 'reasoning', new Set())
+      const evaluator = createFallbackProvider(providers, 'reasoning', new Set(), healthRegistry)
       const assessment = await evaluator.generate({
         temperature: 0.1,
         maxTokens: 700,
