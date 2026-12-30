@@ -34,12 +34,14 @@ Elevar a qualidade da VIVANT com evidências reproduzíveis. Meta do projeto: ca
 - [x] Adicionar testes do executor para 140 casos, falhas, truncamentos, cancelamento e validação.
 - [x] Criar comando local `npm run benchmark:quality` que salva evidências brutas em `reports/` sem inventar nota; documentar opt-ins e custo.
 - [x] Implementar certificação semântica: dois revisores humanos distintos por caso, cinco critérios de 0–2, justificativa/evidência obrigatórias, média >=9 e zero falhas críticas.
+- [x] Vincular cada revisão a um único ID de execução e ao SHA-256 da resposta bruta; CLI rejeita mistura de execuções, hashes divergentes e respostas incompletas.
 - [x] Criar `npm run benchmark:certify` para validar revisões humanas e gerar relatório de certificação sem nota automática.
 - [x] Adicionar testes estruturais para cobertura, unicidade, distribuição adversarial e imutabilidade (`tests/quality-benchmark.test.ts`).
-- [x] CI no GitHub Actions aprovado no commit `fee1f93b52dc8cc56454f771c3ded1efa4037b54`: 480 testes passaram, 0 falharam; `npm run check`, `npm run build`, sintaxe JS e auditoria de dependências passaram.
+- [x] CI no GitHub Actions aprovado no commit `86936c5068cd679a71c511ee6b7247d7e8933e0b`: 483 testes passaram, 0 falharam; `npm run check`, `npm run build`, sintaxe JS e auditoria de dependências passaram.
 - [ ] Executar baseline semântico com provedor real e registrar respostas/evidências; depende de credenciais configuradas e pode gerar custo.
 - [ ] Aplicar revisões independentes reais aos 140 resultados e registrar as sete certificações.
-- [ ] Adicionar testes automatizados para a nova classificação e validar `npm test`, `npm run check` e `npm run build` localmente.
+- [x] Adicionar testes automatizados para a classificação/relatório de Skills e validar via CI `npm test`, `npm run check` e `npm run build`.
+- [ ] Repetir localmente no Termux após o pull; a validação executada nesta etapa foi no GitHub Actions, não no dispositivo.
 - Manter este arquivo atualizado em cada etapa.
 
 ### Etapa 2 — OpenAI como provedor de modelos
@@ -105,10 +107,11 @@ Para validar uma integração real de provedor, configurar somente as variáveis
 - Diagnóstico inicial: concluído com leitura do código e documentação principal.
 - Protocolo de avaliação semântica: documentado; dataset de 140 prompts, executor com parada segura e gate de certificação por dois revisores humanos criados; execução semântica e baseline ainda pendentes.
 - OpenAI Responses API independente: implementação e testes mockados adicionados; CI aprovado; nenhuma chamada real feita e nenhuma cobrança gerada.
-- Skills: rastreamento de uso adicionado ao resultado da orquestração e à interface; CI aprovado.
+- Skills: rastreamento corrigido para reportar somente Skills aprovadas pela auditoria no mesmo passe em que suas instruções são injetadas; CI aprovado.
+- Revisões semânticas: agora ficam vinculadas a uma execução única e ao hash SHA-256 da resposta, reduzindo risco de mistura/alteração das evidências.
 - Pontuação do benchmark: explicitamente identificada como checklist determinístico, não como nota de qualidade.
 - Plano: registrado.
 - Implementações de provedor OpenAI e Codex: pendentes.
 - Benchmarks de 9/10: dataset agora tem 140 prompts, mas ainda não houve execução semântica nem revisão independente; não há pontuação geral confiável.
-- CI: workflow validou a branch; 480/480 testes, TypeScript, build, sintaxe JS e auditoria de dependências aprovados no commit `673e5844366f3e70d43e564cdc083e6a840d8074`. PR #41 continua em rascunho.
+- CI: workflow validou a branch; 483/483 testes, TypeScript, build, sintaxe JS e auditoria de dependências aprovados no commit `86936c5068cd679a71c511ee6b7247d7e8933e0b`. PR #41 continua em rascunho.
 - Nenhuma dimensão está certificada como >=9/10.
