@@ -8,6 +8,9 @@ export interface BenchmarkCase {
 }
 
 export interface BenchmarkResult {
+  /** Mechanical checklist score only; it is not a semantic quality rating. */
+  scoreType: 'deterministic-checklist'
+  semanticReviewRequired: true
   caseId: string
   category: BenchmarkCase['category']
   score: number
@@ -18,6 +21,9 @@ export interface BenchmarkResult {
 }
 
 export interface BenchmarkRun {
+  /** Aggregate of deterministic checks; never interpret this as overall model quality. */
+  scoreType: 'deterministic-checklist'
+  semanticReviewRequired: true
   model: string
   startedAt: string
   completedAt: string
@@ -117,6 +123,8 @@ export function scoreBenchmarkAnswer(
     return {
       caseId: testCase.id,
       category: testCase.category,
+      scoreType: 'deterministic-checklist',
+      semanticReviewRequired: true,
       score: 0,
       passed: false,
       missingConcepts: [...testCase.requiredConcepts],
@@ -147,6 +155,8 @@ export function scoreBenchmarkAnswer(
   return {
     caseId: testCase.id,
     category: testCase.category,
+    scoreType: 'deterministic-checklist',
+    semanticReviewRequired: true,
     score,
     passed: score === 100,
     missingConcepts,
@@ -216,6 +226,8 @@ export async function runBenchmarks(
   const passed = results.filter(result => result.passed).length
   return {
     model,
+    scoreType: 'deterministic-checklist',
+    semanticReviewRequired: true,
     startedAt,
     completedAt: new Date().toISOString(),
     results,
