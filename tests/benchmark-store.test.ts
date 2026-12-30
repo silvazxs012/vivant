@@ -1,11 +1,12 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { BenchmarkStore } from '../src/improvement/benchmark-store.js'
+import type { BenchmarkRun } from '../src/improvement/benchmarks.js'
 
 test('persists and lists benchmark run results', () => {
   const store = new BenchmarkStore(':memory:')
   try {
-    const run = {
+    const run: BenchmarkRun = {
       scoreType: 'deterministic-checklist',
 
       semanticReviewRequired: true,
@@ -166,7 +167,7 @@ test('benchmark comparison rejects runs with different case sets', () => {
       startedAt: '2026-12-28T00:00:00.000Z',
       completedAt: '2026-12-28T00:00:01.000Z',
       results: [{
-        caseId, category: 'reasoning' as const, score: 80,
+        caseId, scoreType: 'deterministic-checklist', semanticReviewRequired: true, category: 'reasoning' as const, score: 80,
         passed: false, missingConcepts: [], forbiddenClaims: [], durationMs: 100
       }],
       score: 80, passed: 0, failed: 1
