@@ -154,3 +154,20 @@ test('enforces concurrency and retry bounds', async () => {
     { key: 'a', dependsOn: [] }
   ], async () => 'ok', { maxRetries: 3 }), /tentativas/)
 });
+
+
+test('does not publish late success after cancellation', async () => {
+  const controller = new AbortController()
+  const statuses: string[] = []
+  let finish!: (value: string) => void
+  const work = new Promise<string>(resolve => { finish = resolve })
+  const pending = executeTaskGraph([{ key: 'a', dependsOn: [] }], async () => work, {
+    signal: controller.signal,
+    onProgress: progress => statuses.push(progress.status)
+  })
+  controller.abort(new Error('stop'))
+  await assert.rejects(pending, /stop/)
+  finish('late success')
+  await new Promise(resolve => setImmediate(resolve))
+  assert.deepEqual(statuses, ['running', 'cancelled'])
+})
