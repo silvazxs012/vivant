@@ -171,3 +171,41 @@ test('does not publish late success after cancellation', async () => {
   await new Promise(resolve => setImmediate(resolve))
   assert.deepEqual(statuses, ['running', 'cancelled'])
 })
+
+test('cancellation from running progress prevents dispatch', async () => {
+  const controller = new AbortController()
+  const calls: string[] = []
+  await assert.rejects(executeTaskGraph(
+    ['a', 'b'].map(key => ({ key, dependsOn: [] })),
+    async node => { calls.push(node.key) },
+    { signal: controller.signal, onProgress: event => {
+      if (event.status === 'running') controller.abort(new Error('stop'))
+    } }
+  ), /stop/)
+  assert.deepEqual(calls, [])
+})
+
+test('completion notification errors never repeat a successful action', async () => {
+  let calls = 0
+  await assert.rejects(executeTaskGraph([{ key: 'a', dependsOn: [] }],
+    async () => ++calls, {
+      maxRetries: 2, shouldRetry: () => true,
+      onProgress: event => {
+        if (event.status === 'completed') throw new Error('notification failed')
+      }
+    }), /notification failed/)
+  assert.equal(calls, 1)
+})
+
+test('synchronous abort inside a worker prevents starting its siblings', async () => {
+  const controller = new AbortController()
+  const calls: string[] = []
+  await assert.rejects(executeTaskGraph(
+    ['a', 'b'].map(key => ({ key, dependsOn: [] })),
+    async node => {
+      calls.push(node.key)
+      controller.abort(new Error('stop'))
+    }, { signal: controller.signal }
+  ), /stop/)
+  assert.deepEqual(calls, ['a'])
+})
