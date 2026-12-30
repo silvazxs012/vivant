@@ -491,8 +491,8 @@ export async function runOrchestration(
           ? await contextualSkillPromise
           : ''
 
-        const [skillInstructions, memoryContext] = await Promise.all([
-          skillManager.getInstructionsForAgent(task.agentId),
+        const [skillContext, memoryContext] = await Promise.all([
+          skillManager.getSkillContextForAgent(task.agentId),
           Promise.resolve(
             memoryRetriever?.retrieve(message, {
               agentId: task.agentId,
@@ -500,10 +500,8 @@ export async function runOrchestration(
             }).context
           )
         ])
-
-        const activeSkillNames = skillInstructions
-          ? await skillManager.getActiveSkillNamesForAgent(task.agentId)
-          : []
+        const skillInstructions = skillContext.instructions
+        const activeSkillNames = skillContext.skillNames
         if (activeSkillNames.length) {
           const used = skillsUsedByAgent.get(task.agentId) || new Set<string>()
           for (const name of activeSkillNames) used.add(name)
