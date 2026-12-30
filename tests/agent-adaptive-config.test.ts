@@ -25,12 +25,13 @@ test('executeAgent aplica perfil de programação e complexidade', async () => {
     'Você é um agente de programação.'
   )
 
-  assert.ok(mock.received)
-  assert.equal(mock.received.temperature, 0.1)
-  assert.equal(mock.received.topP, 1)
-  assert.equal(mock.received.maxTokens, 5625)
-  assert.equal(mock.received.reasoningEffort, 'high')
-  assert.equal(mock.received.timeoutMs, 60000)
+  const received = mock.received
+  assert.ok(received)
+  assert.equal(received.temperature, 0.1)
+  assert.equal(received.topP, 1)
+  assert.equal(received.maxTokens, 5625)
+  assert.equal(received.reasoningEffort, 'high')
+  assert.equal(received.timeoutMs, 60000)
 })
 
 test('executeAgent reduz orçamento e esforço em tarefas simples', async () => {
@@ -42,7 +43,8 @@ test('executeAgent reduz orçamento e esforço em tarefas simples', async () => 
     'Você é um agente de raciocínio.'
   )
 
-  assert.ok(mock.received)
-  assert.equal(mock.received.maxTokens, 2250)
-  assert.equal(mock.received.reasoningEffort, 'low')
+  const received = mock.received
+  assert.ok(received)
+  assert.equal(received.maxTokens, 2250)
+  assert.equal(received.reasoningEffort, 'low')
 })
