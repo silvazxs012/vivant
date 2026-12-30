@@ -109,3 +109,7 @@ Affiliate-program-search is a compatibility entry; prefer find-and-verify-affili
 - [.skills/video-script/SKILL.md](.skills/video-script/SKILL.md)
 - [.skills/video-packaging/SKILL.md](.skills/video-packaging/SKILL.md)
 - [.skills/vsl-script/SKILL.md](.skills/vsl-script/SKILL.md)
+
+## Category routing
+
+Start with [.skills/categories/README.md](.skills/categories/README.md), select relevant categories and read matching skills only. Preserve existing skill paths. Apply general workflows only to relevant projects.
