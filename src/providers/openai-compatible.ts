@@ -34,6 +34,12 @@ export class OpenAICompatibleProvider implements AIProvider {
         model: this.model,
         messages,
         temperature: options.temperature ?? 0.7,
+        ...(options.topP !== undefined ? { top_p: options.topP } : {}),
+        ...(options.presencePenalty !== undefined ? { presence_penalty: options.presencePenalty } : {}),
+        ...(options.frequencyPenalty !== undefined ? { frequency_penalty: options.frequencyPenalty } : {}),
+        ...(options.stop?.length ? { stop: options.stop } : {}),
+        ...(options.seed !== undefined ? { seed: options.seed } : {}),
+        ...(options.responseFormat === 'json' ? { response_format: { type: 'json_object' } } : {}),
         ...(options.maxTokens
           ? { max_tokens: options.maxTokens }
           : {})
