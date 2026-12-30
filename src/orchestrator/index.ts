@@ -83,6 +83,7 @@ export interface OrchestrationResult {
   executions: number
   workspaceId: string | null
   plan: PlannedTask[]
+  skillsUsed: Record<string, string[]>
 }
 
 const ALLOWED_PROVIDERS = new Set(['groq', 'openrouter', 'gemini', 'chatgpt', 'openai-api', 'muse-puter'])
@@ -299,6 +300,7 @@ export async function runOrchestration(
   const outputs = new Map<string, string>()
   const usedProviders = new Map<string, string>()
   const usedModels = new Map<string, string>()
+  const skillsUsedByAgent = new Map<string, Set<string>>()
   const workspaceId = existingWorkspaceId || workspace?.createWorkspace(message) || null
   const toolRegistry = workspace && workspaceId
     ? createWorkspaceToolRegistry(workspace, workspaceId)
@@ -499,6 +501,15 @@ export async function runOrchestration(
           )
         ])
 
+        const activeSkillNames = skillInstructions
+          ? await skillManager.getActiveSkillNamesForAgent(task.agentId)
+          : []
+        if (activeSkillNames.length) {
+          const used = skillsUsedByAgent.get(task.agentId) || new Set<string>()
+          for (const name of activeSkillNames) used.add(name)
+          skillsUsedByAgent.set(task.agentId, used)
+        }
+
         const execution = await executeAgent(
           {
             provider,
@@ -679,7 +690,8 @@ export async function runOrchestration(
       agents: [...new Set(plan.tasks.map(task => task.agentId))],
       executions: outputs.size,
       workspaceId,
-      plan: plan.tasks
+      plan: plan.tasks,
+      skillsUsed: Object.fromEntries([...skillsUsedByAgent.entries()].map(([agent, names]) => [agent, [...names].sort()]))
     }
   } catch (error) {
     if (workspaceId) {
