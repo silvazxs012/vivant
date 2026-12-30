@@ -26,6 +26,10 @@ console.log(JSON.stringify({
   provider: result.provider,
   model: result.model,
   total: result.total,
+  expectedTotal: result.expectedTotal,
+  unrun: result.unrun,
+  stoppedEarly: result.stoppedEarly,
+  stopReason: result.stopReason,
   completed: result.completed,
   failed: result.failed,
   incomplete: result.incomplete,
@@ -34,6 +38,6 @@ console.log(JSON.stringify({
   evaluationStatus: result.evaluationStatus
 }, null, 2))
 
-if (result.aborted || result.failed > 0 || result.incomplete > 0) {
+if (result.aborted || result.stoppedEarly || result.failed > 0 || result.incomplete > 0) {
   process.exitCode = 1
 }
