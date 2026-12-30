@@ -22,5 +22,6 @@ export interface AgentContext {
   previousFindings?: string[]
   memoryContext?: string
   tools?: Pick<ToolRegistry, 'listForAgent' | 'execute'>
+  disableCache?: boolean
   complexity?: TaskComplexity
 }
