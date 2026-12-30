@@ -53,6 +53,20 @@ A nota da tarefa é a soma dos cinco critérios. A dimensão só pode ser consid
 - Não misturar resultados de provedores ou modelos diferentes sem identificá-los.
 - Não declarar nota >=9 sem os registros completos e critérios acima.
 
+## Execução do conjunto semântico
+
+O conjunto congelado está em `src/improvement/quality-benchmark.ts` (140 prompts; 20 por dimensão). O executor `src/improvement/quality-runner.ts` guarda respostas brutas, falhas, truncamentos e duração, sem fabricar uma nota.
+
+Com um provedor configurado e selecionado, execute:
+
+```bash
+npm run benchmark:quality
+```
+
+O relatório JSON é gravado em `reports/` (diretório local ignorado pelo Git). A execução pode consumir créditos conforme o provedor/modelo. Para OpenAI API, são obrigatórios `OPENAI_TEXT_ENABLED=true`, `OPENAI_TEXT_BILLING_CONFIRMED=true`, `OPENAI_TEXT_MODEL`, `OPENAI_API_KEY` e `VIVANT_PROVIDER=openai-api`.
+
+A execução não aprova a dimensão automaticamente. Cada resposta ainda precisa de avaliação semântica independente usando a rubrica acima; respostas com erro, vazias, incompletas ou canceladas permanecem contabilizadas.
+
 ## Situação inicial
 
 Apenas 9 casos automatizados legados foram identificados na implementação inicial. O conjunto de 20 tarefas por dimensão ainda não foi construído nem executado. Nenhuma dimensão está certificada. Este documento define o protocolo; não representa resultado de benchmark.
