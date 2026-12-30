@@ -34,7 +34,8 @@ Elevar a qualidade da VIVANT com evidências reproduzíveis. Meta do projeto: ca
 - [x] Adicionar testes do executor para 140 casos, falhas, truncamentos, cancelamento e validação.
 - [x] Criar comando local `npm run benchmark:quality` que salva evidências brutas em `reports/` sem inventar nota; documentar opt-ins e custo.
 - [x] Adicionar testes estruturais para cobertura, unicidade, distribuição adversarial e imutabilidade (`tests/quality-benchmark.test.ts`).
-- [ ] Executar CI completo após as últimas alterações, corrigir falhas e registrar baseline de respostas reais/evidências.
+- [x] CI no GitHub Actions aprovado no commit `d3eff6cfd93185884ce1643936484da77f52700e`: 473 testes passaram, 0 falharam; `npm run check`, `npm run build` e auditoria de dependências passaram.
+- [ ] Executar baseline semântico com provedor real e registrar respostas/evidências; depende de credenciais configuradas e pode gerar custo.
 - [ ] Adicionar testes automatizados para a nova classificação e validar `npm test`, `npm run check` e `npm run build` localmente.
 - Manter este arquivo atualizado em cada etapa.
 
@@ -100,10 +101,10 @@ Para validar uma integração real de provedor, configurar somente as variáveis
 
 - Diagnóstico inicial: concluído com leitura do código e documentação principal.
 - Protocolo de avaliação semântica: documentado; dataset de 140 prompts e executor de evidências criados; execução semântica e baseline ainda pendentes.
-- OpenAI Responses API independente: implementação e testes mockados adicionados; validação CI pendente; nenhuma chamada real feita e nenhuma cobrança gerada.
+- OpenAI Responses API independente: implementação e testes mockados adicionados; CI aprovado; nenhuma chamada real feita e nenhuma cobrança gerada.
 - Pontuação do benchmark: explicitamente identificada como checklist determinístico, não como nota de qualidade.
 - Plano: registrado.
 - Implementações de provedor OpenAI e Codex: pendentes.
 - Benchmarks de 9/10: dataset agora tem 140 prompts, mas ainda não houve execução semântica nem revisão independente; não há pontuação geral confiável.
-- CI: workflow configurado para validar esta branch; PR #41 aberto como rascunho para disparar validação. Resultado ainda pendente.
+- CI: workflow validou a branch; 473/473 testes, TypeScript, build e auditoria de dependências aprovados no commit `d3eff6cfd93185884ce1643936484da77f52700e`. PR #41 continua em rascunho.
 - Nenhuma dimensão está certificada como >=9/10.
