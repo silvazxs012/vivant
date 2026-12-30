@@ -29,7 +29,9 @@ Elevar a qualidade da VIVANT com evidências reproduzíveis. Meta do projeto: ca
 - Registrar baseline sem inventar pontuações.
 - [x] Documentar protocolo semântico, sete dimensões, rubrica 0–10 e critérios mínimos de aprovação em `docs/benchmark-evaluation.md`.
 - [x] Marcar no tipo de resultado que a pontuação legada é apenas checklist determinístico e exige revisão semântica (`scoreType` e `semanticReviewRequired`).
-- [ ] Construir pelo menos 20 casos por dimensão (140 no total), executar baseline e registrar respostas/evidências.
+- [x] Construir 140 prompts semânticos congelados: 20 em cada uma das sete dimensões, com 5 casos adversariais por dimensão (`src/improvement/quality-benchmark.ts`).
+- [x] Adicionar testes estruturais para cobertura, unicidade, distribuição adversarial e imutabilidade (`tests/quality-benchmark.test.ts`).
+- [ ] Executar CI completo, corrigir falhas e registrar baseline de respostas reais/evidências.
 - [ ] Adicionar testes automatizados para a nova classificação e validar `npm test`, `npm run check` e `npm run build` localmente.
 - Manter este arquivo atualizado em cada etapa.
 
@@ -94,9 +96,10 @@ Para validar uma integração real de provedor, configurar somente as variáveis
 ## Estado atual
 
 - Diagnóstico inicial: concluído com leitura do código e documentação principal.
-- Protocolo de avaliação semântica: documentado; ainda não executado.
+- Protocolo de avaliação semântica: documentado; dataset de 140 prompts criado; execução semântica e baseline ainda pendentes.
 - Pontuação do benchmark: explicitamente identificada como checklist determinístico, não como nota de qualidade.
 - Plano: registrado.
 - Implementações de provedor OpenAI e Codex: pendentes.
-- Benchmarks de 9/10: ainda insuficientes; não há pontuação geral confiável.
+- Benchmarks de 9/10: dataset agora tem 140 prompts, mas ainda não houve execução semântica nem revisão independente; não há pontuação geral confiável.
+- CI: workflow configurado para validar esta branch; PR #41 aberto como rascunho para disparar validação. Resultado ainda pendente.
 - Nenhuma dimensão está certificada como >=9/10.
