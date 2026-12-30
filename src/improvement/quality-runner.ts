@@ -66,6 +66,7 @@ export async function runQualityBenchmark(
   for (const item of QUALITY_BENCHMARKS) {
     if (options.signal?.aborted) {
       aborted = true
+      stopReason = 'cancelled'
       break
     }
 
