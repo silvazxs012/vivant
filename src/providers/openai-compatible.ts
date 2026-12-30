@@ -24,6 +24,13 @@ export class OpenAICompatibleProvider implements AIProvider {
       { role: 'user', content: options.message }
     ]
 
+    const timeoutMs = Number.isInteger(options.timeoutMs) && (options.timeoutMs || 0) >= 1000
+      ? Math.min(options.timeoutMs || 60000, 180000)
+      : 60000
+    const signal = options.signal
+      ? AbortSignal.any([options.signal, AbortSignal.timeout(timeoutMs)])
+      : AbortSignal.timeout(timeoutMs)
+
     const response = await this.request(endpoint, {
       method: 'POST',
       headers: {
@@ -44,7 +51,7 @@ export class OpenAICompatibleProvider implements AIProvider {
           ? { max_tokens: options.maxTokens }
           : {})
       }),
-      signal: options.signal ?? AbortSignal.timeout(60000)
+      signal
     })
 
     const responseText = await response.text()
