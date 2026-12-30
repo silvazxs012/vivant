@@ -27,8 +27,8 @@ test('executeAgent aplica perfil de programação e complexidade', async () => {
 
   const received = mock.received
   assert.ok(received)
-  assert.equal(received.temperature, 0.1)
-  assert.equal(received.topP, 1)
+  assert.equal(received.temperature, 0.15)
+  assert.equal(received.topP, 0.95)
   assert.equal(received.maxTokens, 5625)
   assert.equal(received.reasoningEffort, 'high')
   assert.equal(received.timeoutMs, 60000)
