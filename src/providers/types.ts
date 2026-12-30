@@ -10,6 +10,7 @@ export interface GenerateOptions {
   seed?: number
   responseFormat?: 'text' | 'json'
   reasoningEffort?: 'low' | 'medium' | 'high'
+  timeoutMs?: number
   signal?: AbortSignal
 }
 
