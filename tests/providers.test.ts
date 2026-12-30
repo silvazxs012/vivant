@@ -215,3 +215,72 @@ test('Groq usa adaptador compatível e interpreta resposta simulada', async () =
   assert.equal(result.provider, 'groq')
   assert.equal(result.model, 'openai/gpt-oss-20b')
 })
+
+test('API compatível informa status HTTP mesmo quando corpo não é JSON', async () => {
+  const provider = new OpenAICompatibleProvider(
+    'test-key',
+    'https://example.com/v1',
+    'test-model',
+    async () => new Response('<html>indisponível</html>', {
+      status: 503,
+      headers: { 'Content-Type': 'text/html' }
+    })
+  )
+
+  await assert.rejects(
+    provider.generate({ message: 'Olá' }),
+    /HTTP 503: resposta não JSON/
+  )
+})
+
+test('API compatível preserva mensagem de erro JSON do provedor', async () => {
+  const provider = new OpenAICompatibleProvider(
+    'test-key',
+    'https://example.com/v1',
+    'test-model',
+    async () => new Response(JSON.stringify({
+      error: { message: 'Limite de requisições excedido' }
+    }), { status: 429 })
+  )
+
+  await assert.rejects(
+    provider.generate({ message: 'Olá' }),
+    /Limite de requisições excedido/
+  )
+})
+
+test('API compatível rejeita resposta vazia e sinaliza truncamento', async () => {
+  const empty = new OpenAICompatibleProvider(
+    'test-key', 'https://example.com/v1', 'test-model',
+    async () => new Response(JSON.stringify({
+      choices: [{ message: { content: '' }, finish_reason: 'stop' }]
+    }), { status: 200 })
+  )
+  await assert.rejects(empty.generate({ message: 'Olá' }), /sem texto/)
+
+  const truncated = new OpenAICompatibleProvider(
+    'test-key', 'https://example.com/v1', 'test-model',
+    async () => new Response(JSON.stringify({
+      choices: [{
+        message: { content: 'Resposta cortada' },
+        finish_reason: 'length'
+      }]
+    }), { status: 200 })
+  )
+  const result = await truncated.generate({ message: 'Olá' })
+  assert.equal(result.incomplete, true)
+})
+
+
+test('status informa o provedor efetivamente selecionado quando o preferido não está disponível', () => {
+  const status = getProviderStatus({
+    VIVANT_PROVIDER: 'groq',
+    OPENROUTER_API_KEY: 'router-test',
+    OPENROUTER_MODEL: 'openrouter/free',
+    OPENROUTER_FREE_TIER_CONFIRMED: 'true'
+  })
+
+  assert.equal(status.requested, 'groq')
+  assert.equal(status.selected, 'openrouter')
+  assert.equal(status.configured, true)
+})

@@ -78,25 +78,28 @@ export class MemoryGraph {
 
         if (!sourceId || !targetId) continue
 
-        const edgeKey = `${sourceId}:${targetId}:${String(link.relation)}`
-        edges.set(edgeKey, link)
-
         const neighborId =
           sourceId === current.id ? targetId : sourceId
 
-        if (visited.has(neighborId)) continue
-        if (nodes.size >= maxNodes) continue
+        if (!nodes.has(neighborId)) {
+          if (nodes.size >= maxNodes) continue
 
-        visited.add(neighborId)
+          const neighbor = this.store.get(neighborId)
+          if (!neighbor) continue
 
-        const neighbor = this.store.get(neighborId)
-        if (!neighbor) continue
+          nodes.set(neighborId, neighbor)
 
-        nodes.set(neighborId, neighbor)
-        queue.push({
-          id: neighborId,
-          level: current.level + 1,
-        })
+          if (!visited.has(neighborId)) {
+            visited.add(neighborId)
+            queue.push({
+              id: neighborId,
+              level: current.level + 1,
+            })
+          }
+        }
+
+        const edgeKey = `${sourceId}:${targetId}:${String(link.relation)}`
+        edges.set(edgeKey, link)
       }
     }
 

@@ -237,3 +237,119 @@ test('resultados dos especialistas chegam à auditoria e à síntese', async () 
   assert.equal(synthesisReceivedAudit, true)
   assert.equal(result.text, 'RESPOSTA_FINAL_COLABORATIVA')
 })
+
+
+test('cada especialista recebe sua tarefa específica e o pedido original', async () => {
+  const messages: string[] = []
+  const provider: AIProvider = {
+    name: 'task-context-test',
+    model: 'task-context-model',
+    async generate(options): Promise<GenerateResult> {
+      messages.push(options.message)
+      return {
+        text: options.system?.includes('sintetizador central')
+          ? 'Síntese concluída.'
+          : 'Análise concluída.',
+        provider: this.name,
+        model: this.model
+      }
+    }
+  }
+
+  const original = 'Compare opções de API e pesquise dados atuais para desenvolver uma solução.'
+  await runOrchestration(provider, original)
+
+  assert.ok(messages.some(message =>
+    message.includes('TAREFA ATRIBUÍDA AO AGENTE (research)') &&
+    message.includes('Pesquisar evidências e fontes relevantes')
+  ))
+  assert.ok(messages.some(message =>
+    message.includes('TAREFA ATRIBUÍDA AO AGENTE (programming)') &&
+    message.includes('Inspecionar ou projetar a implementação técnica')
+  ))
+  assert.ok(messages.every(message => message.includes(original)))
+})
+
+test('fallback descarta resposta incompleta e tenta o próximo provedor', async () => {
+  const { createFallbackProvider } = await import('../src/orchestrator/index.js')
+  const attempts: string[] = []
+  const primary: AIProvider = {
+    name: 'groq',
+    model: 'primary-model',
+    async generate(): Promise<GenerateResult> {
+      attempts.push('groq')
+      return {
+        text: 'Resposta truncada',
+        provider: 'groq',
+        model: 'primary-model',
+        finishReason: 'length',
+        incomplete: true
+      }
+    }
+  }
+  const fallback: AIProvider = {
+    name: 'openrouter',
+    model: 'fallback-model',
+    async generate(): Promise<GenerateResult> {
+      attempts.push('openrouter')
+      return {
+        text: 'Resposta completa',
+        provider: 'openrouter',
+        model: 'fallback-model'
+      }
+    }
+  }
+
+  const result = await createFallbackProvider(
+    [primary, fallback], 'programming', new Set()
+  ).generate({ message: 'Teste' })
+
+  assert.deepEqual(attempts, ['groq', 'openrouter'])
+  assert.equal(result.text, 'Resposta completa')
+  assert.equal(result.provider, 'openrouter')
+})
+
+
+test('fallback rejeita resposta incompleta mesmo com um único provedor', async () => {
+  const { createFallbackProvider } = await import('../src/orchestrator/index.js')
+  const provider: AIProvider = {
+    name: 'custom',
+    model: 'custom-model',
+    async generate(): Promise<GenerateResult> {
+      return {
+        text: 'Resposta parcial',
+        provider: 'custom',
+        model: 'custom-model',
+        finishReason: 'length',
+        incomplete: true
+      }
+    }
+  }
+
+  await assert.rejects(
+    createFallbackProvider(provider, 'programming', new Set())
+      .generate({ message: 'Teste' }),
+    /Resposta incompleta/
+  )
+})
+
+test('fallback rejeita resposta vazia mesmo com um único provedor', async () => {
+  const { createFallbackProvider } = await import('../src/orchestrator/index.js')
+  const provider: AIProvider = {
+    name: 'custom',
+    model: 'custom-model',
+    async generate(): Promise<GenerateResult> {
+      return {
+        text: '   ',
+        provider: 'custom',
+        model: 'custom-model'
+      }
+    }
+  }
+
+  await assert.rejects(
+    createFallbackProvider(provider, 'programming', new Set())
+      .generate({ message: 'Teste' }),
+    /Resposta incompleta/
+  )
+})

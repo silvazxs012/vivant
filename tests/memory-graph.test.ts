@@ -106,7 +106,7 @@ test('não duplica nós em ciclos do grafo', () => {
   }
 })
 
-test('limita quantidade máxima de nós retornados', () => {
+test('limita nós e mantém somente arestas cujas pontas foram retornadas', () => {
   const { store, graph, a, b, c } = setup()
   try {
     graph.connect(a.id, b.id, 'related_to')
@@ -116,6 +116,19 @@ test('limita quantidade máxima de nós retornados', () => {
       maxNodes: 2,
     })
     assert.equal(result?.nodes.length, 2)
+    assert.equal(result?.edges.length, 1)
+
+    const nodeIds = new Set(result?.nodes.map(node => node.id))
+    for (const edge of result?.edges ?? []) {
+      assert.ok(
+        typeof edge.source_id === 'string' && nodeIds.has(edge.source_id),
+        'A aresta deve apontar para um nó de origem retornado.',
+      )
+      assert.ok(
+        typeof edge.target_id === 'string' && nodeIds.has(edge.target_id),
+        'A aresta deve apontar para um nó de destino retornado.',
+      )
+    }
   } finally {
     store.close()
   }

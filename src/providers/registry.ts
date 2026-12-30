@@ -79,7 +79,8 @@ export function getProviderStatus(env: NodeJS.ProcessEnv = process.env) {
   const providers = createProvidersFromEnv(env)
 
   return {
-    selected: env.VIVANT_PROVIDER?.toLowerCase() || null,
+    requested: env.VIVANT_PROVIDER?.toLowerCase() || null,
+    selected: providers[0]?.name || null,
     configured: providers.length > 0,
     supported: ['groq', 'openrouter'],
     providers: providers.map(provider => ({

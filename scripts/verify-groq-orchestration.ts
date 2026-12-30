@@ -40,9 +40,16 @@ if (!models.providers?.some(p => p.name === 'groq')) {
 
 console.log('\nEnviando tarefa de programação pela rota /api/chat...')
 
+const headers: Record<string, string> = {
+  'Content-Type': 'application/json'
+}
+if (process.env.VIVANT_API_KEY) {
+  headers.Authorization = `Bearer ${process.env.VIVANT_API_KEY}`
+}
+
 const response = await app.request('/api/chat', {
   method: 'POST',
-  headers: { 'Content-Type': 'application/json' },
+  headers,
   body: JSON.stringify({
     message: 'Escreva uma função TypeScript chamada somar que receba dois números e retorne a soma.'
   })

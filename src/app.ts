@@ -1,7 +1,8 @@
 import { Hono } from 'hono'
-import { ChatGPTProvider } from './providers/chatgpt.js'
+import { bodyLimit } from 'hono/body-limit'
+import { timingSafeEqual } from 'node:crypto'
 import { AGENTS } from './agents/catalog.js'
-import { runOrchestration, createFallbackProvider } from './orchestrator/index.js'
+import { runOrchestration } from './orchestrator/index.js'
 import {
   createProvidersFromEnv,
   getProviderStatus
@@ -11,6 +12,35 @@ import { MemoryRetriever } from './memory/retrieval.js'
 import { getMemoryStore } from './memory/store.js'
 
 export const app = new Hono()
+
+// Limita o corpo antes de interpretar JSON para evitar requisições excessivas.
+app.use('/api/chat', bodyLimit({
+  maxSize: 64 * 1024,
+  onError: c => c.json({ error: 'Corpo da requisição muito grande.' }, 413)
+}))
+
+// Quando configurada, a chave protege a rota que consome provedores e ferramentas.
+app.use('/api/chat', async (c, next) => {
+  const expected = process.env.VIVANT_API_KEY?.trim()
+  if (!expected) return next()
+
+  const authorization = c.req.header('Authorization') || ''
+  const provided = authorization.startsWith('Bearer ')
+    ? authorization.slice(7).trim()
+    : ''
+  const actualBuffer = Buffer.from(provided)
+  const expectedBuffer = Buffer.from(expected)
+
+  if (
+    !provided ||
+    actualBuffer.length !== expectedBuffer.length ||
+    !timingSafeEqual(actualBuffer, expectedBuffer)
+  ) {
+    return c.json({ error: 'Não autorizado.' }, 401)
+  }
+
+  await next()
+})
 
 app.get('/', (c) => {
   return c.json({
@@ -59,6 +89,10 @@ app.post('/api/chat', async (c) => {
 
   if (body.message.length > 20000) {
     return c.json({ error: 'Mensagem muito longa.' }, 400)
+  }
+
+  if (typeof body.system === 'string' && body.system.length > 20000) {
+    return c.json({ error: 'Instruções de sistema muito longas.' }, 400)
   }
 
   const providers = createProvidersFromEnv()

@@ -89,7 +89,10 @@ async function resolveSafe(relative: string, createParents = false): Promise<str
   return resolved
 }
 
-export function registerProjectTools(registry: ToolRegistry): void {
+export function registerProjectTools(
+  registry: ToolRegistry,
+  options: { allowWrite?: boolean } = {}
+): void {
   registry.register({
     name: 'project.list',
     description: 'Lista arquivos e diretórios do projeto autorizado.',
@@ -128,27 +131,29 @@ export function registerProjectTools(registry: ToolRegistry): void {
     }
   })
 
+  if (options.allowWrite === true) {
   registry.register({
-    name: 'project.write',
-    description: 'Cria ou atualiza arquivo no projeto autorizado.',
-    agents: ['programming'],
-    timeoutMs: 10000,
-    validate: validWrite,
-    execute: async ({ path: relative, content }) => {
-      const target = await resolveSafe(String(relative), true)
-      const temp = `${target}.vivant-${process.pid}-${Date.now()}.tmp`
-      try {
-        await fs.writeFile(temp, String(content), {
-          encoding: 'utf8',
-          flag: 'wx'
-        })
-        await fs.rename(temp, target)
-      } finally {
-        await fs.rm(temp, { force: true })
+      name: 'project.write',
+      description: 'Cria ou atualiza arquivo no projeto autorizado.',
+      agents: ['programming'],
+      timeoutMs: 10000,
+      validate: validWrite,
+      execute: async ({ path: relative, content }) => {
+        const target = await resolveSafe(String(relative), true)
+        const temp = `${target}.vivant-${process.pid}-${Date.now()}.tmp`
+        try {
+          await fs.writeFile(temp, String(content), {
+            encoding: 'utf8',
+            flag: 'wx'
+          })
+          await fs.rename(temp, target)
+        } finally {
+          await fs.rm(temp, { force: true })
+        }
+        return { success: true, path: relative }
       }
-      return { success: true, path: relative }
-    }
-  })
+    })
+  }
 
   registry.register({
     name: 'project.check',
@@ -156,7 +161,7 @@ export function registerProjectTools(registry: ToolRegistry): void {
     agents: ['programming', 'audit'],
     timeoutMs: 110000,
     validate: validCheck,
-    execute: async ({ script }) => {
+    execute: async ({ script }, signal) => {
       const cwd = rootPath()
       const [command, ...args] = String(script).split(' ')
       try {
@@ -164,7 +169,8 @@ export function registerProjectTools(registry: ToolRegistry): void {
           cwd,
           timeout: 105000,
           maxBuffer: 65536,
-          windowsHide: true
+          windowsHide: true,
+          ...(signal ? { signal } : {})
         })
         return {
           success: true,

@@ -1,17 +1,25 @@
 # Arquitetura VIVANT
 
-A VIVANT terá uma interface única e um sistema interno multiagente.
+A VIVANT utiliza uma API Hono com orquestração multiagente e armazenamento local SQLite.
 
-Componentes planejados:
-1. Orquestrador central.
-2. Agentes especializados.
-3. Adaptadores para diferentes modelos.
-4. Neural Workspace compartilhado.
-5. Message Bus.
-6. Task Board e Task Graph.
-7. Memória coletiva.
-8. Ferramentas com execução controlada.
-9. Auditoria e avaliação de respostas.
+## Componentes implementados
+1. **API:** rotas de saúde, catálogo de modelos, catálogo de agentes e chat.
+2. **Orquestrador:** classifica o pedido, cria plano de tarefas, valida dependências e executa até três tarefas simultaneamente.
+3. **Agentes:** raciocínio, pesquisa, programação, comunicação, auditoria e síntese.
+4. **Provedores:** registro ativo limitado a Groq e OpenRouter; adaptadores adicionais não são automaticamente habilitados.
+5. **Ferramentas:** registro com validação de argumentos, autorização por agente, timeout, limite de saída e trilha de auditoria.
+6. **Workspace:** persiste planos, tarefas, mensagens, decisões e chamadas de ferramentas.
+7. **Memória:** SQLite/FTS5, escopos global/agente/workspace, relações, recuperação e exportação Markdown.
+8. **Skills:** instalação versionada, validação de permissões e conteúdo tratado como não confiável.
 
-Princípio: agentes colaboram internamente e entregam uma resposta
-final única ao usuário.
+## Fluxo de execução
+O planejador define tarefas especializadas e dependências. Especialistas independentes podem executar em paralelo. Auditoria e síntese aguardam as tarefas das quais dependem. A síntese produz a resposta final única.
+
+## Limites de segurança
+- O servidor é local por padrão; exposição remota exige chave de API.
+- A rota de chat valida Bearer token quando VIVANT_API_KEY está definida.
+- Escrita no projeto é desativada por padrão e depende de VIVANT_ALLOW_PROJECT_WRITE=true.
+- Skills, memórias, contribuições de agentes e resultados de ferramentas são tratados como dados não confiáveis.
+- Credenciais e dados locais não devem ser enviados ao repositório.
+
+Consulte `.env.example` para as variáveis atualmente suportadas.

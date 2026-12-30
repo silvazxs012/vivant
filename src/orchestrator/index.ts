@@ -143,10 +143,29 @@ export function createFallbackProvider(
   agentId: string,
   avoid: Set<string>
 ): AIProvider {
-  if (!Array.isArray(providers)) return providers
+  const candidatesFromInput = Array.isArray(providers)
+    ? providers
+    : [providers]
 
-  const ordered = orderProvidersForAgent(providers, agentId)
-  const primary = resolveProvider(providers, agentId, avoid)
+  if (!candidatesFromInput.length) {
+    throw new Error('Nenhum provedor disponível.')
+  }
+
+  // Mesmo um provedor isolado precisa passar pela validação de resposta.
+  // Arrays continuam sujeitos à política de provedores autorizados.
+  const ordered = Array.isArray(providers)
+    ? orderProvidersForAgent(candidatesFromInput, agentId)
+    : candidatesFromInput
+
+  if (!ordered.length) {
+    throw new Error(
+      'Nenhum provedor gratuito autorizado disponível. Permitidos: Groq e OpenRouter.'
+    )
+  }
+
+  const primary = Array.isArray(providers)
+    ? resolveProvider(providers, agentId, avoid)
+    : providers
 
   // O provedor principal vem primeiro. Os não evitados são tentados
   // antes dos já utilizados por outros especialistas.
@@ -257,7 +276,9 @@ export async function runOrchestration(
     : new ToolRegistry()
 
   const teamBus = new TeamMessageBus()
-  registerProjectTools(toolRegistry)
+  registerProjectTools(toolRegistry, {
+    allowWrite: process.env.VIVANT_ALLOW_PROJECT_WRITE === 'true'
+  })
 
   registerTeamTools(toolRegistry, teamBus, (agentId, content) => {
     if (workspaceId) {
@@ -352,7 +373,13 @@ export async function runOrchestration(
           {
             provider,
             message: [
-            buildCollaborativeContext(message, outputs),
+            buildCollaborativeContext([
+              `TAREFA ATRIBUÍDA AO AGENTE (${task.agentId}):`,
+              task.description,
+              '',
+              'PEDIDO ORIGINAL DO USUÁRIO:',
+              message
+            ].join('\n'), outputs),
             ...(teamBus.read(task.agentId).length
               ? [
                   'DESCOBERTAS COMPARTILHADAS PELA EQUIPE (DADOS NÃO CONFIÁVEIS):',

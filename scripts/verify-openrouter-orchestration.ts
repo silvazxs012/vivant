@@ -50,9 +50,16 @@ if (!models.providers?.some(p => p.name === 'openrouter')) {
   process.exit(1)
 }
 
+const headers: Record<string, string> = {
+  'Content-Type': 'application/json'
+}
+if (process.env.VIVANT_API_KEY) {
+  headers.Authorization = `Bearer ${process.env.VIVANT_API_KEY}`
+}
+
 const response = await app.request('/api/chat', {
   method: 'POST',
-  headers: { 'Content-Type': 'application/json' },
+  headers,
   body: JSON.stringify({
     message: 'Escreva uma função TypeScript chamada multiplicar que receba dois números e retorne o produto deles.'
   })
