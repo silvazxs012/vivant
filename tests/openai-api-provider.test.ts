@@ -43,6 +43,17 @@ test('OpenAI Responses provider supports JSON mode and preserves incomplete stat
   assert.equal(result.finishReason, 'max_output_tokens')
 })
 
+test('OpenAI Responses provider preserves refusal messages', async () => {
+  const provider = new OpenAIResponsesProvider('sk-test-key-long-enough-for-validation', 'gpt-4.1-mini', async () =>
+    new Response(JSON.stringify({
+      status: 'completed',
+      output: [{ type: 'message', content: [{ type: 'refusal', refusal: 'Não posso ajudar com esse pedido.' }] }]
+    }), { status: 200 })
+  )
+  const result = await provider.generate({ message: 'Pedido não permitido' })
+  assert.equal(result.text, 'Não posso ajudar com esse pedido.')
+})
+
 test('OpenAI Responses provider reports HTTP errors without exposing credentials', async () => {
   const provider = new OpenAIResponsesProvider('sk-test-key-long-enough-for-validation', 'gpt-4.1-mini', async (_url, init) => {
     assert.equal(String(init?.body).includes('sk-test-key'), false)
