@@ -9,7 +9,8 @@ export function classifyTask(message: string): TaskType {
   const text = message.toLowerCase()
 
   if (
-    /\b(código|codigo|programar|programação|programacao|software|bug|typescript|javascript|python|api|backend|frontend|desenvolver|aplicativo|app|site|debug|inspecione|inspecionar|inspecao|listar|liste|ler|leia|leitura|arquivo|arquivos|projeto|projetos|implementar|implemente|testar|teste|corrigir|corrija|revisar|revise)\b/.test(text)
+    /\b(código|codigo|programar|programação|programacao|software|bug|typescript|javascript|python|api|backend|frontend|desenvolver|aplicativo|app|site|debug|inspecione|inspecionar|inspecao|projeto|projetos|implementar|implemente|testar|teste)\b/.test(text)
+    || /(?:^|[\s/`])[-\w.]+\.(?:[cm]?[jt]sx?|py|rs|go|java|sql|php|css|html)(?=$|[\s,;`!?]|\.(?:\s|$))/.test(text)
   ) {
     return 'programming'
   }
@@ -31,6 +32,9 @@ export function classifyTask(message: string): TaskType {
   ) {
     return 'communication'
   }
+
+  // Generic actions only imply workspace access when no clearer intent matched.
+  if (/\b(listar|liste|ler|leia|leitura|arquivo|arquivos|corrigir|corrija|revisar|revise)\b/.test(text)) return 'programming'
 
   return 'reasoning'
 }
