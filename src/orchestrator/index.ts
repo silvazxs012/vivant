@@ -218,7 +218,9 @@ export function createFallbackProvider(
 
       for (const candidate of health.order(candidates)) {
         try {
+          options.signal?.throwIfAborted()
           const result = await candidate.generate(options)
+          options.signal?.throwIfAborted()
 
           if (!result.text.trim() || result.incomplete) {
             throw new Error(
@@ -252,8 +254,14 @@ export async function runOrchestration(
   memoryRetriever?: MemoryRetrieverLike,
   existingWorkspaceId?: string,
   signal?: AbortSignal,
-  healthRegistry: ProviderHealthRegistry = getProviderHealthRegistry()
+  healthRegistry: ProviderHealthRegistry = getProviderHealthRegistry(),
+  mode: 'normal' | 'benchmark' = 'normal'
 ): Promise<OrchestrationResult> {
+  const isolated = mode === 'benchmark'
+  if (isolated && (workspace || existingWorkspaceId || memoryRetriever)) {
+    throw new Error('Benchmark não aceita memória ou conversa persistente.')
+  }
+  signal?.throwIfAborted()
   const previousWorkspace = existingWorkspaceId
     ? workspace?.getWorkspace(existingWorkspaceId)
     : null
@@ -305,6 +313,7 @@ export async function runOrchestration(
   const toolRegistry = workspace && workspaceId
     ? createWorkspaceToolRegistry(workspace, workspaceId)
     : new ToolRegistry()
+  if (!isolated) {
   registerAutonomousSkillTool(toolRegistry, async (taskContext, candidates) => {
     const ranker = createFallbackProvider(providers, 'reasoning', new Set(), healthRegistry)
     const ranking = await ranker.generate({
@@ -329,10 +338,12 @@ export async function runOrchestration(
   })
   registerOrthogonalTools(toolRegistry)
   registerResearchTools(toolRegistry)
+  }
 
   // Evaluate contextual Skills in parallel with independent agents. Only the
   // specialist that can use the result waits for discovery/installation.
   const contextualSkillPromise = (async (): Promise<string> => {
+    if (isolated) return ''
     let contextualSkillContext = ''
   const hasAttachments = Boolean(artifactContext)
   if (plan.tasks.some(task => SKILL_CONSUMER_AGENTS.has(task.agentId)) &&
@@ -394,7 +405,7 @@ export async function runOrchestration(
   })()
 
   const teamBus = new TeamMessageBus()
-  registerProjectTools(toolRegistry, {
+  if (!isolated) registerProjectTools(toolRegistry, {
     allowWrite: process.env.VIVANT_ALLOW_PROJECT_WRITE === 'true'
   })
 
@@ -492,7 +503,7 @@ export async function runOrchestration(
           : ''
 
         const [skillContext, memoryContext] = await Promise.all([
-          skillManager.getSkillContextForAgent(task.agentId),
+          isolated ? { instructions: '', skillNames: [] } : skillManager.getSkillContextForAgent(task.agentId),
           Promise.resolve(
             memoryRetriever?.retrieve(message, {
               agentId: task.agentId,
@@ -685,7 +696,7 @@ export async function runOrchestration(
       taskType: resultTask?.agentId || plan.taskType,
       intentType: plan.taskType,
       complexity: plan.complexity,
-      agents: [...new Set(plan.tasks.map(task => task.agentId))],
+      agents: [...new Set(plan.tasks.filter(task => outputs.has(task.key)).map(task => task.agentId))],
       executions: outputs.size,
       workspaceId,
       plan: plan.tasks,
