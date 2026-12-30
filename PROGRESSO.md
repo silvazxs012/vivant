@@ -136,3 +136,12 @@ Added nine documentary adaptations/extensions, total 31. Consolidated integratio
 - Roteamento: intenção explícita de pesquisa, documento ou escrita precede verbos genéricos. Referências a código mantêm prioridade.
 - Node 24 local com imports .ts: reproduzidas duas falhas de execução e quatro de classificação antes das correções. Após ajustes, 13 testes do executor e 8 de seleção passaram. CI de bb089ed aprovado. Conferir CI e laboratório da revisão final no GitHub Actions.
 - Pendentes: comparação com modelo individual, custos, latência, 140 casos reais e revisão humana independente. Nenhuma chamada paga iniciada.
+
+## Comparação controlada e contexto da equipe — 30/12/2026
+
+Consultados llm-evaluation, agent-communication, automated-testing, code-review e security-audit. A versão 93e776d passou em 495 testes e no laboratório. CI c7d087b passou com testes do grafo real e inferência simulada. O teste local de contexto com 50 mil caracteres falhou antes e passou após a redistribuição. Conferir CI final e laboratório na revisão correspondente.
+
+- Compartilhamento reserva espaço para contribuições tardias. A lista de agentes reflete tarefas com saída. Cache de geração desativado nas conversas persistentes, chamadas com memória e comparativo.
+- scripts/compare-team.ts usa os 140 casos primeiro com o primeiro provedor e depois com o orquestrador. Apenas mensagens internas de equipe ficam disponíveis como ferramentas. Sem memória de conversa, acesso a projetos ou instalação automática de Skills nesse modo. A configuração local de roteamento ainda pode influenciar a ordem dos provedores.
+- Execução manual somente após autorizar custos. Usar npx --no-install tsx scripts/compare-team.ts com VIVANT_COMPARE_CONFIRMED=true, VIVANT_COMPARE_PROVIDERS contendo nomes separados por vírgula e VIVANT_COMPARE_MAX_CALLS inteiro maior que 140. O teto conta invocações de generate, não requisições internas, tokens ou reais. Se insuficiente, o resultado será parcial. A referência precisa concluir antes de iniciar a equipe.
+- reports/ contém respostas privadas, tempos, tentativas e agentes por caso. Não publicar. Ainda falta executar com provedores reais, verificar cobertura por modelo, comparar custos e obter duas avaliações humanas independentes por resposta. O comparativo textual não testa ferramentas externas, multimodalidade ou Codex. Sem nota certificada.
