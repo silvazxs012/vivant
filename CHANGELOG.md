@@ -3,7 +3,7 @@
 ## Unreleased — Adaptive intelligence
 - Added per-agent generation profiles with complexity-aware token budgets and reasoning effort.
 - Added provider-specific generation parameter mapping and bounded provider-attempt timeouts.
-- Added provider circuit breaker, health reporting and adaptive configuration API.
+- Added provider circuit breaker, health reporting, adaptive configuration API and a bounded in-memory cache for deterministic tool-free tasks.
 - Added regression tests for configuration, adapters, provider health and API responses.
 
 
