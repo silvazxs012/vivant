@@ -1,6 +1,6 @@
 # Inteligência adaptativa
 
-A VIVANT usa perfis de geração determinísticos por agente e ajusta o orçamento de saída conforme a complexidade do plano.
+A VIVANT usa perfis de geração determinísticos por agente e ajusta o orçamento de saída conforme a complexidade do plano. O planejador semântico também precisa declarar confiança mínima de 0,65; abaixo disso, a VIVANT usa o plano determinístico validado.
 
 ## Perfis
 
