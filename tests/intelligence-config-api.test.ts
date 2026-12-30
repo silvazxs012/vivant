@@ -16,7 +16,7 @@ test('API expõe perfis adaptativos sem credenciais ou segredos', async () => {
   assert.ok(data.profiles.some(profile => profile.agentId === 'programming'))
   const programming = data.profiles.find(profile => profile.agentId === 'programming')
   assert.ok(programming)
-  assert.equal(programming.simple.temperature, 0.1)
+  assert.equal(programming.simple.temperature, 0.05)
   assert.ok(programming.complex.maxTokens > programming.simple.maxTokens)
   assert.equal(JSON.stringify(data).includes('API_KEY'), false)
 })
