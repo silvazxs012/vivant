@@ -14,7 +14,9 @@ export const SEMANTIC_CRITERIA = [
 export type SemanticCriterion = typeof SEMANTIC_CRITERIA[number]
 
 export interface SemanticReview {
+  runId: string
   caseId: string
+  answerSha256: string
   reviewerId: string
   reviewerType: 'human'
   scores: Record<SemanticCriterion, number>
@@ -37,7 +39,9 @@ export interface DimensionCertification {
 function validateReview(review: SemanticReview): void {
   if (
     !review || typeof review !== 'object' ||
+    typeof review.runId !== 'string' || !/^[a-f0-9-]{20,80}$/i.test(review.runId) ||
     typeof review.caseId !== 'string' || !review.caseId.trim() ||
+    typeof review.answerSha256 !== 'string' || !/^[a-f0-9]{64}$/i.test(review.answerSha256) ||
     typeof review.reviewerId !== 'string' || !/^[a-zA-Z0-9_.-]{2,80}$/.test(review.reviewerId) ||
     review.reviewerType !== 'human' ||
     typeof review.criticalFailure !== 'boolean' ||
@@ -68,6 +72,7 @@ export function certifySemanticReviews(
 
   const cases = new Map(QUALITY_BENCHMARKS.map(item => [item.id, item]))
   const seen = new Set<string>()
+  const runIds = new Set<string>()
   const grouped = new Map<string, SemanticReview[]>()
 
   for (const review of reviews) {
@@ -75,6 +80,7 @@ export function certifySemanticReviews(
     if (!cases.has(review.caseId)) {
       throw new Error(`Caso de benchmark desconhecido: ${review.caseId}`)
     }
+    runIds.add(review.runId)
     const key = `${review.caseId}\u0000${review.reviewerId}`
     if (seen.has(key)) throw new Error('Revisor duplicado para o mesmo caso.')
     seen.add(key)
@@ -82,6 +88,8 @@ export function certifySemanticReviews(
     group.push(review)
     grouped.set(review.caseId, group)
   }
+
+  if (runIds.size > 1) throw new Error('As revisões devem pertencer a uma única execução de benchmark.')
 
   const dimensions = [...new Set(QUALITY_BENCHMARKS.map(item => item.dimension))]
   return dimensions.map(dimension => {
