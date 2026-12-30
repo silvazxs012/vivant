@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { BenchmarkStore } from '../src/improvement/benchmark-store.js'
-import type { BenchmarkRun } from '../src/improvement/benchmarks.js'
+import type { BenchmarkRun, BenchmarkResult } from '../src/improvement/benchmarks.js'
 
 test('persists and lists benchmark run results', () => {
   const store = new BenchmarkStore(':memory:')
@@ -82,7 +82,7 @@ test('rejects aggregate scores that do not match individual case scores', () => 
 test('rejects duplicate case IDs and inconsistent pass flags', () => {
   const store = new BenchmarkStore(':memory:')
   try {
-    const duplicate = {
+    const duplicate: BenchmarkResult = {
       caseId: 'same', scoreType: 'deterministic-checklist', semanticReviewRequired: true, category: 'reasoning' as const, score: 80,
       passed: false, missingConcepts: [], forbiddenClaims: [], durationMs: 10
     }
