@@ -8,7 +8,8 @@
     "check": "tsc --noEmit",
     "build": "tsc",
     "test": "tsx --test tests/*.test.ts",
-    "chatgpt:connect": "tsx src/chatgpt/connect.ts"
+    "chatgpt:connect": "tsx src/chatgpt/connect.ts",
+    "benchmark:quality": "tsx scripts/run-quality-benchmark.ts"
   },
   "dependencies": {
     "@heyputer/puter.js": "^2.6.5",
