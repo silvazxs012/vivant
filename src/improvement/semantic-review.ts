@@ -39,7 +39,7 @@ export interface DimensionCertification {
 function validateReview(review: SemanticReview): void {
   if (
     !review || typeof review !== 'object' ||
-    typeof review.runId !== 'string' || !/^[a-f0-9-]{20,80}$/i.test(review.runId) ||
+    typeof review.runId !== 'string' || !/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(review.runId) ||
     typeof review.caseId !== 'string' || !review.caseId.trim() ||
     typeof review.answerSha256 !== 'string' || !/^[a-f0-9]{64}$/i.test(review.answerSha256) ||
     typeof review.reviewerId !== 'string' || !/^[a-zA-Z0-9_.-]{2,80}$/.test(review.reviewerId) ||
