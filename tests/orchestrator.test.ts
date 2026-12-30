@@ -490,8 +490,8 @@ test('allocates larger output budgets to content creation and final synthesis', 
   )
 
   assert.equal(result.text, 'Produto final completo.')
-  assert.equal(budgets.get('communication'), 5000)
-  assert.equal(budgets.get('synthesis'), 8192)
+  assert.equal(budgets.get('communication'), 6250)
+  assert.equal(budgets.get('synthesis'), 10240)
 })
 
 
