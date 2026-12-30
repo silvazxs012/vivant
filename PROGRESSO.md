@@ -30,8 +30,10 @@ Elevar a qualidade da VIVANT com evidências reproduzíveis. Meta do projeto: ca
 - [x] Documentar protocolo semântico, sete dimensões, rubrica 0–10 e critérios mínimos de aprovação em `docs/benchmark-evaluation.md`.
 - [x] Marcar no tipo de resultado que a pontuação legada é apenas checklist determinístico e exige revisão semântica (`scoreType` e `semanticReviewRequired`).
 - [x] Construir 140 prompts semânticos congelados: 20 em cada uma das sete dimensões, com 5 casos adversariais por dimensão (`src/improvement/quality-benchmark.ts`).
+- [x] Criar executor que preserva respostas brutas, falhas, truncamentos, duração e cancelamento; não atribui nota automática (`src/improvement/quality-runner.ts`).
+- [x] Adicionar testes do executor para 140 casos, falhas, truncamentos, cancelamento e validação.
 - [x] Adicionar testes estruturais para cobertura, unicidade, distribuição adversarial e imutabilidade (`tests/quality-benchmark.test.ts`).
-- [ ] Executar CI completo, corrigir falhas e registrar baseline de respostas reais/evidências.
+- [ ] Executar CI completo após as últimas alterações, corrigir falhas e registrar baseline de respostas reais/evidências.
 - [ ] Adicionar testes automatizados para a nova classificação e validar `npm test`, `npm run check` e `npm run build` localmente.
 - Manter este arquivo atualizado em cada etapa.
 
@@ -96,7 +98,7 @@ Para validar uma integração real de provedor, configurar somente as variáveis
 ## Estado atual
 
 - Diagnóstico inicial: concluído com leitura do código e documentação principal.
-- Protocolo de avaliação semântica: documentado; dataset de 140 prompts criado; execução semântica e baseline ainda pendentes.
+- Protocolo de avaliação semântica: documentado; dataset de 140 prompts e executor de evidências criados; execução semântica e baseline ainda pendentes.
 - OpenAI Responses API independente: implementação e testes mockados adicionados; validação CI pendente; nenhuma chamada real feita e nenhuma cobrança gerada.
 - Pontuação do benchmark: explicitamente identificada como checklist determinístico, não como nota de qualidade.
 - Plano: registrado.
