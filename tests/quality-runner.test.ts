@@ -48,6 +48,26 @@ test('quality runner preserves failed cases and continues the benchmark', async 
   assert.equal(result.completed, 139)
 })
 
+test('quality runner stops after repeated failures and reports unrun cases', async () => {
+  let calls = 0
+  const provider: AIProvider = {
+    name: 'mock-down',
+    model: 'mock-v1',
+    async generate() {
+      calls++
+      throw new Error('provider unavailable')
+    }
+  }
+  const result = await runQualityBenchmark(provider, { maxConsecutiveFailures: 2 })
+  assert.equal(calls, 2)
+  assert.equal(result.failed, 2)
+  assert.equal(result.total, 2)
+  assert.equal(result.expectedTotal, 140)
+  assert.equal(result.unrun, 138)
+  assert.equal(result.stoppedEarly, true)
+  assert.equal(result.stopReason, 'consecutive_failures')
+})
+
 test('quality runner stops cleanly when externally cancelled', async () => {
   const controller = new AbortController()
   let calls = 0
