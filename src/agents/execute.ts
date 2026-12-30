@@ -266,7 +266,7 @@ export async function executeAgent(
     ...(generationConfig.reasoningEffort ? { reasoningEffort: generationConfig.reasoningEffort } : {}),
     maxTokens: responseTokenLimit,
     timeoutMs: generationConfig.timeoutMs,
-    cacheable: false,
+    cacheable,
     signal: context.signal
   })
 
@@ -349,8 +349,8 @@ export async function executeAgent(
       ...(generationConfig.reasoningEffort ? { reasoningEffort: generationConfig.reasoningEffort } : {}),
       maxTokens: responseTokenLimit,
       timeoutMs: generationConfig.timeoutMs,
-    cacheable,
-    signal: context.signal
+      cacheable: false,
+      signal: context.signal
     })
 
     request = context.tools
