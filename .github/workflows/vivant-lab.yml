@@ -3,6 +3,7 @@ name: VIVANT Development Lab
 on:
   push:
     branches:
+      - feature/vivant-engineering-lab
       - feature/vivant-omnis-generation
   pull_request:
     branches:
