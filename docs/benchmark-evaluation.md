@@ -54,6 +54,28 @@ Uma dimensão só é certificada quando:
 
 A função de certificação calcula a média e lista bloqueios; não gera avaliações por conta própria e não considera respostas brutas como notas.
 
+Cada registro deve seguir este formato (repita cada caso para dois revisores distintos):
+
+```json
+[
+  {
+    "caseId": "reasoning-01",
+    "reviewerId": "reviewer-a",
+    "reviewerType": "human",
+    "scores": {
+      "correctness": 2,
+      "adherence": 2,
+      "completeness": 2,
+      "evidenceAndHonesty": 2,
+      "clarityAndEfficiency": 2
+    },
+    "criticalFailure": false,
+    "rationale": "Justificativa concreta da avaliação.",
+    "evidence": "Trecho da resposta ou evidência observada."
+  }
+]
+```
+
 Para gerar o relatório a partir de `reports/quality-reviews.json`, use `npm run benchmark:certify`. O comando grava `reports/quality-certification.json` e retorna código diferente de zero enquanto qualquer dimensão estiver bloqueada. Um arquivo alternativo pode ser informado como argumento: `npm run benchmark:certify -- caminho/para/revisoes.json`.
 
 ## Regras de execução
