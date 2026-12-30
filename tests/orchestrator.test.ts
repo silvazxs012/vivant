@@ -1,10 +1,13 @@
-import test from 'node:test'
+import test, { beforeEach } from 'node:test'
 import assert from 'node:assert/strict'
 import { AGENTS, getAgent } from '../src/agents/catalog.js'
 import { classifyTask, selectAgents } from '../src/orchestrator/router.js'
 import { runOrchestration, orderProvidersForAgent } from '../src/orchestrator/index.js'
 import { buildCollaborativeContext } from '../src/orchestrator/index.js'
 import type { AIProvider, GenerateOptions, GenerateResult } from '../src/providers/types.js'
+import { getProviderHealthRegistry } from '../src/providers/health.js'
+
+beforeEach(() => getProviderHealthRegistry().reset())
 
 
 test('preserves ChatGPT as primary while learned feedback reorders fallback providers', () => {
