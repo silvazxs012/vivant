@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased — Adaptive intelligence
+- Added per-agent generation profiles with complexity-aware token budgets and reasoning effort.
+- Added provider-specific generation parameter mapping and bounded provider-attempt timeouts.
+- Added provider circuit breaker, health reporting and adaptive configuration API.
+- Added regression tests for configuration, adapters, provider health and API responses.
+
+
 ## 0.4.0 — Orquestração, memória e segurança operacional
 - Orquestrador com plano de tarefas, dependências e execução paralela limitada.
 - Seis agentes especializados, incluindo auditoria e síntese.
