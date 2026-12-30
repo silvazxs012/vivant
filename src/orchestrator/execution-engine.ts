@@ -62,7 +62,7 @@ async function raceWithAbort<T>(
 ): Promise<T> {
   const work = Promise.race(promises)
   if (!signal) return work
-  if (signal.aborted) throw abortError(signal)
+  if (signal.aborted) return Promise.race([Promise.reject(abortError(signal)), work])
 
   let onAbort: (() => void) | undefined
   const aborted = new Promise<never>((_resolve, reject) => {
@@ -176,11 +176,11 @@ export async function executeTaskGraph<T>(
       if (options.signal?.aborted) throw abortError(options.signal)
       attempt++
       emit(node, 'running', attempt)
+      if (options.signal?.aborted) throw abortError(options.signal)
+      let value: T
       try {
-        const value = await execute(node, { results, failures, signal: options.signal, attempt })
+        value = await execute(node, { results, failures, signal: options.signal, attempt })
         if (options.signal?.aborted) throw abortError(options.signal)
-        emit(node, 'completed', attempt, value)
-        return { key: node.key, ok: true, value, attempts: attempt }
       } catch (error) {
         if (options.signal?.aborted) {
           emit(node, 'cancelled', attempt, undefined, abortError(options.signal))
@@ -188,11 +188,16 @@ export async function executeTaskGraph<T>(
         }
         const retry = attempt <= maxRetries &&
           options.shouldRetry?.(error, attempt, node) === true
-        if (!retry || options.signal?.aborted) {
+        if (options.signal?.aborted) throw abortError(options.signal)
+        if (!retry) {
           emit(node, 'failed', attempt, undefined, error)
           return { key: node.key, ok: false, error, attempts: attempt }
         }
+        continue
       }
+      // Observer failures must never trigger a retry of a successful action.
+      emit(node, 'completed', attempt, value)
+      return { key: node.key, ok: true, value, attempts: attempt }
     }
   }
 
@@ -208,6 +213,7 @@ export async function executeTaskGraph<T>(
 
     let changed = false
     for (const key of [...pending]) {
+      if (options.signal?.aborted) break
       const node = byKey.get(key)!
       const dependenciesSettled = node.dependsOn.every(dependency => !pending.has(dependency) && !running.has(dependency))
       if (!dependenciesSettled) continue
@@ -230,6 +236,7 @@ export async function executeTaskGraph<T>(
 
     if (running.size) {
       const settled = await raceWithAbort(running.values(), options.signal)
+      if (options.signal?.aborted) throw abortError(options.signal)
       running.delete(settled.key)
       if (!settled.ok) failures.set(settled.key, settled.error)
       else results.set(settled.key, settled.value as T)
@@ -238,6 +245,7 @@ export async function executeTaskGraph<T>(
       throw new Error('O plano ficou bloqueado sem tarefas executáveis.')
     }
   }
+  if (options.signal?.aborted) throw abortError(options.signal)
 
   } finally {
     if (options.signal?.aborted) {
