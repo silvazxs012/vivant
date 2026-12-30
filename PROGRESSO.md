@@ -120,3 +120,7 @@ Para validar uma integração real de provedor, configurar somente as variáveis
 ## Development skills — feature/development-skills
 
 Ten VIVANT-specific documentary skills added under `.skills/`, with upstream links and blob identifiers from Superpowers and Wshobson Agents. AGENTS.md defines consultation and evidence protocol. Local adaptations, not complete upstream packages; no scripts, dependencies or runtime activation. Application code unchanged. Effectiveness and CI not yet measured. No merge performed.
+
+## Complementary development skills
+
+Added 12 local documentary adaptations, bringing the library to 22 skills. Sources and upstream blob identifiers are recorded in each file. AGENTS.md updated. No application code, dependencies, workflows or runtime activation changed. Effectiveness and CI remain unmeasured; no merge performed.
