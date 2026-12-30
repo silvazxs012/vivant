@@ -208,12 +208,12 @@ export async function executeAgent(
     : ''
 
   const availableTools = context.tools?.listForAgent(agentId) || []
-  // Cache only short-lived, deterministic simple tasks with no available tools.
-  // Dynamic research and tool-driven actions are never cached.
+  // Cache only deterministic simple answers. Dynamic requests and media/research
+  // are excluded; tool-call outputs are never cached by generateResponse.
   const cacheable = context.complexity === 'simple' &&
-    availableTools.length === 0 &&
     agentId !== 'research' &&
-    agentId !== 'media'
+    agentId !== 'media' &&
+    !/(agora|hoje|atual|últim[oa]s?|preço|cotação|clima|tempo|notícia|notícias|mercado|ações?|weather|news|price|current|latest|today|now)/i.test(context.message)
 
   const toolInstructions = availableTools.length
     ? [
@@ -266,7 +266,7 @@ export async function executeAgent(
     ...(generationConfig.reasoningEffort ? { reasoningEffort: generationConfig.reasoningEffort } : {}),
     maxTokens: responseTokenLimit,
     timeoutMs: generationConfig.timeoutMs,
-    cacheable,
+    cacheable: false,
     signal: context.signal
   })
 
