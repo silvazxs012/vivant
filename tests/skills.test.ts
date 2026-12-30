@@ -65,8 +65,11 @@ test('só entrega instruções de skills ativadas para o agente autorizado', asy
 
     assert.match(programming, /organizar a análise técnica/)
     assert.equal(research, '')
+    assert.deepEqual(await manager.getActiveSkillNamesForAgent('programming'), ['test-skill'])
+    assert.deepEqual(await manager.getActiveSkillNamesForAgent('research'), [])
 
     await manager.disable('test-skill')
+    assert.deepEqual(await manager.getActiveSkillNamesForAgent('programming'), [])
 
     assert.equal(
       await manager.getInstructionsForAgent('programming'),
