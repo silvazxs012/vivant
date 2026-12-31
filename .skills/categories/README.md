@@ -8,3 +8,4 @@
 - [programacao](programacao/README.md)
 - [engenharia-ia](engenharia-ia/README.md)
 - [planejamento-pesquisa](planejamento-pesquisa/README.md)
+- [ensino-aprendizagem](ensino-aprendizagem/README.md)
