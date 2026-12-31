@@ -12,3 +12,5 @@ Consult only relevant skills. Read original references when needed.
 - [video-script](../../video-script/SKILL.md)
 - [video-packaging](../../video-packaging/SKILL.md)
 - [vsl-script](../../vsl-script/SKILL.md)
+
+- [remotion-best-practices](../../remotion-best-practices/SKILL.md)
