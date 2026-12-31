@@ -113,3 +113,7 @@ Affiliate-program-search is a compatibility entry; prefer find-and-verify-affili
 ## Category routing
 
 Start with [.skills/categories/README.md](.skills/categories/README.md), select relevant categories and read matching skills only. Preserve existing skill paths. Apply general workflows only to relevant projects.
+
+## Experimental quality protocol V2
+
+For general assistant tasks when requested, consult [.skills/QUALITY-V2.md](.skills/QUALITY-V2.md). Evaluation evidence and validation plan: [.skills/BENCHMARK-V2.md](.skills/BENCHMARK-V2.md). Preserve V1 until validation; no automatic adoption or runtime changes.
